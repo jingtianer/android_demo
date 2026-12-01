@@ -23,7 +23,7 @@ private object MultiplatformFileFactory : IMultiplatformFileFactory {
                 }
             }
         }
-        return MultiplatformFileImpl(File(rawContent.toString(Charsets.UTF_8)).toUri(), canDelete = true)
+        return MultiplatformFileImpl(File(Path(getFileStorageRootDir(), rawContent.toString(Charsets.UTF_8)).toString()).toUri(), canDelete = true)
     }
 
     override fun shareFile(file: Path): MultiplatformFile {
