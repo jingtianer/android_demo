@@ -61,6 +61,6 @@ interface AlbumItemDao {
     @Query("select * from $TABLE_NAME where albumId = :albumId order by score desc")
     suspend fun getAllAlbumItemListWithExtra(albumId: Long): List<AlbumItemRelation>
 
-    @Query("select distinct `label` from ${LabelInfoDao.TABLE_NAME} A left join ${AlbumItemDao.TABLE_NAME} B on A.albumItemId = B.itemId where albumId = :albumId")
+    @Query("select `label` from ${LabelInfoDao.TABLE_NAME} A left join ${TABLE_NAME} B on A.albumItemId = B.itemId where albumId = :albumId group by A.label order by count(A.label) desc")
     suspend fun getLabelList(albumId: Long): List<String>
 }
