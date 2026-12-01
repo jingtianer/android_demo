@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
@@ -24,7 +25,10 @@ import androidx.compose.material3.*
 import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -34,11 +38,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -90,58 +96,6 @@ fun AppThemeText(
 }
 
 @Composable
-fun AppThemeTextField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    readOnly: Boolean = false,
-    textStyle: TextStyle = LocalTextStyle.current,
-    label: @Composable (() -> Unit)? = null,
-    placeholder: @Composable (() -> Unit)? = null,
-    leadingIcon: @Composable (() -> Unit)? = null,
-    trailingIcon: @Composable (() -> Unit)? = null,
-    prefix: @Composable (() -> Unit)? = null,
-    suffix: @Composable (() -> Unit)? = null,
-    supportingText: @Composable (() -> Unit)? = null,
-    isError: Boolean = false,
-    visualTransformation: VisualTransformation = VisualTransformation.None,
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    keyboardActions: KeyboardActions = KeyboardActions.Default,
-    singleLine: Boolean = false,
-    maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
-    minLines: Int = 1,
-    interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
-    shape: Shape = TextFieldDefaults.shape,
-    colors: TextFieldColors = TextFieldDefaults.colors()
-) = TextField(
-    value,
-    onValueChange,
-    modifier,
-    enabled,
-    readOnly,
-    textStyle,
-    label,
-    placeholder,
-    leadingIcon,
-    trailingIcon,
-    prefix,
-    suffix,
-    supportingText,
-    isError,
-    visualTransformation,
-    keyboardOptions,
-    keyboardActions,
-    singleLine,
-    maxLines,
-    minLines,
-    interactionSource,
-    shape,
-    colors
-)
-
-
-@Composable
 fun AppThemeBasicTextField(
     value: String,
     onValueChange: (String) -> Unit,
@@ -161,51 +115,50 @@ fun AppThemeBasicTextField(
     overflow: TextOverflow = TextOverflow.Clip,
     hint: String? = null,
     hintColor: Color = Color.Gray,
-    decorationBox: @Composable (@Composable () -> Unit) -> Unit = { innerTextField -> innerTextField() }
 ) {
-    Box(Modifier.wrapContentSize()) {
-        val modifier = if (value.isNullOrBlank() && !hint.isNullOrBlank()) {
-            val focusRequester = remember { FocusRequester() }
-            val keyboardController = LocalSoftwareKeyboardController.current
-            AppThemeText(
-                text = hint,
-                modifier
-                    .clickable {
-                        focusRequester.requestFocus()
-                        keyboardController?.show()
-                    },
-                style = LocalTextStyle.current.copy(color = hintColor),
-                maxLines = 1,
-                overflow = overflow
-            )
-            Modifier
-                .width(3.dp)
-                .focusRequester(focusRequester)
-                .align(Alignment.CenterStart)
-        } else {
-            modifier
-                .width(IntrinsicSize.Min)
-                .align(Alignment.CenterStart)
-        }
-        BasicTextField(
-            value,
-            onValueChange,
-            modifier,
-            enabled,
-            readOnly,
-            textStyle,
-            keyboardOptions,
-            keyboardActions,
-            singleLine,
-            maxLines,
-            minLines,
-            visualTransformation,
-            onTextLayout,
-            interactionSource,
-            cursorBrush,
-            decorationBox,
-        )
+    var textLayoutResult: TextLayoutResult? by remember { mutableStateOf(null) }
+    val density = LocalDensity.current
+    val modifier = if (value.isNullOrBlank() && !hint.isNullOrBlank()) {
+        modifier.then(textLayoutResult?.let { Modifier.width(with(density) { it.size.width.toDp() }) } ?: Modifier)
+    } else {
+        modifier.then(textLayoutResult?.let { Modifier.width(IntrinsicSize.Min).widthIn(min = with(density) { it.size.width.toDp() }) } ?: Modifier)
     }
+    BasicTextField(
+        value,
+        onValueChange,
+        modifier,
+        enabled,
+        readOnly,
+        textStyle,
+        keyboardOptions,
+        keyboardActions = keyboardActions,
+        singleLine = singleLine,
+        maxLines = maxLines,
+        minLines = minLines,
+        visualTransformation = visualTransformation,
+        onTextLayout = onTextLayout,
+        interactionSource = interactionSource,
+        cursorBrush = cursorBrush,
+        decorationBox = { innerTextField ->
+            Box {
+                if (value.isNullOrBlank() && !hint.isNullOrBlank()) {
+                    Text(
+                        text = hint,
+                        style = textStyle.copy(color = hintColor),
+                        maxLines = 1,
+                        overflow = overflow,
+                        onTextLayout = {
+                            textLayoutResult = it
+                        },
+                        modifier = Modifier.align(Alignment.TopStart)
+                    )
+                }
+//                Box(modifier = Modifier.align(Alignment.TopStart)) {
+//                    innerTextField()
+//                }
+            }
+        },
+    )
 }
 
 @Composable
