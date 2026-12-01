@@ -128,6 +128,7 @@ import com.jingtian.composedemo.multiplatform.LowMemorySideEffect
 import com.jingtian.composedemo.multiplatform.SoftRef
 import com.jingtian.composedemo.multiplatform.logD
 import com.jingtian.composedemo.ui.theme.clipDeviceRoundCorner
+import com.jingtian.composedemo.ui.theme.galleryBackground
 import com.jingtian.composedemo.ui.theme.goldenRatio
 import com.jingtian.composedemo.utils.UserStorage
 import com.jingtian.composedemo.utils.getOrPutSoftRef
@@ -174,7 +175,7 @@ fun Gallery(
             modifier = Modifier
                 .fillMaxSize()
                 .clipDeviceRoundCorner()
-                .appBackground()
+                .galleryBackground()
         )
         return
     }
@@ -298,11 +299,11 @@ fun Modifier.bottomOvalGlass(hazeState: HazeState?, color: Color? = null): Modif
                     startIntensity = 0.7f, endIntensity = 0.7f
                 )
             }.background(
-                color = color ?: LocalAppPalette.current.glassColor.copy(alpha = 0.4f),
+                color = color ?: LocalAppPalette.current.dialogBg.copy(alpha = 0.4f),
             )
         } else {
             Modifier.background(
-                color = (color ?: LocalAppPalette.current.glassColor).copy(alpha = .8f),
+                color = (color ?: LocalAppPalette.current.dialogBg).copy(alpha = .8f),
             )
         })
 
@@ -381,7 +382,7 @@ fun GalleryStateHolder.Gallery() {
             modifier = Modifier
                 .fillMaxSize()
                 .then(if (hazeState != null) Modifier.hazeSource(state = hazeState, zIndex = 2f) else Modifier)
-                .appBackground()
+                .galleryBackground()
                 .pointerInput(Unit) {
                     awaitEachGesture {
                         awaitFirstDown(pass = PointerEventPass.Initial)

@@ -30,7 +30,7 @@ private val DarkColorScheme = darkColorScheme(
     primary = Color(UserStorage.DEFAULT_MAIN_COLOR_DARK),
     secondary = PurpleGrey80,
     tertiary = Pink80,
-    background = Color(red = 28, green = 27, blue = 31),
+    background = Color(red = 28, green = 28, blue = 28),
 
 )
 
@@ -38,7 +38,7 @@ private val LightColorScheme = lightColorScheme(
     primary = Color(UserStorage.DEFAULT_MAIN_COLOR_LITE),
     secondary = PurpleGrey40,
     tertiary = Pink40,
-    background = Color(red = 255, green = 251, blue = 254),
+    background = Color(red = 255, green = 255, blue = 255),
 
     /* Other default colors to override
     background = Color(0xFFFFFBFE),
@@ -61,7 +61,6 @@ data class AppUIConstants(
 
 data class AppPalette(
     val drawerBg: Color,
-    val glassColor: Color,
     val dialogBg: Color,
     val labelChecked: Color,
     val labelUnChecked: Color,
@@ -78,17 +77,16 @@ data class AppPalette(
 )
 
 private val darkAppPalette = AppPalette(
-    drawerBg = Color(red = 28, green = 27, blue = 31),
-    glassColor = Color(red = 80, green = 80, blue = 80),
-    dialogBg = Color(red = 28, green = 27, blue = 31),
-    labelChecked = Color(0x663B79A2),
+    drawerBg = Color(red = 28, green = 28, blue = 28),
+    dialogBg = Color(red = 28, green = 28, blue = 28),
+    labelChecked = colorD8D8D8_2f,
     labelUnChecked = colorD8D8D8_2f,
     dividerColor = colorA8A8A8,
 //    cardBg = colorA8A8A8_7f,
     cardBg = Color.Transparent,
-    galleryCardBg = colorD8D8D8_2f,
+    galleryCardBg = Color(0x301f1f1f),
     strokeColor = Color(0x3fffffff),
-    bottomSheetBackgroundColor = Color(red = 28, green = 27, blue = 31),
+    bottomSheetBackgroundColor = Color(red = 28, green = 28, blue = 28),
     labelTextColor = colorA8A8A8,
     deleteButtonColor = Color(0xffFF5959),
     galleryHeaderColor = colorF8f8f8,
@@ -96,20 +94,19 @@ private val darkAppPalette = AppPalette(
     isDark = true,
 )
 private val liteAppPalette = AppPalette(
-    drawerBg = Color(red = 255, green = 251, blue = 254),
-    glassColor = Color(red = 220, green = 220, blue = 220),
-    dialogBg = Color(red = 255, green = 251, blue = 254),
-    labelChecked = Color(0x664CB9A1),
+    drawerBg = Color(red = 255, green = 255, blue = 255),
+    dialogBg = Color(red = 255, green = 255, blue = 255),
+    labelChecked = Color(0x10505050),
 //    labelChecked = Color(0x4f90CCE5),
-    labelUnChecked = Color(0x1A3F3C3C),
+    labelUnChecked = Color(0x10505050),
 //    labelUnChecked = colorA8A8A8_7f,
     dividerColor = color282828,
 //    cardBg = colorA8A8A8_7f,
     cardBg = Color.Transparent,
 //    galleryCardBg = colorA8A8A8_7f,
-    galleryCardBg = Color(0x10464646),
-    strokeColor = Color(0x3fffffff),
-    bottomSheetBackgroundColor = Color(red = 255, green = 251, blue = 254),
+    galleryCardBg = Color(0x60ffffff),
+    strokeColor = Color(0x7fffffff),
+    bottomSheetBackgroundColor = Color(red = 255, green = 255, blue = 255),
     labelTextColor = color686868,
     deleteButtonColor = Color(0xffFF5959),
     galleryHeaderColor = Color(0xFF272727),
@@ -167,6 +164,20 @@ fun Modifier.clipDeviceRoundCorner(): Modifier {
 }
 
 @Composable
+fun Modifier.galleryBackgroundV2(): Modifier {
+    val localHorizontalGradient = LocalAppPalette.current
+    val backgroundColor = LocalAppColorScheme.current.background
+
+    return this.drawWithCache {
+        val horizontalBrush = localHorizontalGradient.gradientColors.horizontalGradient()
+        onDrawBehind {
+            drawRect(color = backgroundColor)
+            drawRect(brush = horizontalBrush)
+        }
+    }
+}
+
+@Composable
 fun Modifier.appBackgroundV2(heightScale: Float = 1 - goldenRatio): Modifier {
     val backgroundColor = LocalAppColorScheme.current.background
     val localHorizontalGradient = LocalAppPalette.current
@@ -190,6 +201,8 @@ fun Modifier.appBackgroundV2(heightScale: Float = 1 - goldenRatio): Modifier {
     }
 }
 
+@Composable
+fun Modifier.galleryBackground() = this.galleryBackgroundV2()
 @Composable
 fun Modifier.appBackground() = this.appBackgroundV2(heightScale = goldenRatio)
 @Composable
