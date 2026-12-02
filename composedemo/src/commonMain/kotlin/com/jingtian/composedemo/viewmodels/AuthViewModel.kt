@@ -132,8 +132,12 @@ abstract class AuthViewModel : SingletonViewModel(), DefaultLifecycleObserver {
         val timeCost = !(lastOnStopAuthTimeStamp.value != -1L && Clock.System.now().toEpochMilliseconds() - lastOnStopAuthTimeStamp.value <= MIN_ON_STOP_DO_AUTH_TIME_GAP)
         val shouldDoAuth = (isAppLockedSnapshot || timeCost) && !isJumpOnPurpose
         if (!shouldDoAuth) {
-            isVisible.value = true
-            lockedState.value = false
+            if (!isJumpOnPurpose) {
+                isVisible.value = true
+                lockedState.value = false
+            } else {
+                JumpOnPurposeMarkHolder.isJumpOnPurpose.value = true
+            }
             onAuthResult(AuthSkip)
             return
         }
