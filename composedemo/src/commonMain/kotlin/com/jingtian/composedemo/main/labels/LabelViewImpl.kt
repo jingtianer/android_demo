@@ -16,16 +16,19 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
 import com.jingtian.composedemo.base.AppThemeBasicTextField
 import com.jingtian.composedemo.base.AppThemeText
 import com.jingtian.composedemo.base.resources.DrawableIcon
 import com.jingtian.composedemo.ui.theme.LocalAppPalette
 import com.jingtian.composedemo.base.resources.getPainter
+import com.jingtian.composedemo.base.screenWidth
 
 @Composable
-fun LabelViewImpl(label: String, editable: Boolean = false, enableEdit: Boolean = false, checkable: Boolean = false, isChecked: Boolean = false, onRemove: ()->Unit = {}, onCheckStateChange: (Boolean) -> Unit = {}, onValueChange: (String)->Unit = {}) {
+fun LabelViewImpl(label: String, modifier: Modifier = Modifier, editable: Boolean = false, enableEdit: Boolean = false, checkable: Boolean = false, isChecked: Boolean = false, onRemove: ()->Unit = {}, onCheckStateChange: (Boolean) -> Unit = {}, onValueChange: (String)->Unit = {}) {
     fun Modifier.onClickListener(): Modifier {
         return if (checkable) {
             this.clickable {
@@ -62,7 +65,7 @@ fun LabelViewImpl(label: String, editable: Boolean = false, enableEdit: Boolean 
         14.sp
     }
     Row(
-        Modifier
+        modifier
             .padding(2.dp)
             .viewHeight()
             .viewBackground()
@@ -77,11 +80,12 @@ fun LabelViewImpl(label: String, editable: Boolean = false, enableEdit: Boolean 
                 modifier = Modifier
                     .padding(horizontal = 4.dp, vertical = 2.dp)
                     .align(Alignment.CenterVertically)
-                    .wrapContentSize(),
+                    .weight(1f, fill = false),
                 textStyle = LocalTextStyle.current.copy(
                     fontSize = fontSize,
                     color = LocalAppPalette.current.labelTextColor
                 ),
+                maxLines = 1,
                 hint = "新建标签"
             )
         } else {

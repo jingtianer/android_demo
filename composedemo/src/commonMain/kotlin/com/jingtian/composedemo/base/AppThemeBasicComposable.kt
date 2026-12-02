@@ -25,6 +25,7 @@ import androidx.compose.material3.*
 import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,6 +45,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -118,6 +120,14 @@ fun AppThemeBasicTextField(
 ) {
     var textLayoutResult: TextLayoutResult? by remember { mutableStateOf(null) }
     val density = LocalDensity.current
+    val textMeasure = rememberTextMeasurer()
+    LaunchedEffect(hint) {
+        textLayoutResult = if (!hint.isNullOrBlank()) {
+            textMeasure.measure(hint, maxLines = 1, style = textStyle)
+        } else {
+            textMeasure.measure("")
+        }
+    }
     val modifier = if (value.isNullOrBlank() && !hint.isNullOrBlank()) {
         modifier.then(textLayoutResult?.let { Modifier.width(with(density) { it.size.width.toDp() }) } ?: Modifier)
     } else {
@@ -147,9 +157,6 @@ fun AppThemeBasicTextField(
                         style = textStyle.copy(color = hintColor),
                         maxLines = 1,
                         overflow = overflow,
-                        onTextLayout = {
-                            textLayoutResult = it
-                        },
                     )
                 }
                 innerTextField()

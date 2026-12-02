@@ -1,6 +1,7 @@
 package com.jingtian.composedemo.main.labels
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 
 @Composable
 fun CheckableLabelView(label: String, isChecked: Boolean, onCheckStateChange: (Boolean) -> Unit) {
@@ -27,9 +28,10 @@ fun LabelView(label: String) {
 }
 
 @Composable
-fun EditableLabelView(label: String, editable: Boolean = true, enableEdit: Boolean = editable, onRemove: ()->Unit, onValueChange: (String) -> Unit) {
+fun EditableLabelView(label: String, modifier: Modifier = Modifier, editable: Boolean = true, enableEdit: Boolean = editable, onRemove: ()->Unit, onValueChange: (String) -> Unit) {
     LabelViewImpl(
         label = label,
+        modifier = modifier,
         editable = editable,
         enableEdit = enableEdit,
         checkable = false,

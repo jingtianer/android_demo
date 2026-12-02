@@ -1,5 +1,6 @@
 package com.jingtian.composedemo.main.gallery
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -46,6 +48,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
@@ -163,6 +166,8 @@ class FilterConfig(
 //        }
         this.searchWordList.clear()
         this.searchWordList.addAll(searchWordList)
+        withFrameMillis {  }
+        searchStaggerLabelListScrollState.scrollToItem(0, 0)
     }
 }
 
@@ -318,34 +323,53 @@ fun FilterPanel(
                         ) {
                             Row(Modifier.align(Alignment.CenterEnd)) {
                                 if (filterConfig.value.isInSearch.value) {
-                                    BasicTextField(
-                                        value = filterConfig.value.searchWord.value,
-                                        onValueChange = {
-                                            scope.launch {
-                                                filterConfig.value.searchStaggerLabelListScrollState.scrollToItem(0, 0)
-                                                filterConfig.value.updateSearchWord(it, labelList)
-                                            }
-                                        },
-                                        modifier = Modifier
-                                            .align(Alignment.CenterVertically)
-                                            .fillMaxWidth()
-                                            .background(
-                                                color = LocalAppPalette.current.galleryCardBg,
-                                                shape = RoundedCornerShape(12.dp)
+                                    Row(modifier = Modifier
+                                        .align(Alignment.CenterVertically)
+                                        .fillMaxWidth()
+                                        .heightIn(min = LocalAppUIConstants.current.filterLabelHeight)
+                                        .background(
+                                            color = LocalAppPalette.current.labelUnChecked,
+                                            shape = RoundedCornerShape(100)
+                                        )
+                                        .padding(start = 12.dp, bottom = 8.dp)
+                                        .weight(1f)
+                                    ) {
+                                        BasicTextField(
+                                            value = filterConfig.value.searchWord.value,
+                                            onValueChange = {
+                                                scope.launch {
+                                                    filterConfig.value.updateSearchWord(it, labelList)
+                                                }
+                                            },
+                                            modifier = Modifier.fillMaxWidth().weight(1f),
+                                            singleLine = true,
+                                            textStyle = LocalTextStyle.current.copy(fontSize = 16.sp, fontWeight = FontWeight(400), color = LocalTextStyle.current.color),
+                                            cursorBrush = SolidColor(LocalTextStyle.current.color)
+                                        )
+                                        if (filterConfig.value.searchWord.value.isNotEmpty()) {
+                                            Spacer(Modifier.padding(2.dp))
+                                            Image(
+                                                painter = getPainter(DrawableIcon.DrawableClose),
+                                                contentDescription = "清空搜索框",
+                                                Modifier
+                                                    .padding(end = 2.dp)
+                                                    .size(16.dp)
+                                                    .align(Alignment.CenterVertically)
+                                                    .clickable {
+                                                        scope.launch {
+                                                            filterConfig.value.updateSearchWord("", labelList)
+                                                        }
+                                                    },
                                             )
-                                            .padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 8.dp)
-                                            .weight(1f),
-                                        singleLine = true,
-                                        textStyle = LocalTextStyle.current.copy(fontSize = 16.sp, fontWeight = FontWeight(400), color = LocalTextStyle.current.color),
-                                        cursorBrush = SolidColor(LocalTextStyle.current.color)
-                                    )
+                                        }
+                                    }
+
                                 }
                                 Icon(
                                     painter = getPainter(DrawableIcon.DrawableSearch),
                                     contentDescription = "搜索",
                                     modifier = Modifier
-                                        .padding(horizontal = 4.dp)
-                                        .size(LocalAppUIConstants.current.filterLabelHeight + 4.dp)
+                                        .size(LocalAppUIConstants.current.filterLabelHeight)
                                         .background(LocalAppPalette.current.labelUnChecked, shape = CircleShape)
                                         .clickable {
                                             filterConfig.value.isInSearch.value =

@@ -1,5 +1,6 @@
 package com.jingtian.composedemo.main.gallery
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.TransformableState
@@ -640,15 +641,15 @@ fun GalleryStateHolder.Gallery() {
                     Spacer(Modifier.width(6.dp))
                 }
                 if (gallerySearchEnabled) {
-                    Box(
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .align(Alignment.CenterVertically)
-                            .padding(horizontal = 4.dp)
                             .ovalGlass(hazeState)
+                            .padding(start = 4.dp, end = 6.dp)
                             .weight(1f)
                             .height(height = LocalAppUIConstants.current.filterLabelHeight),
-                        contentAlignment = Alignment.CenterStart
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         BasicTextField(
                             value = gallerySearchWord,
@@ -659,8 +660,9 @@ fun GalleryStateHolder.Gallery() {
                                 }
                             },
                             modifier = Modifier
-                                .padding(4.dp)
-                                .padding(start = 12.dp, end = 6.dp),
+                                .padding(start = 12.dp)
+                                .fillMaxWidth()
+                                .weight(1f),
                             singleLine = true,
                             textStyle = LocalTextStyle.current.copy(
                                 fontSize = 16.sp,
@@ -669,6 +671,20 @@ fun GalleryStateHolder.Gallery() {
                             ),
                             cursorBrush = SolidColor(LocalTextStyle.current.color)
                         )
+                        if (gallerySearchWord.isNotEmpty()) {
+                            Spacer(Modifier.padding(2.dp))
+                            Image(
+                                painter = getPainter(DrawableIcon.DrawableClose),
+                                contentDescription = "清空搜索框",
+                                Modifier
+                                    .padding(end = 4.dp)
+                                    .size(16.dp)
+                                    .align(Alignment.CenterVertically)
+                                    .clickable {
+                                        gallerySearchWord = ""
+                                    },
+                            )
+                        }
                     }
                     Spacer(Modifier.width(6.dp))
                 }

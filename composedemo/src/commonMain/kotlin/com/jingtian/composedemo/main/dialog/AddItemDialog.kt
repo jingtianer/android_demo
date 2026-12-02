@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.staggeredgrid.LazyHorizontalStaggeredGrid
@@ -32,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
@@ -68,6 +70,7 @@ import com.jingtian.composedemo.main.remote.ServerType
 import com.jingtian.composedemo.main.remote.SftpServer
 import com.jingtian.composedemo.main.remote.SftpServerDescView
 import com.jingtian.composedemo.main.remote.toHolder
+import com.jingtian.composedemo.multiplatform.logD
 import com.jingtian.composedemo.navigation.IDocumentPicker
 import com.jingtian.composedemo.viewmodels.albumViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -329,15 +332,18 @@ private fun AddItemDialogState.AddItemDialog(totalLabelList: List<String>, album
                 }
 
                 item {
+                    var maxWidth by remember { mutableStateOf(0.dp) }
+                    val density = LocalDensity.current
                     LazyHorizontalStaggeredGrid(
                         rows = StaggeredGridCells.FixedSize(30.dp),
                         Modifier
                             .padding(horizontal = 6.dp)
                             .height(60.dp)
                             .fillMaxWidth()
+                            .onSizeChanged { with(density) { maxWidth = it.width.toDp() } }
                     ) {
                         item {
-                            EditableLabelView(addItemValue, enableEdit = true, onRemove = {
+                            EditableLabelView(label = addItemValue, modifier = if (maxWidth.value > 0) Modifier.widthIn(max = maxWidth) else Modifier, enableEdit = true, onRemove = {
                                 val addLabelList = addItemValue
                                     .trim()
                                     .splitByWhiteSpace()
@@ -346,9 +352,9 @@ private fun AddItemDialogState.AddItemDialog(totalLabelList: List<String>, album
                                 itemLabelSet.putAll(addLabelList.map { it to it })
                                 itemLabel.addAll(0, addLabelList)
                                 addItemValue = ""
-                            }) { value ->
+                            }, onValueChange = { value ->
                                 addItemValue = value
-                            }
+                            })
                         }
                         items(
                             totalLabelList.size,
@@ -382,11 +388,11 @@ private fun AddItemDialogState.AddItemDialog(totalLabelList: List<String>, album
                             itemLabel[index]
                         }) { index: Int ->
                             val item = itemLabel[index]
-                            EditableLabelView(item, enableEdit = false, onRemove = {
+                            EditableLabelView(label = item, enableEdit = false, onRemove = {
                                 itemLabel.remove(item)
                                 itemLabelSet.remove(item)
                                 selectedTotalLabelList.remove(item)
-                            }) { }
+                            }, onValueChange =  { })
                         }
                     }
                     Spacer(Modifier.height(4.dp))
