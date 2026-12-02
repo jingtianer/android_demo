@@ -140,7 +140,7 @@ fun AppThemeBasicTextField(
         interactionSource = interactionSource,
         cursorBrush = cursorBrush,
         decorationBox = { innerTextField ->
-            Box {
+            Box(contentAlignment = Alignment.CenterStart) {
                 if (value.isNullOrBlank() && !hint.isNullOrBlank()) {
                     Text(
                         text = hint,
@@ -150,12 +150,9 @@ fun AppThemeBasicTextField(
                         onTextLayout = {
                             textLayoutResult = it
                         },
-                        modifier = Modifier.align(Alignment.TopStart)
                     )
                 }
-//                Box(modifier = Modifier.align(Alignment.TopStart)) {
-//                    innerTextField()
-//                }
+                innerTextField()
             }
         },
     )
