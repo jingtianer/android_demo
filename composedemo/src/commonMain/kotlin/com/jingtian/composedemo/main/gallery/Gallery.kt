@@ -709,7 +709,8 @@ fun GalleryStateHolder.Gallery() {
                             hazeState,
                             color = if (gallerySearchEnabled) LocalAppPalette.current.labelChecked else null
                         )
-                        .size(LocalAppUIConstants.current.filterLabelHeight)
+                        .padding(2.dp)
+                        .size(LocalAppUIConstants.current.filterLabelHeight - 4.dp)
                         .padding(4.dp)
                         .align(Alignment.CenterVertically)
                 )
@@ -724,7 +725,8 @@ fun GalleryStateHolder.Gallery() {
                             hazeState,
                             color = if (enterEditMode) LocalAppPalette.current.labelChecked else null
                         )
-                        .size(LocalAppUIConstants.current.filterLabelHeight)
+                        .padding(2.dp)
+                        .size(LocalAppUIConstants.current.filterLabelHeight - 4.dp)
                         .padding(4.dp)
                         .align(Alignment.CenterVertically)
                 )
@@ -749,7 +751,8 @@ fun GalleryStateHolder.Gallery() {
                                         hazeState,
                                         color = if (showLabelFilter) LocalAppPalette.current.labelChecked else null
                                     )
-                                    .size(LocalAppUIConstants.current.filterLabelHeight)
+                                    .padding(2.dp)
+                                    .size(LocalAppUIConstants.current.filterLabelHeight - 4.dp)
                                     .padding(4.dp)
                             )
                             Spacer(modifier = Modifier.width(galleryItemPadding * 2))
