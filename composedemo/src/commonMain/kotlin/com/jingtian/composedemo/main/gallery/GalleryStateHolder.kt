@@ -25,6 +25,7 @@ import com.jingtian.composedemo.viewmodels.notifyChange
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.max
@@ -108,7 +109,7 @@ class GalleryStateHolder(val album: IndexedValue<Album>, val currentSelectedAlbu
         gallerySearchWord = searchWord
     }
 
-    fun AlbumItemRelation.filter(): Boolean {
+    private fun AlbumItemRelation.filter(): Boolean {
         val item = this
         val labelFilterCheckedInfo = labelFilterCheckedInfo
         val labelCheck = labelFilterCheckedInfo.isNullOrEmpty() || item.labelInfos.map { it.label }.toSet().let {
@@ -125,8 +126,6 @@ class GalleryStateHolder(val album: IndexedValue<Album>, val currentSelectedAlbu
         val itemRankCheck = itemRankTypeCheckState.isEmpty() || itemRankTypeCheckState.get(item.albumItem.rank.name) == true
         return labelCheck && fileTypeCheck && itemRankCheck
     }
-
-    private val _filteredItemList = mutableStateListOf<AlbumItemRelation>()
 
     val filteredItemListState = derivedStateOf {
         itemList.filter { it.filter() }.let {

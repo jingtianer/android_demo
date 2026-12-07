@@ -91,9 +91,20 @@ private class EditDialogState(val albumItemRelation: AlbumItemRelation, relatedA
     var selectedFileType by mutableStateOf(albumItemRelation.fileInfo?.fileType)
     var imageResource by mutableStateOf(DrawableIcon.DrawableUploadToCloud)
 
-    val totalLabelList = mutableStateMapOf(*(rawTotalLabelList.map { it to it }).toTypedArray())
-    val filteredTotalLabelList = mutableStateListOf(*((totalLabelList.keys - albumItemRelation.labelInfos.map { it.label }
-        .toSet()).toTypedArray()))
+    val totalLabelList = rawTotalLabelList.toSet()
+    val filteredTotalLabelList: MutableList<String>
+
+    init {
+        val currentLabelList = albumItemRelation.labelInfos.map { it.label }.toSet()
+        filteredTotalLabelList = rawTotalLabelList.mapNotNullTo(mutableStateListOf()) {
+            if (!currentLabelList.contains(it)) {
+                it
+            } else {
+                null
+            }
+        }
+    }
+
     val selectedTotalLabelList = mutableStateMapOf<String, String>()
 
     var webSnapShotTaker: (suspend ()-> ImageBitmap)? by mutableStateOf(null)
@@ -466,7 +477,7 @@ private fun EditDialogState.EditDialog(albumData: List<Album>, onDismiss: ()->Un
                                     itemLabel.remove(item)
                                     itemLabelSet.remove(item)
                                     selectedTotalLabelList.remove(item)
-                                    if (totalLabelList.containsKey(item) && !filteredTotalLabelList.contains(item)) {
+                                    if (totalLabelList.contains(item) && !filteredTotalLabelList.contains(item)) {
                                         filteredTotalLabelList.add(item)
                                     }
                                 }, onValueChange = { })

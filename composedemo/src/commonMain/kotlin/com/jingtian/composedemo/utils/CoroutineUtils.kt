@@ -18,14 +18,10 @@ object CoroutineUtils {
                     block()
                 }
             }.onSuccess { ret->
-                withContext(Dispatchers.Main) {
-                    callback.invoke(ret)
-                }
+                callback.invoke(ret)
             }.onFailure { e->
-                withContext(Dispatchers.Main) {
-                    onFailure(e)
-                    throw e
-                }
+                onFailure(e)
+                throw e
             }
         }
     }

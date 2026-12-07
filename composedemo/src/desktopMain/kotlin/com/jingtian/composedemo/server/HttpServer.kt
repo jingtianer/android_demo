@@ -19,6 +19,7 @@ import java.io.FileInputStream
 import java.net.InetSocketAddress
 import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
+import java.util.concurrent.Executors
 
 // 根目录，对应 python --directory，自行修改
 private const val PORT = 8000
@@ -33,7 +34,7 @@ fun startServer() {
                 addHandler("/listAlbum", ListAlbumHandler())
                 addHandler("/updateItem", UpdateItemHandler())
             })
-            server.executor = null
+            server.executor = Executors.newCachedThreadPool()
             server.start()
         } catch (e: Exception) {
         }
