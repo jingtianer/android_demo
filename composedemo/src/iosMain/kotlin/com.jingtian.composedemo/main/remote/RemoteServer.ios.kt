@@ -18,14 +18,14 @@ import com.jingtian.composedemo.utils.share.ShareUtils
 import com.jingtian.composedemo.viewmodels.AlbumViewModel
 import com.jingtian.composedemo.viewmodels.AuthParams
 import com.jingtian.composedemo.viewmodels.AuthSuccess
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.readBytes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.InternalCoroutinesApi
 import kotlinx.coroutines.withContext
-import kotlinx.io.Buffer
-import kotlinx.io.asNSInputStream
-import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.serialization.KSerializer
 import platform.Foundation.writeToFile
@@ -68,8 +68,16 @@ class IosSftpServer : SftpServer {
         path: String = "/",
     ) : super(serverName, serverId, userName, port, ip, password, passwordIv, path)
 
+
     @OptIn(ExperimentalForeignApi::class)
-    private fun getSession(logger: (String, String) -> Unit): NMSSHSession? {
+    @kotlinx.serialization.Transient
+    var session: NMSSHSession? = null
+
+    @kotlinx.serialization.Transient
+    var sessionLock = SynchronizedObject()
+
+    @OptIn(ExperimentalForeignApi::class)
+    private fun newSession(logger: (String, String) -> Unit): NMSSHSession? {
         val newSession = runCatching {
             logger("jingtian", "开始连接 SFTP $userName@$ip:$port")
             val created = NMSSHSession.connectToHost(ip, port = port.toLong(), withUsername = userName)
@@ -97,20 +105,37 @@ class IosSftpServer : SftpServer {
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    fun connect(logger: (String, String) -> Unit): NMSSHSession? {
-        val activeSession = getSession(logger) ?: return null
-        val sftp = activeSession.sftp
-        if (sftp.connected || sftp.connect()) {
-            logger("jingtian", "session连接成功")
-            return activeSession
+    private fun getSession(logger: (String, String) -> Unit): NMSSHSession? {
+        val session = session
+        if (session != null && session.connected && session.authorized) {
+            return session
+        } else {
+            this.session = null
+            runCatching { session?.disconnect() }
         }
-        activeSession.disconnect()
-        logger("jingtian", "sftp连接失败 ${activeSession.lastError?.localizedDescription ?: ""}")
-        return null
+        return runCatching {
+            newSession(logger).also {
+                this.session = it
+            }
+        }.getOrNull()
     }
 
     @OptIn(ExperimentalForeignApi::class)
-    private fun disconnect() {
+    fun connect(logger: (String, String) -> Unit): NMSSHSession? {
+        synchronized(sessionLock) {
+            repeat(2) {
+                val activeSession = getSession(logger) ?: return null
+                val sftp = activeSession.sftp
+                if (sftp.connected || sftp.connect()) {
+                    logger("jingtian", "session连接成功")
+                    return activeSession
+                }
+                activeSession.disconnect()
+                logger("jingtian", "sftp连接失败 ${activeSession.lastError?.localizedDescription ?: ""}")
+                session = null
+            }
+        }
+        return null
     }
 
     @OptIn(ExperimentalForeignApi::class)
