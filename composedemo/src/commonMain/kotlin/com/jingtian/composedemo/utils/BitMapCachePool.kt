@@ -51,6 +51,10 @@ object BitMapCachePool {
     private const val SCALE_FACTOR_GET_HIGHEST = -1
     private const val SCALE_FACTOR_GET_HIGHEST_AND_PUT = -2
 
+    fun onLowMem() {
+        overallImagePool.values.forEach { it.onLowMem() }
+    }
+
     private suspend fun getBitMapCachePool(fileType: FileType): BitMapCache {
         return lock.use {
             overallImagePool.getOrPut(fileType) {
@@ -63,6 +67,10 @@ object BitMapCachePool {
         private val imagePool: MutableMap<Long, WeakRef<ListWithLock<Pair<Int, ImageBitmap>>>> =
             mutableMapOf()
         private val lock = newReentrantLock()
+
+        fun onLowMem() {
+            imagePool.clear()
+        }
 
         private suspend fun getQueue(id: Long): ListWithLock<Pair<Int, ImageBitmap>> {
             return lock.use {

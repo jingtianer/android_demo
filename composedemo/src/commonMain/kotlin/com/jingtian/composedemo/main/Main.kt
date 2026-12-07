@@ -457,6 +457,7 @@ class MainState(
         LowMemorySideEffect(galleryStateHolderMap) {
             galleryStateHolderMap.clear()
             FileStorageUtils.onLowMem()
+            BitMapCachePool.onLowMem()
         }
 
         // 导航栈变化 初始化完成
