@@ -107,7 +107,7 @@ class IosSftpServer : SftpServer {
     @OptIn(ExperimentalForeignApi::class)
     private fun getSession(logger: (String, String) -> Unit): NMSSHSession? {
         val session = session
-        if (session != null && session.connected && session.authorized) {
+        if (session != null) {
             return session
         } else {
             this.session = null
