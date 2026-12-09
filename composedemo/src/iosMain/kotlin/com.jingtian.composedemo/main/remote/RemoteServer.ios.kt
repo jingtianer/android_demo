@@ -13,13 +13,20 @@ import com.jingtian.composedemo.multiplatform.MultiplatformFile
 import com.jingtian.composedemo.multiplatform.logD
 import com.jingtian.composedemo.utils.Base64Utils
 import com.jingtian.composedemo.utils.BitMapCachePool
+import com.jingtian.composedemo.utils.CoroutineUtils
 import com.jingtian.composedemo.utils.FileStorageUtils
+import com.jingtian.composedemo.utils.concurrency.RefCntReference
 import com.jingtian.composedemo.utils.share.ShareUtils
 import com.jingtian.composedemo.viewmodels.AlbumViewModel
 import com.jingtian.composedemo.viewmodels.AuthParams
 import com.jingtian.composedemo.viewmodels.AuthSuccess
+import com.jingtian.composedemo.viewmodels.albumViewModel
+import kotlinx.atomicfu.AtomicRef
+import kotlinx.atomicfu.atomic
+import kotlinx.atomicfu.getAndUpdate
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
+import kotlinx.atomicfu.updateAndGet
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.readBytes
 import kotlinx.coroutines.Dispatchers
@@ -29,9 +36,15 @@ import kotlinx.coroutines.withContext
 import kotlinx.io.files.Path
 import kotlinx.serialization.KSerializer
 import platform.Foundation.writeToFile
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 import kotlin.random.Random
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 actual fun createSftpServer(
     serverName: String,
@@ -67,97 +80,122 @@ class IosSftpServer : SftpServer {
         passwordIv: String? = null,
         path: String = "/",
     ) : super(serverName, serverId, userName, port, ip, password, passwordIv, path)
+    
+    inner class SessionConnector {
+        @OptIn(ExperimentalForeignApi::class)
+        var session: RefCntReference<NMSSHSession?>? = null
 
-
-    @OptIn(ExperimentalForeignApi::class)
-    @kotlinx.serialization.Transient
-    var session: NMSSHSession? = null
-
-    @kotlinx.serialization.Transient
-    var sessionLock = SynchronizedObject()
-
-    @OptIn(ExperimentalForeignApi::class)
-    private fun newSession(logger: (String, String) -> Unit): NMSSHSession? {
-        val newSession = runCatching {
-            logger("jingtian", "开始连接 SFTP $userName@$ip:$port")
-            val created = NMSSHSession.connectToHost(ip, port = port.toLong(), withUsername = userName)
-            if (!created.connected) {
-                logger("jingtian", "session连接失败 ${created.lastError?.localizedDescription ?: ""}")
-                return null
-            }
-            val decryptedPassword = runCatching {
-                Base64Utils.decrypt(password)
-            }.getOrElse {
-                password
-            }
-            if (!created.authenticateByPassword(decryptedPassword)) {
-                val error = created.lastError?.localizedDescription ?: ""
-                created.disconnect()
-                logger("jingtian", "密码认证失败 $error")
-                return null
-            }
-            created
-        }.getOrElse {
-            logger("jingtian", "session创建失败 $it")
-            null
-        }
-        return newSession
-    }
-
-    @OptIn(ExperimentalForeignApi::class)
-    private fun getSession(logger: (String, String) -> Unit): NMSSHSession? {
-        val session = session
-        if (session != null) {
-            return session
-        } else {
-            this.session = null
-            runCatching { session?.disconnect() }
-        }
-        return runCatching {
-            newSession(logger).also {
-                this.session = it
-            }
-        }.getOrNull()
-    }
-
-    @OptIn(ExperimentalForeignApi::class)
-    fun connect(logger: (String, String) -> Unit): NMSSHSession? {
-        synchronized(sessionLock) {
-            repeat(2) {
-                val activeSession = getSession(logger) ?: return null
-                val sftp = activeSession.sftp
-                if (sftp.connected || sftp.connect()) {
-                    logger("jingtian", "session连接成功")
-                    return activeSession
+        val sessionLock = SynchronizedObject()
+        @OptIn(ExperimentalForeignApi::class)
+        private fun newSession(logger: (String, String) -> Unit = { tag, msg-> albumViewModel().sendMessage("[$tag]: $msg") }): NMSSHSession? {
+            val newSession = runCatching {
+                logger("jingtian", "开始连接 SFTP $userName@$ip:$port")
+                val created = NMSSHSession.connectToHost(ip, port = port.toLong(), withUsername = userName)
+                if (!created.connected) {
+                    logger("jingtian", "session连接失败 ${created.lastError?.localizedDescription ?: ""}")
+                    return null
                 }
-                activeSession.disconnect()
-                logger("jingtian", "sftp连接失败 ${activeSession.lastError?.localizedDescription ?: ""}")
-                session = null
+                val decryptedPassword = runCatching {
+                    Base64Utils.decrypt(password)
+                }.getOrElse {
+                    password
+                }
+                if (!created.authenticateByPassword(decryptedPassword)) {
+                    val error = created.lastError?.localizedDescription ?: ""
+                    created.disconnect()
+                    logger("jingtian", "密码认证失败 $error")
+                    return null
+                }
+                created
+            }.getOrElse {
+                logger("jingtian", "session创建失败 $it")
+                null
+            }
+            return newSession
+        }
+
+        @OptIn(ExperimentalForeignApi::class, ExperimentalContracts::class)
+        inline fun <T> use(block: (NMSSHSession?) -> T): T {
+            contract {
+                callsInPlace(block, InvocationKind.AT_MOST_ONCE)
+            }
+            val session = getSession()
+            return if (session != null) {
+                session.use(block)
+            } else {
+                block(null)
             }
         }
-        return null
+
+        @OptIn(ExperimentalForeignApi::class)
+        fun newRef(): RefCntReference<NMSSHSession?> {
+            return RefCntReference(
+                releaseDelay = 30 * 60 * 1000L,
+                onRelease = {
+                    it?.disconnect()
+                },
+                creator = {
+                    newSession()
+                }
+            )
+        }
+
+        @OptIn(ExperimentalForeignApi::class, ExperimentalContracts::class)
+        inline fun getSession(): RefCntReference<NMSSHSession?>? {
+            val session = synchronized(sessionLock) {
+                val activateSessionRef = session
+                if (activateSessionRef == null) {
+                    val ref = newRef()
+                    if (ref.use { it.checkAlive() }) {
+                        return@synchronized ref
+                    } else {
+                        ref.dispose()
+                    }
+                } else if (activateSessionRef.peek().let { it.checkAlive() }) {
+                    return@synchronized activateSessionRef
+                }
+                var ref = newRef()
+                repeat(0) {
+                    if (ref.peek().let { it.checkAlive() }) {
+                        return@repeat
+                    } else {
+                        ref.dispose()
+                        ref = newRef()
+                    }
+                }
+                return@synchronized ref.takeIf { it.peek().let { it.checkAlive() } }
+            }
+            return session.also { this.session = it }
+        }
+
+        @OptIn(ExperimentalForeignApi::class)
+        fun NMSSHSession?.checkAlive(): Boolean {
+            val sftp = this?.sftp
+            return sftp != null && (sftp.connected || sftp.connect())
+        }
     }
+    
+    private val connector by lazy { SessionConnector() }
 
     @OptIn(ExperimentalForeignApi::class)
     override suspend fun importFiles(viewModel: AlbumViewModel, album: Album) {
         withContext(Dispatchers.IO) {
-            val activeSession = connect { tag, msg ->
-                viewModel.sendMessage("$tag: $msg")
-            } ?: return@withContext
+            connector.use { activeSession->
+                activeSession ?: return@withContext
+                val albumId = album.albumId ?: return@withContext
+                val pathSet = DataBase.dbImpl.getAlbumItemDao()
+                    .getAllAlbumItemWithExtra(albumId)
+                    .map { it.fileInfo.filePath }
+                    .toSet()
 
-            val albumId = album.albumId ?: return@withContext
-            val pathSet = DataBase.dbImpl.getAlbumItemDao()
-                .getAllAlbumItemWithExtra(albumId)
-                .map { it.fileInfo.filePath }
-                .toSet()
-
-            runCatching {
-                val fileInfoList = mutableListOf<Pair<FileInfo, AlbumItem>>()
-                traverseEntry(activeSession, viewModel, pathSet, path, album, fileInfoList)
-                viewModel.sendMessage("正在写入数据库")
-                viewModel.importFiles(album, fileInfoList, this@IosSftpServer)
-            }.getOrElse {
-                viewModel.sendMessage("导入失败 $it")
+                runCatching {
+                    val fileInfoList = mutableListOf<Pair<FileInfo, AlbumItem>>()
+                    traverseEntry(activeSession, viewModel, pathSet, path, album, fileInfoList)
+                    viewModel.sendMessage("正在写入数据库")
+                    viewModel.importFiles(album, fileInfoList, this@IosSftpServer)
+                }.getOrElse {
+                    viewModel.sendMessage("导入失败 $it")
+                }
             }
         }
     }
@@ -241,10 +279,12 @@ class IosSftpServer : SftpServer {
     @OptIn(ExperimentalForeignApi::class)
     override suspend fun deleteFiles(files: List<RemoteSftpFile>) {
         withContext(Dispatchers.IO) {
-            val activeSession = connect { _, _ -> } ?: return@withContext
-            files.forEach { file ->
-                runCatching {
-                    activeSession.sftp.removeFileAtPath(file.path())
+            connector.use { activeSession ->
+                files.forEach { file ->
+                    activeSession ?: return@use
+                    runCatching {
+                        activeSession.sftp.removeFileAtPath(file.path())
+                    }
                 }
             }
         }
@@ -252,10 +292,11 @@ class IosSftpServer : SftpServer {
 
     @OptIn(ExperimentalForeignApi::class)
     suspend fun downloadFile(path: String, localPath: String): Boolean = withContext(Dispatchers.IO) {
-        val activeSession = connect { _, _ -> } ?: return@withContext false
-        activeSession.sftp.contentsAtPath(path)
-            ?.writeToFile(localPath, atomically = true)
-            ?: false
+        connector.use { activeSession->
+            activeSession?.sftp?.contentsAtPath(path)
+                ?.writeToFile(localPath, atomically = true)
+                ?: false
+        }
     }
 
     @OptIn(ExperimentalForeignApi::class, ExperimentalTime::class)
@@ -268,12 +309,11 @@ class IosSftpServer : SftpServer {
         uri: MultiplatformFile,
         onResult: suspend (success: Boolean, errMsg: String?) -> Unit
     ) {
-        val activeSession = connect { _, _ -> }
-        if (activeSession == null) {
-            onResult(false, "connection 创建失败")
-            return
-        }
-        try {
+        connector.use { activeSession->
+            if (activeSession == null) {
+                onResult(false, "connection 创建失败")
+                return
+            }
             val uploadedFileList = uploadFileInner(
                 activeSession = activeSession,
                 album = album,
@@ -288,8 +328,6 @@ class IosSftpServer : SftpServer {
             } catch (e: Exception) {
                 onResult(false, "写入数据库失败: $e")
             }
-        } finally {
-            activeSession.disconnect()
         }
     }
 
@@ -300,33 +338,30 @@ class IosSftpServer : SftpServer {
         albumItem: MutableList<Triple<MultiplatformFile, FileInfo, AlbumItem>>,
         onResult: suspend (success: Boolean, errMsg: String?) -> Unit
     ) {
-        val activeSession = connect { tag, msg ->
-            albumViewModel.sendMessage("uploadFileAndStore: $tag, $msg")
-        }
-        if (activeSession == null) {
-            onResult(false, "connection 创建失败")
-            return
-        }
-        try {
-            val uploadedFileList = uploadFileInner(
-                activeSession = activeSession,
-                album = album,
-                albumViewModel = albumViewModel,
-                fileUploadInfoList = albumItem.map { (uri, _, albumItem) ->
-                    FileUploadInfo(listOf(), null, albumItem, uri)
-                },
-                onResult = { _, _ -> },
-            )
-            albumViewModel.importFileList(album, uploadedFileList)
-            if (uploadedFileList.size == albumItem.size) {
-                onResult(true, null)
-            } else {
-                onResult(false, "部分文件上传失败")
+        connector.use { activeSession->
+            if (activeSession == null) {
+                onResult(false, "connection 创建失败")
+                return
             }
-        } catch (e: Exception) {
-            onResult(false, "写入数据库失败: $e")
-        } finally {
-            activeSession.disconnect()
+            try {
+                val uploadedFileList = uploadFileInner(
+                    activeSession = activeSession,
+                    album = album,
+                    albumViewModel = albumViewModel,
+                    fileUploadInfoList = albumItem.map { (uri, _, albumItem) ->
+                        FileUploadInfo(listOf(), null, albumItem, uri)
+                    },
+                    onResult = { _, _ -> },
+                )
+                albumViewModel.importFileList(album, uploadedFileList)
+                if (uploadedFileList.size == albumItem.size) {
+                    onResult(true, null)
+                } else {
+                    onResult(false, "部分文件上传失败")
+                }
+            } catch (e: Exception) {
+                onResult(false, "写入数据库失败: $e")
+            }
         }
     }
 
@@ -398,66 +433,67 @@ class IosSftpServer : SftpServer {
 
     @OptIn(ExperimentalForeignApi::class)
     override suspend fun readMetadata(viewModel: AlbumViewModel): String {
-        val activeSession = connect { tag, msg ->
-            viewModel.sendMessage("readMetadata: $tag, $msg")
-        } ?: return ""
-        val metadataPath = metadataStorePath()
-        val metadataFileName = metadataFilename()
+        connector.use { activeSession->
+            activeSession ?: return ""
+            val metadataPath = metadataStorePath()
+            val metadataFileName = metadataFilename()
 //        if (!ensureSftpDir(activeSession, metadataPath)) {
 //            viewModel.sendMessage("readMetadata: 目录创建失败")
 //            return ""
 //        }
-        ensureSftpDir(activeSession, metadataPath)
-        val targetFile = joinRemotePath(metadataPath, metadataFileName)
-        val metadataExist = activeSession.sftp.fileExistsAtPath(targetFile)
-        if (metadataExist) {
-            val metadataFileContent = runCatching {
-                val progressUpdater = ProgressUpdater.createProgressUpdater(viewModel, 1) { progressStr-> "正在下载: $metadataFileName $progressStr" }
-                val metadataFileContent = activeSession.sftp.contentsAtPath(targetFile) { progressNS, progressNS1->
-                    val progress = progressNS.toLong()
-                    progressUpdater(progress, 0)
-                    true
-                }?.let {
-                    it.bytes?.readBytes(it.length.toInt())?.decodeToString()
-                }
-                metadataFileContent
-            }.onFailure {
-                viewModel.sendMessage("下载$metadataFileName 失败: $it")
-            }.getOrDefault(null)
-            return metadataFileContent ?: ""
+            ensureSftpDir(activeSession, metadataPath)
+            val targetFile = joinRemotePath(metadataPath, metadataFileName)
+            val metadataExist = activeSession.sftp.fileExistsAtPath(targetFile)
+            if (metadataExist) {
+                val metadataFileContent = runCatching {
+                    val progressUpdater = ProgressUpdater.createProgressUpdater(viewModel, 1) { progressStr-> "正在下载: $metadataFileName $progressStr" }
+                    val metadataFileContent = activeSession.sftp.contentsAtPath(targetFile) { progressNS, progressNS1->
+                        val progress = progressNS.toLong()
+                        progressUpdater(progress, 0)
+                        true
+                    }?.let {
+                        it.bytes?.readBytes(it.length.toInt())?.decodeToString()
+                    }
+                    metadataFileContent
+                }.onFailure {
+                    viewModel.sendMessage("下载$metadataFileName 失败: $it")
+                }.getOrDefault(null)
+                return metadataFileContent ?: ""
+            }
+            return ""
         }
-        return ""
     }
 
     @OptIn(ExperimentalForeignApi::class)
     override suspend fun writeMetadata(viewModel: AlbumViewModel, shareFilePath: Path): Boolean {
-        val activeSession = connect { tag, msg ->
-            viewModel.sendMessage("writeMetadata: $tag, $msg")
-        } ?: return false
-        val metadataPath = metadataStorePath()
-        val metadataFileName = metadataFilename()
-        val targetFile = joinRemotePath(metadataPath, metadataFileName)
+        connector.use { activeSession->
+            activeSession ?: return false
+
+            val metadataPath = metadataStorePath()
+            val metadataFileName = metadataFilename()
+            val targetFile = joinRemotePath(metadataPath, metadataFileName)
 //        if (!ensureSftpDir(activeSession, metadataPath)) {
 //            viewModel.sendMessage("上传$metadataFileName 失败，远程目录创建失败")
 //            return false
 //        }
-        ensureSftpDir(activeSession, metadataPath)
-        val progressUpdater = ProgressUpdater.createProgressUpdater(viewModel, 1) { progressStr-> "正在上传: $metadataFileName $progressStr" }
-        val success = runCatching {
-            val success = activeSession.sftp.writeFileAtPath(shareFilePath.toString(), targetFile) { progressNS->
-                val progress = progressNS.toLong()
-                progressUpdater.invoke(progress, 0)
-                true
-            }
-            if (!success) {
-                viewModel.sendMessage("上传$metadataFileName 失败: 未知原因")
-            }
-            success
-        }.onFailure {
-            viewModel.sendMessage("上传$metadataFileName 失败: $it")
-        }.getOrDefault(false)
-        activeSession.disconnect()
-        return success
+            ensureSftpDir(activeSession, metadataPath)
+            val progressUpdater = ProgressUpdater.createProgressUpdater(viewModel, 1) { progressStr-> "正在上传: $metadataFileName $progressStr" }
+            val success = runCatching {
+                val success = activeSession.sftp.writeFileAtPath(shareFilePath.toString(), targetFile) { progressNS->
+                    val progress = progressNS.toLong()
+                    progressUpdater.invoke(progress, 0)
+                    true
+                }
+                if (!success) {
+                    viewModel.sendMessage("上传$metadataFileName 失败: 未知原因")
+                }
+                success
+            }.onFailure {
+                viewModel.sendMessage("上传$metadataFileName 失败: $it")
+            }.getOrDefault(false)
+//        activeSession.disconnect()
+            return success
+        }
     }
 }
 
