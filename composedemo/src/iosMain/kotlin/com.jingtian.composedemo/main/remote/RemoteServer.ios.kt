@@ -112,15 +112,22 @@ class IosSftpServer : SftpServer {
             contract {
                 callsInPlace(block, InvocationKind.AT_MOST_ONCE)
             }
-            return synchronized(sessionLock){ session }.use {
-                if (it.checkAlive()) {
-                    block(it)
-                } else {
-                    newRef().let {
-                        synchronized(sessionLock){ session = it }
-                        it.use(block)
+            val (session, server) = synchronized(sessionLock) {
+                repeat(2) {
+                    val server = session.acquire()
+                    if (server.checkAlive()) {
+                        return@synchronized session to server
+                    } else {
+                        session.release()
+                        session = newRef()
                     }
                 }
+                return@synchronized null to null
+            }
+            return try {
+                block(server)
+            } finally {
+                session?.release()
             }
         }
 
