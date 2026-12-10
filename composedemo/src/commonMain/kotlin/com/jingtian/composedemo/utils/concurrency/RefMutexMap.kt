@@ -11,13 +11,13 @@ import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
 
-class RefMutexMap<K: Any>(capacity: Int = 8) {
-    class LockRef {
-        val mutex = Mutex()
-        var ref = 0
-    }
+class ArcObjWrapper<V>(val value: V, initialRefCount: Int = 0) {
+    var refCount: Int = initialRefCount
+}
 
-    val lockMap = ConcurrentHashMap<K, LockRef>(capacity)
+class RefMutexMap<K: Any>(capacity: Int = 8) {
+
+    val lockMap = ConcurrentHashMap<K, ArcObjWrapper<Mutex>>(capacity)
 
     @OptIn(ExperimentalContracts::class)
     suspend inline fun <T> withPermit(key: K, block: () -> T): T {
@@ -25,15 +25,15 @@ class RefMutexMap<K: Any>(capacity: Int = 8) {
             callsInPlace(block, InvocationKind.EXACTLY_ONCE)
         }
         val lock = lockMap.getOrPut(key) { cur ->
-            (cur ?: LockRef()).also { it.ref++ }
+            (cur ?: ArcObjWrapper<Mutex>(Mutex())).also { it.refCount++ }
         }
         return try {
-            lock.mutex.withLock(action = block)
+            lock.value.withLock(action = block)
         } finally {
             lockMap.getOrCompute(key) { current->
                 current?.also {
-                    it.ref--
-                }?.takeIf { it.ref > 0 }
+                    it.refCount--
+                }?.takeIf { it.refCount > 0 }
             }
         }
     }

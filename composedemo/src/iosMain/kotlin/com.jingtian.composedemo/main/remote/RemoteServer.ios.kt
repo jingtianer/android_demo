@@ -8,30 +8,21 @@ import com.jingtian.composedemo.dao.model.Album
 import com.jingtian.composedemo.dao.model.AlbumItem
 import com.jingtian.composedemo.dao.model.FileInfo
 import com.jingtian.composedemo.dao.model.LabelInfo
-import com.jingtian.composedemo.main.remote.ByteStringFormatter.format
 import com.jingtian.composedemo.multiplatform.MultiplatformFile
-import com.jingtian.composedemo.multiplatform.logD
 import com.jingtian.composedemo.utils.Base64Utils
 import com.jingtian.composedemo.utils.BitMapCachePool
-import com.jingtian.composedemo.utils.CoroutineUtils
 import com.jingtian.composedemo.utils.FileStorageUtils
-import com.jingtian.composedemo.utils.concurrency.RefCntReference
-import com.jingtian.composedemo.utils.share.ShareUtils
+import com.jingtian.composedemo.utils.concurrency.ArcAutoReleaseReference
 import com.jingtian.composedemo.viewmodels.AlbumViewModel
 import com.jingtian.composedemo.viewmodels.AuthParams
 import com.jingtian.composedemo.viewmodels.AuthSuccess
 import com.jingtian.composedemo.viewmodels.albumViewModel
-import kotlinx.atomicfu.AtomicRef
-import kotlinx.atomicfu.atomic
-import kotlinx.atomicfu.getAndUpdate
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
-import kotlinx.atomicfu.updateAndGet
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.readBytes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
-import kotlinx.coroutines.InternalCoroutinesApi
 import kotlinx.coroutines.withContext
 import kotlinx.io.files.Path
 import kotlinx.serialization.KSerializer
@@ -42,9 +33,6 @@ import kotlin.contracts.contract
 import kotlin.random.Random
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 actual fun createSftpServer(
     serverName: String,
@@ -83,7 +71,7 @@ class IosSftpServer : SftpServer {
     
     inner class SessionConnector {
         @OptIn(ExperimentalForeignApi::class)
-        var session: RefCntReference<NMSSHSession?>? = null
+        var session: ArcAutoReleaseReference<NMSSHSession?> = newRef()
 
         val sessionLock = SynchronizedObject()
         @OptIn(ExperimentalForeignApi::class)
@@ -106,7 +94,12 @@ class IosSftpServer : SftpServer {
                     logger("jingtian", "密码认证失败 $error")
                     return null
                 }
-                created
+                val sftp = created.sftp
+                if (sftp.connected || sftp.connect()) {
+                    return created
+                }
+                created.disconnect()
+                null
             }.getOrElse {
                 logger("jingtian", "session创建失败 $it")
                 null
@@ -119,18 +112,21 @@ class IosSftpServer : SftpServer {
             contract {
                 callsInPlace(block, InvocationKind.AT_MOST_ONCE)
             }
-            val session = getSession()
-            return if (session != null) {
-                session.use(block)
-            } else {
-                block(null)
+            return synchronized(sessionLock){ session }.use {
+                if (it.checkAlive()) {
+                    block(it)
+                } else {
+                    newRef().let {
+                        synchronized(sessionLock){ session = it }
+                        it.use(block)
+                    }
+                }
             }
         }
 
         @OptIn(ExperimentalForeignApi::class)
-        fun newRef(): RefCntReference<NMSSHSession?> {
-            return RefCntReference(
-                releaseDelay = 30 * 60 * 1000L,
+        fun newRef(): ArcAutoReleaseReference<NMSSHSession?> {
+            return ArcAutoReleaseReference(
                 onRelease = {
                     it?.disconnect()
                 },
@@ -140,38 +136,9 @@ class IosSftpServer : SftpServer {
             )
         }
 
-        @OptIn(ExperimentalForeignApi::class, ExperimentalContracts::class)
-        inline fun getSession(): RefCntReference<NMSSHSession?>? {
-            val session = synchronized(sessionLock) {
-                val activateSessionRef = session
-                if (activateSessionRef == null) {
-                    val ref = newRef()
-                    if (ref.use { it.checkAlive() }) {
-                        return@synchronized ref
-                    } else {
-                        ref.dispose()
-                    }
-                } else if (activateSessionRef.peek().let { it.checkAlive() }) {
-                    return@synchronized activateSessionRef
-                }
-                var ref = newRef()
-                repeat(0) {
-                    if (ref.peek().let { it.checkAlive() }) {
-                        return@repeat
-                    } else {
-                        ref.dispose()
-                        ref = newRef()
-                    }
-                }
-                return@synchronized ref.takeIf { it.peek().let { it.checkAlive() } }
-            }
-            return session.also { this.session = it }
-        }
-
         @OptIn(ExperimentalForeignApi::class)
         fun NMSSHSession?.checkAlive(): Boolean {
-            val sftp = this?.sftp
-            return sftp != null && (sftp.connected || sftp.connect())
+            return this != null && this.connected && this.authorized && this.sftp.let { it.connected || it.connect() }
         }
     }
     
