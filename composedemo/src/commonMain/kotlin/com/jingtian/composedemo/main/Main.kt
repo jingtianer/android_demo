@@ -247,7 +247,7 @@ fun PasswordGuardedMain(onPasswordChecked: () -> Unit = {}) {
     }
     val authViewModel: AuthViewModel = authViewModel()
     var isVisible by authViewModel.isVisible
-    val isLocked by authViewModel.isLocked
+    val finalVisible by authViewModel.finalVisible
 
     fun doAuth() {
         authViewModel.login { authResult ->
@@ -281,7 +281,7 @@ fun PasswordGuardedMain(onPasswordChecked: () -> Unit = {}) {
             }
         }
     }
-    Main(visible = isVisible && !isLocked) {
+    Main(visible = finalVisible) {
         doAuth()
     }
     val lifecycleOwner = LocalLifecycleOwner.current

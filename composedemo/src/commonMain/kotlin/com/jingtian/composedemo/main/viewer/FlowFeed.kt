@@ -1,5 +1,6 @@
 package com.jingtian.composedemo.main.viewer
 
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,8 +33,10 @@ import com.jingtian.composedemo.main.http.api.api
 import com.jingtian.composedemo.main.http.dao.HttpServerEntity
 import com.jingtian.composedemo.main.http.file.HttpMultiplatformFile
 import com.jingtian.composedemo.multiplatform.MultiplatformFile
+import com.jingtian.composedemo.multiplatform.logD
 import com.jingtian.composedemo.ui.theme.DarkWrapper
 import com.jingtian.composedemo.ui.theme.clipRouterPageDeviceRoundCorner
+import com.jingtian.composedemo.viewmodels.authViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -411,13 +414,26 @@ private fun FlowFeed(
     feedState: FeedState, enableEdit: Boolean = true
 ) {
 
+    val scope = rememberCoroutineScope()
     with(feedState) {
         Install()
 
         suspend fun scrollToNextPage(index: Int) {
+            if (pagerState.targetPage == index + 1 || pagerState.currentPage == index + 1) {
+//                logD("jingtian") {
+//                    "scrollToNextPage, skip=${index + 1}, targetPage=${pagerState.targetPage}, currentPage=${pagerState.currentPage}"
+//                }
+                return
+            }
             withFrameMillis { }
-            if (index + 1 < fileList.size) {
-                pagerState.animateScrollToPage(index + 1)
+            if (index + 1 in fileList.indices) {
+//                logD("jingtian") {
+//                    "scrollToNextPage, scrollTo=${index + 1} start, targetPage=${pagerState.targetPage}, currentPage=${pagerState.currentPage}"
+//                }
+                pagerState.animateScrollToPage(index + 1, animationSpec = tween(durationMillis = 300))
+//                logD("jingtian") {
+//                    "scrollToNextPage, scrollTo=${index + 1} end, targetPage=${pagerState.targetPage}, currentPage=${pagerState.currentPage}"
+//                }
             }
         }
         if (fileList.isEmpty()) {
@@ -442,13 +458,17 @@ private fun FlowFeed(
                 when (item.fileType) {
                     FileType.IMAGE -> {
                         feedState.ImageFeed(item, index, enableEdit) {
-                            scrollToNextPage(index)
+                            scope.launch {
+                                scrollToNextPage(index)
+                            }
                         }
                     }
 
                     FileType.VIDEO -> {
                         feedState.VideoFeed(item, index, enableEdit) {
-                            scrollToNextPage(index)
+                            scope.launch {
+                                scrollToNextPage(index)
+                            }
                         }
                     }
 
@@ -462,10 +482,6 @@ private fun FlowFeed(
                                     Text("error unknown filetype=${item.fileType.name}")
                                 }
                             }
-                        }
-                        LaunchedEffect(item, index) {
-                            delay(10000L)
-                            scrollToNextPage(index)
                         }
                     }
                 }
@@ -484,20 +500,39 @@ private fun FlowFeed(
 }
 
 @Composable
-fun FeedState.ImageFeed(flowFile: FlowFile, index: Int, enableEdit: Boolean = true, onPlayFinish: suspend () -> Unit) {
+fun FeedState.ImageFeed(flowFile: FlowFile, index: Int, enableEdit: Boolean = true, onPlayFinish: () -> Unit) {
     val imagePlayerState = rememberImagePlayerState(initialShowMask = false)
     var isEditing by remember { mutableStateOf(false) }
+    var isAlive by remember { mutableStateOf(true) }
     val isSelected = index == pagerState.currentPage
     LaunchedEffect(
         isSelected,
         imagePlayerState.maskVisible,
         isEditing,
+        isAlive,
         imagePlayerState.isLoading,
         index
     ) {
-        if (!imagePlayerState.maskVisible && isSelected && !isEditing && !imagePlayerState.isLoading) {
+        if (!imagePlayerState.maskVisible && isSelected && !isEditing && isAlive && !imagePlayerState.isLoading) {
             delay(10000L)
             onPlayFinish()
+        }
+    }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(Unit) {
+        val observer = object : DefaultLifecycleObserver {
+            override fun onPause(owner: LifecycleOwner) {
+                isAlive = false
+            }
+
+            override fun onResume(owner: LifecycleOwner) {
+                isAlive = true
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
         }
     }
 //    LaunchedEffect(Unit, isSelected, imagePlayerState.isLoading) {
@@ -526,28 +561,44 @@ fun FeedState.ImageFeed(flowFile: FlowFile, index: Int, enableEdit: Boolean = tr
 }
 
 @Composable
-fun FeedState.VideoFeed(flowFile: FlowFile, index: Int, enableEdit: Boolean = true, onPlayFinish: suspend () -> Unit) {
+fun FeedState.VideoFeed(flowFile: FlowFile, index: Int, enableEdit: Boolean = true, onPlayFinish: () -> Unit) {
     val playerState = rememberUIVideoPlayerState(initialPlaying = false, initialShowMask = false)
     var isEditing by remember { mutableStateOf(false) }
     var isAlive by remember { mutableStateOf(true) }
     val isSelected = index == pagerState.currentPage
-    LaunchedEffect(Unit, isSelected, playerState.isLoading, isAlive) {
-        if (isSelected && !playerState.isLoading && isAlive) {
-            playerState.playerState.play()
+    val authViewModel = authViewModel()
+    val visible by authViewModel.finalVisible
+    LaunchedEffect(Unit, isSelected, playerState.isLoading, isAlive, visible) {
+        if (isSelected && !playerState.isLoading && isAlive && visible) {
+            playerState.play()
 //            playerState.showMask = true
         } else {
-            playerState.playerState.pause()
+            playerState.pause()
         }
     }
     LaunchedEffect(
-        playerState.playerState.sliderPos,
         isSelected,
         playerState.maskVisible,
-        isEditing
+        playerState.isLoading,
+        playerState.isPaused,
+        playerState.playerState.isPlaying,
+        isEditing,
+        isAlive,
+        visible
     ) {
-        if (isSelected && !isEditing && playerState.playerState.isPlaying && !playerState.maskVisible && playerState.playerState.sliderPos >= 1000f) {
-            onPlayFinish()
-            playerState.playerState.stop()
+//        logD("jingtian") {
+//            "isSelected=${isSelected}, isAlive=${isAlive}, visible=$visible, isLoading=${playerState.isLoading}\nisPlaying=${playerState.playerState.isPlaying}, isPaused=${playerState.isPaused}\nisEditing=$isEditing, maskVisible=${playerState.maskVisible}"
+//        }
+        if (isSelected && isAlive && visible && !playerState.isLoading) {
+            if (!playerState.playerState.isPlaying && !playerState.isPaused) {
+                if (!isEditing && !playerState.maskVisible) {
+                    onPlayFinish()
+                    playerState.playerState.stop()
+                } else {
+                    playerState.playerState.seekTo(0f)
+                    playerState.playerState.play()
+                }
+            }
         }
     }
     val lifecycleOwner = LocalLifecycleOwner.current

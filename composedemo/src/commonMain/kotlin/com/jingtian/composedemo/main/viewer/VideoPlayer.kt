@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -54,13 +55,14 @@ import io.github.kdroidfilter.composemediaplayer.rememberVideoPlayerState
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.delay
 
-class UIVideoPlayerState(val initialPlaying: Boolean, initialShowMask: Boolean, internal val playerState: VideoPlayerState) {
-    init {
-        playerState.loop = true
-    }
-
+class UIVideoPlayerState(
+    val initialPlaying: Boolean,
+    initialShowMask: Boolean,
+    internal val playerState: VideoPlayerState,
+) {
     var showMask by mutableStateOf(!initialShowMask) // isPressed 副作用导致初始值相反
     var isLoading by mutableStateOf(true)
+    var isPaused by mutableStateOf(!initialPlaying)
     var maskVisible by mutableStateOf(false)
     var showMaskAnim = Animatable(initialValue = 0f)
     var isSpeedingUp by mutableStateOf(false)
@@ -73,23 +75,40 @@ class UIVideoPlayerState(val initialPlaying: Boolean, initialShowMask: Boolean, 
 
     fun togglePlay() {
         if (playerState.isPlaying) {
-            playerState.pause()
+            pause()
         } else {
-            playerState.play()
+            play()
         }
+    }
+
+    fun play() {
+        playerState.play()
+        isPaused = false
+    }
+
+    fun pause() {
+        playerState.pause()
+        isPaused = true
     }
 }
 
 @Composable
-fun rememberUIVideoPlayerState(initialPlaying: Boolean = true, initialShowMask: Boolean = true): UIVideoPlayerState {
+fun rememberUIVideoPlayerState(
+    initialPlaying: Boolean = true,
+    initialShowMask: Boolean = true,
+    loop: Boolean = false,
+): UIVideoPlayerState {
     val videoPlayerState = rememberVideoPlayerState()
-    return remember { UIVideoPlayerState(initialPlaying, initialShowMask, videoPlayerState) }
+    return remember {
+        videoPlayerState.loop = loop
+        UIVideoPlayerState(initialPlaying, initialShowMask, videoPlayerState)
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VideoPlayer(
-    uiVideoPlayerState: UIVideoPlayerState = rememberUIVideoPlayerState(),
+    uiVideoPlayerState: UIVideoPlayerState = rememberUIVideoPlayerState(loop = true),
     modifier: Modifier = Modifier,
     uri: AlbumItemRelation,
     onEditRequest: () -> Unit = {},
@@ -160,7 +179,6 @@ fun VideoPlayer(
         LaunchedEffect(thumbnailPressed, sliderState.value) {
             if (thumbnailPressed) {
                 playerState.seekTo(sliderState.value)
-                playerState.pause()
             }
         }
         LaunchedEffect(uri) {

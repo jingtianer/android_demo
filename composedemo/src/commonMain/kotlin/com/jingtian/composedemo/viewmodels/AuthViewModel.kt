@@ -1,6 +1,8 @@
 package com.jingtian.composedemo.viewmodels
 
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -30,6 +32,9 @@ abstract class AuthViewModel : SingletonViewModel(), DefaultLifecycleObserver {
     private val lockedState = mutableStateOf(true)
     val isLocked: State<Boolean> = lockedState
     val isVisible = mutableStateOf(false)
+    val finalVisible = derivedStateOf {
+        isVisible.value && !isLocked.value
+    }
     private var onStartGeneration = 0
     private var onResumeGeneration = 0
     private val lastOnStopAuthTimeStamp = mutableLongStateOf(-1)
