@@ -125,7 +125,7 @@ private fun Color.add(other: Color): Color {
 
 
 object UserStorage {
-    const val DEFAULT_MAIN_COLOR_LITE = 0x5cec6390L
+    const val DEFAULT_MAIN_COLOR_LITE = 0x8becabc4L
     const val DEFAULT_MAIN_COLOR_DARK = 0x73bb95cbL
     var userInstance: User by SharedPreferenceUtils.StorageJson(
         getJsonStorage("user_info"),
