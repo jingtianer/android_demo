@@ -263,7 +263,7 @@ fun Modifier.ovalGlass(hazeState: HazeState?, color: Color? = null): Modifier {
         .then(if (hazeState != null) {
             Modifier.hazeEffect(state = hazeState) {
                 progressive = HazeProgressive.verticalGradient(
-                    startIntensity = 0.7f, endIntensity = 0.7f
+                    startIntensity = 0.8f, endIntensity = 0.8f
                 )
             }.background(
                 color = color ?: LocalAppPalette.current.dialogBg.copy(alpha = 0.4f),
@@ -282,7 +282,7 @@ fun Modifier.bottomOvalGlass(hazeState: HazeState?, color: Color? = null): Modif
         .then(if (hazeState != null) {
             Modifier.hazeEffect(state = hazeState) {
                 progressive = HazeProgressive.verticalGradient(
-                    startIntensity = 0.7f, endIntensity = 0.7f
+                    startIntensity = 0.8f, endIntensity = 0.8f
                 )
             }.background(
                 color = color ?: LocalAppPalette.current.dialogBg.copy(alpha = 0.4f),

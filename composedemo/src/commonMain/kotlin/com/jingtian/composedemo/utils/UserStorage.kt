@@ -43,14 +43,14 @@ data class BackgroundConfig(
     companion object {
         val defaultLiteBackgroundColor = BackgroundConfig(
             startColor = BackgroundColor(
-                rawColor = Color(0xCAEFD7ee).toRawColor()
+                rawColor = Color(0x80f9e7bb).toRawColor()
             ),
             middleColor = BackgroundColor(
-                rawColor = Color(0xC0BFD7ee).toRawColor(),
-                startX = 0.8f,
+                rawColor = Color(0x50e97cbb).toRawColor(),
+                startX = 0.6f,
             ),
             endColor = BackgroundColor(
-                rawColor = Color(0xC4C9E9ee).toRawColor(),
+                rawColor = Color(0x403d47d9).toRawColor(),
                 startX = 1f,
             ),
         )
@@ -125,7 +125,7 @@ private fun Color.add(other: Color): Color {
 
 
 object UserStorage {
-    const val DEFAULT_MAIN_COLOR_LITE = 0x6e6ebadcL
+    const val DEFAULT_MAIN_COLOR_LITE = 0x5cec6390L
     const val DEFAULT_MAIN_COLOR_DARK = 0x73bb95cbL
     var userInstance: User by SharedPreferenceUtils.StorageJson(
         getJsonStorage("user_info"),
