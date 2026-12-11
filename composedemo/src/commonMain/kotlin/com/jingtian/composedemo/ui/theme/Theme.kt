@@ -210,7 +210,7 @@ fun Modifier.appBackground() = this.appBackgroundV2(heightScale = goldenRatio)
 @Composable
 fun Modifier.drawerBackground() = this.appBackgroundV2(heightScale = 1f)
 @Composable
-fun Modifier.dialogBackground() = appBackgroundV2(heightScale = goldenRatio)
+fun Modifier.dialogBackground() = appBackgroundV2(heightScale = 1f)
 
 @Composable
 fun DemoAppTheme(

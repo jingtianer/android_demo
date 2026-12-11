@@ -58,6 +58,7 @@ import com.jingtian.composedemo.ui.theme.LocalAppColorScheme
 import com.jingtian.composedemo.ui.theme.LocalAppPalette
 import com.jingtian.composedemo.ui.theme.LocalAppUIConstants
 import com.jingtian.composedemo.ui.theme.LocalMiddleButtonConfig
+import com.jingtian.composedemo.ui.theme.appBackground
 import com.jingtian.composedemo.ui.theme.clipRouterPageDeviceRoundCorner
 import com.jingtian.composedemo.ui.theme.clipDeviceRoundCorner
 import com.jingtian.composedemo.ui.theme.deviceRoundCornerPaddings
@@ -290,7 +291,7 @@ fun AppThemeDialog(
                             title,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(color = LocalAppColorScheme.current.primary)
+                                .dialogBackground()
                                 .padding(deviceCorner),
                             style = titleTextStyle,
                         )
