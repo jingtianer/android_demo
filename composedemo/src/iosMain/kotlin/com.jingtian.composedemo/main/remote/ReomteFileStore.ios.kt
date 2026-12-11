@@ -33,13 +33,7 @@ class RemoteFileStore(serverType: ServerType) {
                     return@withPermit realFile
                 }
                 tmpFile.ensureFileAndParentExists()
-                logD("SessionConnector") {
-                    "开始下载: ${originUri.path}"
-                }
                 val downloadSuccess = iosServer.downloadFile(originUri.path, tmpFile.toString())
-                logD("SessionConnector") {
-                    "开始完成: downloadSuccess=$downloadSuccess, ${originUri.path}"
-                }
                 if (!downloadSuccess) {
                     return@withPermit tmpFile
                 }
