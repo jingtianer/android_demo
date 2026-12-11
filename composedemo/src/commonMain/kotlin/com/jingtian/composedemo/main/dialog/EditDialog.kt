@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -70,6 +71,8 @@ import kotlin.math.min
 import com.jingtian.composedemo.base.resources.getPainter
 import com.jingtian.composedemo.base.resources.DrawableIcon
 import com.jingtian.composedemo.multiplatform.logD
+import com.jingtian.composedemo.ui.theme.LocalAppUIConstants
+import com.jingtian.composedemo.ui.theme.clipDeviceRoundCorner
 import com.jingtian.composedemo.viewmodels.albumViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.IO
@@ -323,10 +326,9 @@ private fun EditDialogState.EditDialog(albumData: List<Album>, onDismiss: ()->Un
     ) {
         AppThemeDialog(
             Modifier
-                .fillMaxSize(0.9f)
-//                .clip(RoundedCornerShape(4.dp))
-//                .background(LocalAppPalette.current.dialogBg)
-//                .dialogBackground()
+                .fillMaxWidth(LocalAppUIConstants.current.dialogPercent)
+                .fillMaxHeight(LocalAppUIConstants.current.dialogPercent)
+                .wrapContentHeight()
             ,
             onNegative = onDismiss,
 //            onMiddleClick = {
@@ -338,8 +340,8 @@ private fun EditDialogState.EditDialog(albumData: List<Album>, onDismiss: ()->Un
                 saveItem(scope, onDismiss)
             },
             onDismissRequest = {},
-            properties = DialogProperties(usePlatformDefaultWidth = false)
-        ) { _, actionButtons ->
+            properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)
+        ) { paddingValues, actionButtons ->
             var openAlbumList by remember { mutableStateOf(false) }
 
             Box {
@@ -348,9 +350,10 @@ private fun EditDialogState.EditDialog(albumData: List<Album>, onDismiss: ()->Un
                         .padding(top = imageWidth / 2)
                         .fillMaxWidth()
                         .wrapContentHeight()
-                        .clip(RoundedCornerShape(4.dp))
+                        .clipDeviceRoundCorner()
                         .background(LocalAppPalette.current.dialogBg)
                         .padding(top = imageWidth / 2)
+                        .padding(paddingValues)
                 ) {
                     item {
                         OutlinedTextField(itemName, { value ->

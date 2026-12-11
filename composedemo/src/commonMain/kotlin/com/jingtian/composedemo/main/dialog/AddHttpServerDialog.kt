@@ -29,6 +29,8 @@ import com.jingtian.composedemo.dao.model.Album
 import com.jingtian.composedemo.main.http.dao.HttpServerEntity
 import com.jingtian.composedemo.ui.theme.LocalAppPalette
 import com.jingtian.composedemo.ui.theme.LocalAppUIConstants
+import com.jingtian.composedemo.ui.theme.clipDeviceRoundCorner
+import com.jingtian.composedemo.ui.theme.deviceRoundCornerPaddings
 import com.jingtian.composedemo.viewmodels.AlbumViewModel
 import com.jingtian.composedemo.viewmodels.albumViewModel
 import kotlin.random.Random
@@ -51,8 +53,9 @@ fun AddHttpServerDialog(httpServerEntity: HttpServerEntity?, onDismiss: () -> Un
         Modifier
             .fillMaxWidth(LocalAppUIConstants.current.dialogPercent)
             .wrapContentHeight()
-            .clip(RoundedCornerShape(4.dp))
+            .clipDeviceRoundCorner()
             .background(LocalAppPalette.current.dialogBg),
+        title = "添加Http服务器",
         onDismissRequest = onDismiss,
         onNegative = onDismiss,
         onPositive = onPositive@{
@@ -78,24 +81,26 @@ fun AddHttpServerDialog(httpServerEntity: HttpServerEntity?, onDismiss: () -> Un
                 }
             }
         }
-    ) { _, actionButtons ->
-        Column(Modifier.padding(horizontal = 8.dp)) {
+    ) { paddingValues, actionButtons ->
+        Column(Modifier.padding(paddingValues)) {
             Spacer(modifier = Modifier.height(8.dp))
             OutlinedTextField(serverName, { value ->
                 serverName = value
             }, label = {
                 AppThemeText("服务器名称")
-            }, modifier = Modifier.focusRequester(focusRequester))
+            }, modifier = Modifier.fillMaxWidth().focusRequester(focusRequester))
             OutlinedTextField(host, { value ->
                 host = value
             }, label = {
                 AppThemeText("服务器host")
-            })
+            }, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(port, { value ->
-                port = value
-            }, label = {
-                AppThemeText("服务器端口")
-            }, keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number))
+                    port = value
+                }, label = {
+                    AppThemeText("服务器端口")
+                }, keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth()
+            )
             actionButtons()
         }
     }

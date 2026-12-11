@@ -22,7 +22,6 @@ import com.jingtian.composedemo.dao.model.Album
 import com.jingtian.composedemo.main.http.dao.HttpServerEntity
 import com.jingtian.composedemo.main.route.LocalRouterController
 import com.jingtian.composedemo.ui.theme.LocalAppPalette
-import com.jingtian.composedemo.ui.theme.clipDeviceRoundCorner
 import kotlinx.coroutines.launch
 
 @Composable

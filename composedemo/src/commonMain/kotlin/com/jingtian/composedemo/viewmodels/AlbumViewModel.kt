@@ -7,7 +7,10 @@ import androidx.compose.animation.expandIn
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkOut
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Snackbar
 import androidx.compose.runtime.Composable
@@ -564,7 +567,7 @@ fun GlobalSnapBar() {
         exit = if (showSnackBarAnim) shrinkOut() + fadeOut() else ExitTransition.None,
     ) {
         Snackbar(
-            modifier = Modifier.padding(8.dp)
+            modifier = Modifier.padding(8.dp).windowInsetsPadding(WindowInsets.ime)
         ) {
             AppThemeText(
                 snackBarMessage ?: "",

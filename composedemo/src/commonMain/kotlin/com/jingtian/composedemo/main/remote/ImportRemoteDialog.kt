@@ -181,27 +181,17 @@ expect fun onServerEditAuthSuccess(cipher: AuthParams, sftpServer: SftpServerSta
 @Composable
 fun ImportRemoteDialogStateHolder.ImportRemoteDialog(album: Album, onDismiss: () -> Unit) {
     AppThemeDialog(
-        Modifier
-            .fillMaxWidth(LocalAppUIConstants.current.dialogPercent)
-            .wrapContentHeight()
-            .clip(RoundedCornerShape(4.dp))
-            .background(LocalAppPalette.current.dialogBg),
+        title = "远程SFTP服务器",
         onDismissRequest = {},
         properties = DialogProperties(usePlatformDefaultWidth = false),
         onNegative = onDismiss,
         onPositive = {
             onDismiss()
         }
-    ) { _, actionButtons ->
+    ) { paddingValues, actionButtons ->
         val viewModel: AlbumViewModel = albumViewModel()
         val authViewModel: AuthViewModel = authViewModel()
-        LazyColumn(
-            Modifier
-                .fillMaxWidth()
-                .wrapContentHeight()
-                .clip(RoundedCornerShape(4.dp))
-                .background(LocalAppPalette.current.dialogBg)
-        ) {
+        LazyColumn(Modifier.padding(paddingValues)) {
 
             item {
                 DrawerFunctionView(
@@ -303,15 +293,11 @@ fun ImportRemoteDialogStateHolder.SftpServerEditDialog(
         return
     }
     AppThemeDialog(
-        Modifier
-            .fillMaxWidth(LocalAppUIConstants.current.dialogPercent)
-            .wrapContentHeight()
-            .clip(RoundedCornerShape(4.dp))
-            .background(LocalAppPalette.current.dialogBg),
+        title = if (isEdit) "编辑服务器" else "添加服务器",
         onDismissRequest = {
             sftpServer.reset()
         },
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false),
         onNegative = {
             sftpServer.reset()
             onDismiss()
@@ -337,14 +323,9 @@ fun ImportRemoteDialogStateHolder.SftpServerEditDialog(
                 }
             }
         }
-    ) { _, actionButtons ->
+    ) { paddingValues, actionButtons ->
         LazyColumn(
-            Modifier
-                .padding(horizontal = 6.dp)
-                .fillMaxWidth()
-                .wrapContentHeight()
-                .clip(RoundedCornerShape(4.dp))
-                .background(LocalAppPalette.current.dialogBg)
+            Modifier.padding(paddingValues)
         ) {
 
             item {

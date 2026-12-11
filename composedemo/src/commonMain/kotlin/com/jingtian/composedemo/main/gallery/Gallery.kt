@@ -3,11 +3,9 @@ package com.jingtian.composedemo.main.gallery
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.TransformableState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,13 +33,10 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material3.DrawerState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -50,11 +45,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
@@ -70,8 +63,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.inset
-import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -81,7 +72,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntRect
@@ -89,7 +79,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jingtian.composedemo.BuildKonfig
 import com.jingtian.composedemo.base.AppThemeConfirmDialog
-import com.jingtian.composedemo.base.AppThemeText
 import com.jingtian.composedemo.base.resources.DrawableIcon
 import com.jingtian.composedemo.dao.DataBase
 import com.jingtian.composedemo.dao.model.Album
@@ -109,11 +98,9 @@ import com.jingtian.composedemo.main.gallery.GalleryFunctions.SELECT_ALL
 import com.jingtian.composedemo.main.gallery.GalleryFunctions.SELECT_NONE
 import com.jingtian.composedemo.main.dialog.MoveToDialog
 import com.jingtian.composedemo.navigation.rememberDocumentTreePicker
-import com.jingtian.composedemo.ui.theme.LocalAppColorScheme
 import com.jingtian.composedemo.ui.theme.LocalAppPalette
 import com.jingtian.composedemo.ui.theme.LocalAppUIConstants
 import com.jingtian.composedemo.ui.theme.LocalMiddleButtonConfig
-import com.jingtian.composedemo.ui.theme.appBackground
 import com.jingtian.composedemo.utils.dpValue
 import com.jingtian.composedemo.viewmodels.AlbumViewModel
 import kotlinx.coroutines.Dispatchers
@@ -123,12 +110,10 @@ import com.jingtian.composedemo.base.resources.getPainter
 import com.jingtian.composedemo.demonstration.gradient.HorizontalShadowWrapper
 import com.jingtian.composedemo.main.dialog.ImportDocumentDialog
 import com.jingtian.composedemo.main.dialog.rememberDocumentDialogState
-import com.jingtian.composedemo.main.route.Drawer
 import com.jingtian.composedemo.main.widget.SimpleNavHostController
 import com.jingtian.composedemo.multiplatform.LowMemorySideEffect
 import com.jingtian.composedemo.multiplatform.SoftRef
-import com.jingtian.composedemo.multiplatform.logD
-import com.jingtian.composedemo.ui.theme.clipDeviceRoundCorner
+import com.jingtian.composedemo.ui.theme.clipRouterPageDeviceRoundCorner
 import com.jingtian.composedemo.ui.theme.galleryBackground
 import com.jingtian.composedemo.ui.theme.goldenRatio
 import com.jingtian.composedemo.utils.UserStorage
@@ -175,7 +160,7 @@ fun Gallery(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .clipDeviceRoundCorner()
+                .clipRouterPageDeviceRoundCorner()
                 .galleryBackground()
         )
         return
@@ -211,7 +196,7 @@ fun Modifier.predictiveBackVisual(
     predictiveBackVisualState: State<Float>
 ): Modifier {
     val lockIcon = getPainter(DrawableIcon.DrawableLock)
-    return this.clipDeviceRoundCorner()
+    return this.clipRouterPageDeviceRoundCorner()
         .drawWithContent {
             val imageSize = Size(size.minDimension, size.minDimension) * goldenRatio
             val canvasSize = size
@@ -367,7 +352,7 @@ fun GalleryStateHolder.Gallery() {
     Box(
         Modifier
             .fillMaxSize()
-            .clipDeviceRoundCorner()
+            .clipRouterPageDeviceRoundCorner()
     ) {
 
         fun getScrollOffset(): Float {

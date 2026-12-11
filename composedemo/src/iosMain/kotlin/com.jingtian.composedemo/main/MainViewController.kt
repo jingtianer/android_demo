@@ -4,6 +4,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.structuralEqualityPolicy
@@ -28,6 +29,11 @@ class ScreenRoundedCornerInsets(val topStart: Float = 0f, val topEnd: Float = 0f
 private val _currentScreenRoundedCornerInsets = mutableStateOf(ScreenRoundedCornerInsets())
 
 val currentScreenRoundedCornerInsets by _currentScreenRoundedCornerInsets
+val currentScreenRoundedCornerMaxInsets by derivedStateOf {
+    _currentScreenRoundedCornerInsets.value.let {
+        maxOf(it.topEnd, it.topStart, it.bottomEnd, it.bottomStart)
+    }
+}
 
 fun screenRoundedCornerInsets(topStart: CGFloat, topEnd: CGFloat, bottomStart: CGFloat, bottomEnd: CGFloat) {
     _currentScreenRoundedCornerInsets.value = ScreenRoundedCornerInsets(topStart.toFloat(), topEnd.toFloat(), bottomStart.toFloat(), bottomEnd.toFloat())

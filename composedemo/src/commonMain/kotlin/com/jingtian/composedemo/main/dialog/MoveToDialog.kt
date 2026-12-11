@@ -28,6 +28,8 @@ import com.jingtian.composedemo.dao.model.relation.AlbumItemRelation
 import com.jingtian.composedemo.main.drawer.ImmutableDrawerMenuItem
 import com.jingtian.composedemo.ui.theme.LocalAppPalette
 import com.jingtian.composedemo.ui.theme.LocalAppUIConstants
+import com.jingtian.composedemo.ui.theme.clipDeviceRoundCorner
+import com.jingtian.composedemo.ui.theme.deviceRoundCornerPaddings
 import com.jingtian.composedemo.viewmodels.AlbumViewModel
 import com.jingtian.composedemo.viewmodels.albumViewModel
 
@@ -36,37 +38,29 @@ fun MoveToDialog(albumItemRelation: Collection<AlbumItemRelation>, album: Album,
     var currentSelectedAlbum by remember { mutableStateOf(album) }
     val viewModel: AlbumViewModel = albumViewModel()
     AppThemeDialog(
-        Modifier
-            .fillMaxWidth(LocalAppUIConstants.current.dialogPercent)
-            .background(LocalAppPalette.current.dialogBg)
-            .padding(horizontal = 8.dp),
+        title = "移动到：${currentSelectedAlbum.albumName}",
         onNegative = onDismiss, onPositive = {
             if (album.albumId != currentSelectedAlbum.albumId) {
                 viewModel.moveItems(currentSelectedAlbum, albumItemRelation)
             }
             onDismiss()
-        }) { _, actionButtons ->
-        Column(Modifier.fillMaxHeight(LocalAppUIConstants.current.dialogPercent)) {
-            LazyColumn(
-                Modifier
-                    .padding(horizontal = 8.dp, vertical = 12.dp)
-                    .fillMaxSize()
-                    .weight(1f)
-            ) {
-                item {
-                    AppThemeText(
-                        "移动到: ${currentSelectedAlbum.albumName}",
-                        style = LocalTextStyle.current.copy(fontSize = 16.sp)
-                    )
-                    Spacer(Modifier.height(8.dp))
-                }
+        }) { paddingValues, actionButtons ->
+        Column(Modifier.fillMaxWidth().fillMaxHeight(LocalAppUIConstants.current.dialogPercent).padding(paddingValues)) {
+            LazyColumn(Modifier.weight(1f)) {
                 items(albumList.size) { index ->
                     val item = albumList[index]
                     ImmutableDrawerMenuItem(
                         item,
                         Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 6.dp, vertical = 10.dp)
+                            .clipDeviceRoundCorner()
+                            .then(if (currentSelectedAlbum.albumId == item.albumId) {
+                                Modifier.background(color = LocalAppPalette.current.labelChecked)
+                            } else {
+                                Modifier
+                            })
+                            .padding(deviceRoundCornerPaddings())
+                            .padding(vertical = 8.dp, horizontal = 4.dp)
                     ) {
                         currentSelectedAlbum = item
                     }

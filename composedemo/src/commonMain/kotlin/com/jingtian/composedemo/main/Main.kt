@@ -15,16 +15,13 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.safeGestures
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -32,7 +29,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.IntState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -55,16 +51,9 @@ import androidx.compose.ui.input.pointer.PointerInputEventHandler
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalViewConfiguration
-import androidx.compose.ui.platform.ViewConfiguration
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.fastRoundToInt
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -113,10 +102,9 @@ import com.jingtian.composedemo.main.widget.rememberSimpleNavHostController
 import com.jingtian.composedemo.multiplatform.LowMemorySideEffect
 import com.jingtian.composedemo.multiplatform.MultiplatformFile
 import com.jingtian.composedemo.multiplatform.SoftRef
-import com.jingtian.composedemo.multiplatform.logD
 import com.jingtian.composedemo.ui.theme.LocalAppPalette
 import com.jingtian.composedemo.ui.theme.appBackground
-import com.jingtian.composedemo.ui.theme.clipDeviceRoundCorner
+import com.jingtian.composedemo.ui.theme.clipRouterPageDeviceRoundCorner
 import com.jingtian.composedemo.utils.BitMapCachePool
 import com.jingtian.composedemo.utils.CoroutineUtils
 import com.jingtian.composedemo.utils.FileStorageUtils
@@ -129,12 +117,10 @@ import com.jingtian.composedemo.viewmodels.authViewModel
 import com.jingtian.composedemo.web.CommonWebView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.abs
-import kotlin.math.min
 import kotlin.math.roundToInt
 
 @Composable
@@ -588,7 +574,7 @@ private fun MainState.Main(
                                     ImagePlayer(
                                         modifier = Modifier
                                             .fillMaxSize()
-                                            .clipDeviceRoundCorner(),
+                                            .clipRouterPageDeviceRoundCorner(),
                                         uri = currentImageViewer
                                     )
                                 }
@@ -600,7 +586,7 @@ private fun MainState.Main(
                                     VideoPlayer(
                                         modifier = Modifier
                                             .fillMaxSize()
-                                            .clipDeviceRoundCorner(),
+                                            .clipRouterPageDeviceRoundCorner(),
                                         uri = currentVideoPlayer
                                     )
                                 }
@@ -643,7 +629,7 @@ private fun MainState.Drawer() {
         Modifier
             .fillMaxHeight()
             .fillMaxWidth()
-            .clipDeviceRoundCorner()
+            .clipRouterPageDeviceRoundCorner()
             .background(LocalAppPalette.current.drawerBg)
             .windowInsetsPadding(
                 WindowInsets.navigationBars.only(
@@ -664,7 +650,7 @@ private fun MainState.Drawer() {
 fun MainState.WebView(entry: NavEntry) {
     var snapShotTaker: suspend () -> Unit by remember { mutableStateOf({}) }
     CommonWebView(
-        modifier = Modifier.fillMaxSize().clipDeviceRoundCorner().appBackground().windowInsetsPadding(
+        modifier = Modifier.fillMaxSize().clipRouterPageDeviceRoundCorner().appBackground().windowInsetsPadding(
             WindowInsets.systemBars
         ), currentWebViewFile.second
     ) {

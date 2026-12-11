@@ -55,6 +55,7 @@ import com.jingtian.composedemo.navigation.IDocumentTreePicker
 import com.jingtian.composedemo.navigation.rememberDocumentTreePicker
 import com.jingtian.composedemo.ui.theme.LocalAppPalette
 import com.jingtian.composedemo.ui.theme.LocalAppUIConstants
+import com.jingtian.composedemo.ui.theme.clipDeviceRoundCorner
 import com.jingtian.composedemo.utils.splitByWhiteSpace
 import com.jingtian.composedemo.viewmodels.AlbumViewModel
 import com.jingtian.composedemo.viewmodels.albumViewModel
@@ -133,12 +134,8 @@ fun ImportDocumentDialog(dialogState: ImportDocumentDialogState, onDismiss: () -
     }
 
     AppThemeDialog(
-        Modifier
-            .fillMaxWidth(LocalAppUIConstants.current.dialogPercent)
-            .fillMaxHeight(LocalAppUIConstants.current.dialogPercent)
-            .wrapContentHeight(),
+        title = "上传目录",
         onDismissRequest = {},
-        properties = DialogProperties(usePlatformDefaultWidth = false),
         onNegative = {
             if (isUploadingFile) {
                 dialogState.sendBusyMessage(viewModel)
@@ -151,15 +148,15 @@ fun ImportDocumentDialog(dialogState: ImportDocumentDialogState, onDismiss: () -
                 onDismiss()
             }
         }
-    ) { _, actionButtons ->
+    ) { paddingValues, actionButtons ->
         var openServerList by remember { mutableStateOf(false) }
         Box {
             LazyColumn(
                 Modifier
                     .fillMaxWidth()
                     .wrapContentHeight()
-                    .clip(RoundedCornerShape(4.dp))
                     .background(LocalAppPalette.current.dialogBg)
+                    .padding(paddingValues)
             ) {
                 item {
                     AppThemeText("选择目录: ${selectedFileName}\n $selectedFilePath",

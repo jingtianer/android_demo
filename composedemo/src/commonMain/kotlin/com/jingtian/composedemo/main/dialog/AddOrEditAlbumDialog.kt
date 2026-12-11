@@ -35,11 +35,7 @@ fun AddOrEditAlbumDialog(album: Album? = null, onDismiss: () -> Unit) {
     var albumName by remember { mutableStateOf(album?.albumName ?: "") }
     val focusRequester = remember { FocusRequester() }
     AppThemeDialog(
-        Modifier
-            .fillMaxWidth(LocalAppUIConstants.current.dialogPercent)
-            .wrapContentHeight()
-            .clip(RoundedCornerShape(4.dp))
-            .background(LocalAppPalette.current.dialogBg),
+        title = "添加合集",
         onDismissRequest = onDismiss,
         onNegative = onDismiss,
         onPositive = onPositive@{
@@ -54,14 +50,14 @@ fun AddOrEditAlbumDialog(album: Album? = null, onDismiss: () -> Unit) {
                 viewModel.addAlbum(Album(albumName = albumName))
             }
         }
-    ) { _, actionButtons ->
-        Column(Modifier.padding(horizontal = 8.dp)) {
+    ) { paddingValues, actionButtons ->
+        Column(Modifier.padding(paddingValues)) {
             Spacer(modifier = Modifier.height(8.dp))
             OutlinedTextField(albumName, { value ->
                 albumName = value
             }, label = {
                 AppThemeText("合集名称")
-            }, modifier = Modifier.focusRequester(focusRequester))
+            }, modifier = Modifier.fillMaxWidth().focusRequester(focusRequester))
             actionButtons()
         }
     }

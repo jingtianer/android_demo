@@ -72,6 +72,7 @@ import com.jingtian.composedemo.main.remote.SftpServerDescView
 import com.jingtian.composedemo.main.remote.toHolder
 import com.jingtian.composedemo.multiplatform.logD
 import com.jingtian.composedemo.navigation.IDocumentPicker
+import com.jingtian.composedemo.ui.theme.clipDeviceRoundCorner
 import com.jingtian.composedemo.viewmodels.albumViewModel
 import kotlinx.coroutines.CoroutineScope
 
@@ -226,19 +227,20 @@ private fun AddItemDialogState.AddItemDialog(totalLabelList: List<String>, album
             .fillMaxHeight(LocalAppUIConstants.current.dialogPercent)
             .wrapContentHeight(),
         onDismissRequest = {},
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false),
         onNegative = onDismiss,
         onPositive = { saveItem(scope, onDismiss) }
-    ) { _, actionButtons ->
+    ) { paddingValues, actionButtons ->
         Box {
             LazyColumn(
                 Modifier
                     .padding(top = imageWidth / 2)
                     .fillMaxWidth()
                     .wrapContentHeight()
-                    .clip(RoundedCornerShape(4.dp))
+                    .clipDeviceRoundCorner()
                     .background(LocalAppPalette.current.dialogBg)
                     .padding(top = imageWidth / 2)
+                    .padding(paddingValues)
             ) {
                 item {
                     OutlinedTextField(itemName, { value ->

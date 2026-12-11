@@ -1,5 +1,6 @@
 package com.jingtian.composedemo.ui.theme
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -7,11 +8,9 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
@@ -151,13 +150,16 @@ val goldenRatio = 2f / (sqrt(5f) + 1)
 
 
 @Composable
-expect fun rememberDeviceCornerRadii(): Shape
+expect fun Modifier.clipDeviceRoundCorner(): Modifier
 
 @Composable
-fun Modifier.clipDeviceRoundCorner(): Modifier {
+expect fun deviceRoundCornerPaddings(): PaddingValues
+
+@Composable
+fun Modifier.clipRouterPageDeviceRoundCorner(): Modifier {
     val animating by LocalRouterController.current.isAnimating()
     return if (animating) {
-        this.clip(rememberDeviceCornerRadii())
+        this.clipDeviceRoundCorner()
     } else {
         this
     }

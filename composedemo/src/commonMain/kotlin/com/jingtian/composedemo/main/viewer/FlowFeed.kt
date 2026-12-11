@@ -6,13 +6,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.VerticalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -23,7 +21,6 @@ import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.max
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -34,18 +31,14 @@ import com.jingtian.composedemo.main.dialog.EditDialog
 import com.jingtian.composedemo.main.http.api.api
 import com.jingtian.composedemo.main.http.dao.HttpServerEntity
 import com.jingtian.composedemo.main.http.file.HttpMultiplatformFile
-import com.jingtian.composedemo.main.remote.SftpServer
 import com.jingtian.composedemo.multiplatform.MultiplatformFile
-import com.jingtian.composedemo.multiplatform.logD
 import com.jingtian.composedemo.ui.theme.DarkWrapper
-import com.jingtian.composedemo.ui.theme.clipDeviceRoundCorner
+import com.jingtian.composedemo.ui.theme.clipRouterPageDeviceRoundCorner
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.InternalCoroutinesApi
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.internal.SynchronizedObject
 import kotlinx.coroutines.internal.synchronized
 import kotlinx.coroutines.launch
@@ -53,7 +46,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlin.math.min
-import kotlin.random.Random
 
 private const val PARALLEL_DOWNLOAD_COUNT = 4
 
@@ -431,7 +423,7 @@ private fun FlowFeed(
         if (fileList.isEmpty()) {
             DarkWrapper {
                 Box(
-                    modifier = Modifier.fillMaxSize().clipDeviceRoundCorner().background(Color.Black),
+                    modifier = Modifier.fillMaxSize().clipRouterPageDeviceRoundCorner().background(Color.Black),
                     contentAlignment = Alignment.Center
                 ) {
                     Text("loading...")
@@ -441,7 +433,7 @@ private fun FlowFeed(
         }
         VerticalPager(
             state = pagerState,
-            modifier = Modifier.fillMaxSize().clipDeviceRoundCorner().background(Color.Black),
+            modifier = Modifier.fillMaxSize().clipRouterPageDeviceRoundCorner().background(Color.Black),
             beyondViewportPageCount = 10,
             key = { index -> fileList[index].key }
         ) { index ->
@@ -480,7 +472,7 @@ private fun FlowFeed(
             } else {
                 DarkWrapper {
                     Box(
-                        modifier = Modifier.fillMaxSize().clipDeviceRoundCorner().background(Color.Black),
+                        modifier = Modifier.fillMaxSize().clipRouterPageDeviceRoundCorner().background(Color.Black),
                         contentAlignment = Alignment.Center
                     ) {
                         Text("loading...\n${item.albumItemRelation.albumItem.itemName}")
