@@ -35,6 +35,8 @@ import androidx.compose.ui.backhandler.PredictiveBackHandler
 import androidx.compose.ui.graphics.Color
 import com.jingtian.composedemo.multiplatform.logD
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
@@ -190,7 +192,7 @@ class SimpleNavHostController(private val impl: SimpleNavHostControllerImpl = Si
         fun handleBackJob(scope: CoroutineScope) {
             val callback = navMap[currentBackStackEntry]?.callback
             if (callback != null && onBackJob == null) {
-                onBackJob = scope.launch {
+                onBackJob = scope.launch(Dispatchers.IO) {
                     callback.invoke()
                 }
                 navMap[currentBackStackEntry]?.callback = null

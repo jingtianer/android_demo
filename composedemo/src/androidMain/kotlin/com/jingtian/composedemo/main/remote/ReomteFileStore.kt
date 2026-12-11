@@ -1,41 +1,19 @@
 package com.jingtian.composedemo.main.remote
 
 import android.net.Uri
-import android.util.Log
-import android.widget.Toast
-import androidx.room.concurrent.AtomicBoolean
 import com.jcraft.jsch.SftpProgressMonitor
-import com.jingtian.composedemo.base.app
-import com.jingtian.composedemo.multiplatform.logD
 import com.jingtian.composedemo.utils.CoroutineUtils
-import com.jingtian.composedemo.utils.concurrency.RefMutexMap
+import com.jingtian.composedemo.utils.concurrency.RefMutexSet
 import com.jingtian.composedemo.utils.ensureDirExist
-import com.jingtian.composedemo.utils.ensureFile
 import com.jingtian.composedemo.utils.ensureFileExist
 import com.jingtian.composedemo.utils.ensureIsFile
 import com.jingtian.composedemo.utils.getFileCacheStorageRootDir
-import com.jingtian.composedemo.utils.getFileStorageRootDir
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
-import kotlinx.io.files.Path
-import kotlinx.io.files.SystemFileSystem
 import java.io.File
-import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.util.Objects
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.Executors
-import java.util.concurrent.LinkedBlockingQueue
-import java.util.concurrent.RejectedExecutionHandler
-import java.util.concurrent.ThreadPoolExecutor
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.locks.ReentrantLock
-import kotlin.coroutines.resume
 
 
 class RemoteFileStore(serverType: ServerType) {
@@ -44,7 +22,7 @@ class RemoteFileStore(serverType: ServerType) {
         storageRoot.ensureDirExist()
     }
 
-    private val locks = RefMutexMap<String>()
+    private val locks = RefMutexSet<String>()
 
     suspend fun loadFile(originUri: Uri, server: SftpServer): File {
         val server = server as SftpServerImpl

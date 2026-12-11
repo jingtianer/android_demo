@@ -1,38 +1,23 @@
 package com.jingtian.composedemo.main.remote
 
-import com.jingtian.composedemo.dao.DataBase
-import com.jingtian.composedemo.dao.model.FileInfo
 import com.jingtian.composedemo.multiplatform.logD
 import com.jingtian.composedemo.utils.CoroutineUtils
-import com.jingtian.composedemo.utils.concurrency.RefMutexMap
-import com.jingtian.composedemo.utils.copyTo
-import com.jingtian.composedemo.utils.createNewFile
-import com.jingtian.composedemo.utils.delete
-import com.jingtian.composedemo.utils.deleteRecursively
+import com.jingtian.composedemo.utils.concurrency.RefMutexSet
 import com.jingtian.composedemo.utils.ensureDir
 import com.jingtian.composedemo.utils.ensureFileAndParentExists
 import com.jingtian.composedemo.utils.ensureNotExist
 import com.jingtian.composedemo.utils.exists
 import com.jingtian.composedemo.utils.getFileCacheStorageRootDir
-import com.jingtian.composedemo.utils.getFileStorageRootDir
-import com.jingtian.composedemo.utils.isDirectory
 import com.jingtian.composedemo.utils.isFile
-import com.jingtian.composedemo.utils.mkdirs
-import com.jingtian.composedemo.utils.relativeTo
-import com.jingtian.composedemo.viewmodels.albumViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 
 class RemoteFileStore(serverType: ServerType) {
     private val storageRoot = Path(getFileCacheStorageRootDir(), "remote/filestore/server_${serverType.type}")
-    private val locks = RefMutexMap<String>()
+    private val locks = RefMutexSet<String>()
 
     init {
         storageRoot.ensureDir()
@@ -48,7 +33,13 @@ class RemoteFileStore(serverType: ServerType) {
                     return@withPermit realFile
                 }
                 tmpFile.ensureFileAndParentExists()
+                logD("SessionConnector") {
+                    "开始下载: ${originUri.path}"
+                }
                 val downloadSuccess = iosServer.downloadFile(originUri.path, tmpFile.toString())
+                logD("SessionConnector") {
+                    "开始完成: downloadSuccess=$downloadSuccess, ${originUri.path}"
+                }
                 if (!downloadSuccess) {
                     return@withPermit tmpFile
                 }

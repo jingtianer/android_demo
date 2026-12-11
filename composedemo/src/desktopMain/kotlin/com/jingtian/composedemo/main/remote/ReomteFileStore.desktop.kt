@@ -1,25 +1,18 @@
 package com.jingtian.composedemo.main.remote
 
 import com.jcraft.jsch.SftpProgressMonitor
-import com.jingtian.composedemo.multiplatform.logD
 import com.jingtian.composedemo.multiplatform.logE
 import com.jingtian.composedemo.utils.CoroutineUtils
-import com.jingtian.composedemo.utils.concurrency.RefMutexMap
+import com.jingtian.composedemo.utils.concurrency.RefMutexSet
 import com.jingtian.composedemo.utils.getFileCacheStorageRootDir
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
-import kotlinx.io.files.SystemFileSystem
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
-import java.nio.file.Files
 import java.util.Objects
-import java.util.concurrent.ConcurrentHashMap
-import kotlin.io.path.Path
 
 class Uri(val lastPathSegment: String, val path: String, val authority: String, val scheme: String) {
     constructor(path: String, authority: String, scheme: String): this(path.split("/").lastOrNull() ?: "", path, authority, scheme)
@@ -71,7 +64,7 @@ class RemoteFileStore(serverType: ServerType) {
         storageRoot.ensureDirExist()
     }
 
-    private val locks = RefMutexMap<String>()
+    private val locks = RefMutexSet<String>()
 
     suspend fun loadFile(originUri: Uri, server: SftpServer): File {
         val server = server as SftpServerImpl

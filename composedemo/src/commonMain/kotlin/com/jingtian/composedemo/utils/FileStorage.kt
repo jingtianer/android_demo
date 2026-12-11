@@ -8,24 +8,21 @@ import com.jingtian.composedemo.dao.model.FileStorageInfo
 import com.jingtian.composedemo.dao.model.FileType
 import com.jingtian.composedemo.main.http.file.HttpMultiplatformFile
 import com.jingtian.composedemo.main.remote.RemoteSftpFile
-import com.jingtian.composedemo.main.remote.ServerStorage
 import com.jingtian.composedemo.multiplatform.MultiplatformFile
 import com.jingtian.composedemo.multiplatform.WeakRef
 import com.jingtian.composedemo.multiplatform.getMultiplatformFileFactory
-import com.jingtian.composedemo.multiplatform.newReentrantLock
 import com.jingtian.composedemo.multiplatform.readAllBytesOrNull
 import com.jingtian.composedemo.multiplatform.use
 import com.jingtian.composedemo.utils.BitMapCachePool.calculateScaleFactor
 import com.jingtian.composedemo.utils.BitMapCachePool.scale
 import com.jingtian.composedemo.utils.concurrency.ConcurrentHashMap
-import com.jingtian.composedemo.utils.concurrency.RefMutexMap
+import com.jingtian.composedemo.utils.concurrency.RefMutexSet
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.io.Buffer
 import kotlinx.io.files.Path
 
 expect fun getFileStorageRootDir(): Path
@@ -57,7 +54,7 @@ object FileStorageUtils {
         private val rankImageStoreDir: String = RANK_IMAGE_STORE_DIR + fileType.value
 
         private val uriCache = ConcurrentHashMap<Long, WeakRef<MultiplatformFile>>(9)
-        private val mutexMap = RefMutexMap<Long>()
+        private val mutexMap = RefMutexSet<Long>()
 
         init {
             Path(getFileStorageRootDir(), rankImageStoreDir).ensureDir()

@@ -12,6 +12,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.viewinterop.UIKitView
 import com.jingtian.composedemo.multiplatform.MultiplatformFile
 import com.jingtian.composedemo.multiplatform.toImageBitmap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.io.files.Path
 import platform.Foundation.NSNumber
 import platform.Foundation.NSString
@@ -54,7 +56,9 @@ actual fun CommonWebView(
         val webView = factory.newInstance()
         val webViewScope = object : ICommonWebViewScope {
             override suspend fun takeSnapshot(): ImageBitmap {
-                return webView.takeSnapshot().toImageBitmap()
+                return withContext(Dispatchers.Main) {
+                    webView.takeSnapshot().toImageBitmap()
+                }
             }
 
             override fun initForSnapshot(width: Int?, height: Int?, enabled: Boolean) {
