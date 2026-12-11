@@ -22,9 +22,14 @@ import androidx.compose.ui.util.fastMaxOf
 import kotlin.math.sqrt
 
 @Composable
-actual fun Modifier.clipDeviceRoundCorner(): Modifier {
+actual fun deviceRoundCornerShape(
+    topStart: Boolean,
+    topEnd: Boolean,
+    bottomStart: Boolean,
+    bottomEnd: Boolean
+): Shape {
     val view = LocalActivity.current?.window?.decorView ?: LocalView.current
-    val shape =  remember {
+    val shape =  remember(topStart, topEnd, bottomStart, bottomEnd, view) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
             return@remember RoundedCornerShape(0.dp)
         }
@@ -36,13 +41,13 @@ actual fun Modifier.clipDeviceRoundCorner(): Modifier {
         }
 
         RoundedCornerShape(
-            topStart = getRadius(RoundedCorner.POSITION_TOP_LEFT),
-            topEnd = getRadius(RoundedCorner.POSITION_TOP_RIGHT),
-            bottomStart = getRadius(RoundedCorner.POSITION_BOTTOM_LEFT),
-            bottomEnd = getRadius(RoundedCorner.POSITION_BOTTOM_RIGHT),
+            topStart = getRadius(RoundedCorner.POSITION_TOP_LEFT).takeIf { topStart } ?: 0f,
+            topEnd = getRadius(RoundedCorner.POSITION_TOP_RIGHT).takeIf { topEnd } ?: 0f,
+            bottomStart = getRadius(RoundedCorner.POSITION_BOTTOM_LEFT).takeIf { bottomStart } ?: 0f,
+            bottomEnd = getRadius(RoundedCorner.POSITION_BOTTOM_RIGHT).takeIf { bottomEnd } ?: 0f,
         )
     }
-    return this.clip(shape)
+    return shape
 }
 
 @Composable

@@ -21,10 +21,14 @@ data class DesktopConst(
 val LocalDesktopConst = compositionLocalOf(structuralEqualityPolicy()) { DesktopConst() }
 
 @Composable
-actual fun Modifier.clipDeviceRoundCorner(): Modifier {
-    val shape = remember { RoundedCornerShape(0.dp) }
-    return this.clip(shape)
+actual fun deviceRoundCornerShape(
+    topStart: Boolean,
+    topEnd: Boolean,
+    bottomStart: Boolean,
+    bottomEnd: Boolean
+): Shape {
+    return remember { RoundedCornerShape(8.dp) }
 }
 
 @Composable
-actual fun deviceRoundCornerPaddings(): PaddingValues = PaddingValues.Zero
+actual fun deviceRoundCornerPaddings(): PaddingValues = PaddingValues(8.dp)

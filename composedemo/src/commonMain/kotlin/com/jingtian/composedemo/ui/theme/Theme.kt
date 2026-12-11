@@ -8,9 +8,11 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
@@ -150,10 +152,20 @@ val goldenRatio = 2f / (sqrt(5f) + 1)
 
 
 @Composable
-expect fun Modifier.clipDeviceRoundCorner(): Modifier
+expect fun deviceRoundCornerShape(
+    topStart: Boolean = true,
+    topEnd: Boolean = true,
+    bottomStart: Boolean = true,
+    bottomEnd: Boolean = true,
+): Shape
 
 @Composable
 expect fun deviceRoundCornerPaddings(): PaddingValues
+
+@Composable
+fun Modifier.clipDeviceRoundCorner(): Modifier {
+    return this.clip(deviceRoundCornerShape())
+}
 
 @Composable
 fun Modifier.clipRouterPageDeviceRoundCorner(): Modifier {

@@ -72,6 +72,7 @@ import com.jingtian.composedemo.base.resources.getPainter
 import com.jingtian.composedemo.base.resources.DrawableIcon
 import com.jingtian.composedemo.multiplatform.logD
 import com.jingtian.composedemo.ui.theme.LocalAppUIConstants
+import com.jingtian.composedemo.ui.theme.appBackgroundV2
 import com.jingtian.composedemo.ui.theme.clipDeviceRoundCorner
 import com.jingtian.composedemo.ui.theme.deviceRoundCornerPaddings
 import com.jingtian.composedemo.viewmodels.albumViewModel
@@ -352,7 +353,7 @@ private fun EditDialogState.EditDialog(albumData: List<Album>, onDismiss: ()->Un
                         .fillMaxWidth()
                         .wrapContentHeight()
                         .clipDeviceRoundCorner()
-                        .background(LocalAppPalette.current.dialogBg)
+                        .appBackgroundV2(0.2f)
                         .padding(top = imageWidth / 2)
                         .padding(paddingValues)
                 ) {

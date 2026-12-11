@@ -73,6 +73,7 @@ import com.jingtian.composedemo.main.remote.SftpServerDescView
 import com.jingtian.composedemo.main.remote.toHolder
 import com.jingtian.composedemo.multiplatform.logD
 import com.jingtian.composedemo.navigation.IDocumentPicker
+import com.jingtian.composedemo.ui.theme.appBackgroundV2
 import com.jingtian.composedemo.ui.theme.clipDeviceRoundCorner
 import com.jingtian.composedemo.ui.theme.deviceRoundCornerPaddings
 import com.jingtian.composedemo.viewmodels.albumViewModel
@@ -240,7 +241,7 @@ private fun AddItemDialogState.AddItemDialog(totalLabelList: List<String>, album
                     .fillMaxWidth()
                     .wrapContentHeight()
                     .clipDeviceRoundCorner()
-                    .background(LocalAppPalette.current.dialogBg)
+                    .appBackgroundV2(0.2f)
                     .padding(top = imageWidth / 2)
                     .padding(paddingValues)
             ) {

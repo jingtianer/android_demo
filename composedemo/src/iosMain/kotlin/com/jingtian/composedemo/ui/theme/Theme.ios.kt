@@ -17,18 +17,23 @@ import com.jingtian.composedemo.main.currentScreenRoundedCornerMaxInsets
 import kotlin.math.sqrt
 
 @Composable
-actual fun Modifier.clipDeviceRoundCorner(): Modifier {
+actual fun deviceRoundCornerShape(
+    topStart: Boolean,
+    topEnd: Boolean,
+    bottomStart: Boolean,
+    bottomEnd: Boolean
+): Shape {
     val shape by remember {
         derivedStateOf {
             RoundedCornerShape(
-                topStart = currentScreenRoundedCornerInsets.topStart,
-                topEnd = currentScreenRoundedCornerInsets.topEnd,
-                bottomStart = currentScreenRoundedCornerInsets.bottomStart,
-                bottomEnd = currentScreenRoundedCornerInsets.bottomEnd,
+                topStart = currentScreenRoundedCornerInsets.topStart.takeIf { topStart } ?: 0f,
+                topEnd = currentScreenRoundedCornerInsets.topEnd.takeIf { topEnd } ?: 0f,
+                bottomStart = currentScreenRoundedCornerInsets.bottomStart.takeIf { bottomStart } ?: 0f,
+                bottomEnd = currentScreenRoundedCornerInsets.bottomEnd.takeIf { bottomEnd } ?: 0f,
             )
         }
     }
-    return this.clip(shape)
+    return shape
 }
 
 @Composable
