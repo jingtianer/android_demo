@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.jingtian.composedemo.BuildKonfig
 import com.jingtian.composedemo.ui.theme.LocalAppColorScheme
 import com.jingtian.composedemo.ui.theme.LocalAppPalette
 import com.jingtian.composedemo.ui.theme.LocalAppUIConstants
@@ -275,8 +276,12 @@ fun AppThemeDialog(
         actionButton: @Composable () -> Unit
     ) -> Unit
 ) {
-    val bottomPadding = with(LocalDensity.current) {
-        WindowInsets.ime.getBottom(this).toDp()
+    val bottomPadding = if (BuildKonfig.isAndroid) { // android特有问题 不随键盘调整dialog
+        with(LocalDensity.current) {
+            WindowInsets.ime.getBottom(this).toDp()
+        }
+    } else {
+        0.dp
     }
     Dialog(onDismissRequest = onDismissRequest, properties = properties) {
         Scaffold(modifier = Modifier.fillMaxSize().padding(bottom = bottomPadding), snackbarHost = {

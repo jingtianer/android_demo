@@ -109,7 +109,7 @@ class IosSftpServer : SftpServer {
                 logger("SessionConnector", "session创建失败 $it")
                 null
             }
-            logger("SessionConnector", "session创建成功")
+//            logger("SessionConnector", "session创建成功")
             return newSession
         }
 
