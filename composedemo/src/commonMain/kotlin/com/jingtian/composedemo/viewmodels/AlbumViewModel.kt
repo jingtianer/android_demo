@@ -1,5 +1,6 @@
 package com.jingtian.composedemo.viewmodels
 
+import androidx.collection.mutableLongListOf
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -19,6 +20,8 @@ import androidx.compose.runtime.LongState
 import androidx.compose.runtime.MutableLongState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -59,6 +62,7 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 
 expect suspend fun traverseUri(
@@ -98,7 +102,7 @@ object AlbumViewModel : SingletonViewModel() {
     val albumServerListChange = mutableLongStateOf(0L)
     val albumNameChange = mutableLongStateOf(0L)
     val albumItemListChange = mutableLongStateOf(0L)
-    val filterCheckChanged = mutableLongStateOf(0L)
+    val albumItemListDirtyMark = mutableStateMapOf<Long, Unit>()
     val imageInvalid = mutableLongStateOf(-1L)
 
     suspend fun getAlbumName(albumId: Long): Album {
@@ -227,6 +231,9 @@ object AlbumViewModel : SingletonViewModel() {
             DataBase.dbImpl.getAlbumItemDao().updateAllAlbumItem(moveList)
         }) {
             albumItemListChange.notifyChange()
+            moveTo.albumId?.takeIf { it != DataBase.INVALID_ID }?.let {
+                albumItemListDirtyMark[it] = Unit
+            }
             sendMessage("移动${albumList.size}个文件: 成功!")
         }
     }
@@ -524,6 +531,9 @@ object AlbumViewModel : SingletonViewModel() {
             }
         }) {
             albumItemListChange.notifyChange()
+            if (targetAlbumId != null && targetAlbumId != DataBase.INVALID_ID) {
+                albumItemListDirtyMark[targetAlbumId] = Unit
+            }
             sendMessage("更新文件 ${album.itemName} 成功!")
             if (BuildKonfig.isRemote && uri is RemoteSftpFile) {
                 uri.getServerInstance().pushMetadata(this)

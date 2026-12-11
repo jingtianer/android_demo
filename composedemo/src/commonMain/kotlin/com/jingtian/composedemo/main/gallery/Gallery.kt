@@ -126,6 +126,7 @@ import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.sync.withLock
 import kotlin.math.pow
 import kotlin.math.sqrt
 
@@ -165,6 +166,7 @@ fun Gallery(
         )
         return
     }
+
     val currentSelectedAlbumState = remember(album.value) { mutableStateOf(album.value) }
     val albumId: Long = album.value.albumId ?: return
     val scrollAreaWidth = 28.dp
@@ -185,6 +187,13 @@ fun Gallery(
                 galleryDpConstants,
                 naviController
             )
+        }
+    }
+
+    LaunchedEffect(albumId) {
+        if (viewModel.albumItemListDirtyMark.containsKey(albumId)) {
+            viewModel.albumItemListDirtyMark.remove(albumId)
+            galleryStateHolder.onAlbumDataChanged()
         }
     }
 
