@@ -73,6 +73,7 @@ import com.jingtian.composedemo.base.resources.DrawableIcon
 import com.jingtian.composedemo.multiplatform.logD
 import com.jingtian.composedemo.ui.theme.LocalAppUIConstants
 import com.jingtian.composedemo.ui.theme.clipDeviceRoundCorner
+import com.jingtian.composedemo.ui.theme.deviceRoundCornerPaddings
 import com.jingtian.composedemo.viewmodels.albumViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.IO
@@ -395,8 +396,8 @@ private fun EditDialogState.EditDialog(albumData: List<Album>, onDismiss: ()->Un
                             ImmutableDrawerMenuItem(
                                 item,
                                 Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 6.dp, vertical = 10.dp)
+                                    .fillMaxWidth(),
+                                currentSelectedAlbum.albumId == item.albumId
                             ) {
                                 currentSelectedAlbum = item
                                 openAlbumList = false
@@ -507,10 +508,10 @@ private fun EditDialogState.EditDialog(albumData: List<Album>, onDismiss: ()->Un
                         contentDescription = "上传照片",
                         Modifier
                             .size(imageWidth)
+                            .clip(RoundedCornerShape(12.dp))
                             .clickable {
                                 pickImage()
                             }
-                            .clip(RoundedCornerShape(12.dp))
                             .align(Alignment.TopCenter),
                         contentScale = ContentScale.FillWidth
                     )
@@ -522,10 +523,10 @@ private fun EditDialogState.EditDialog(albumData: List<Album>, onDismiss: ()->Un
                     CommonWebView(
                         Modifier
                             .size(imageWidth)
+                            .clip(RoundedCornerShape(12.dp))
                             .clickable {
                                 pickImage()
                             }
-                            .clip(RoundedCornerShape(12.dp))
                             .align(Alignment.TopCenter),
                         selectedUri,
                         false,
@@ -543,10 +544,10 @@ private fun EditDialogState.EditDialog(albumData: List<Album>, onDismiss: ()->Un
                         contentDescription = "上传照片",
                         Modifier
                             .size(imageWidth)
+                            .clip(RoundedCornerShape(12.dp))
                             .clickable {
                                 pickImage()
                             }
-                            .clip(RoundedCornerShape(12.dp))
                             .align(Alignment.TopCenter),
                         contentScale = ContentScale.FillWidth
                     )

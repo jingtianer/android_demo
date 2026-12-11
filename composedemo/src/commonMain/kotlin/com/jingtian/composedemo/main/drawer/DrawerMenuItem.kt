@@ -106,7 +106,7 @@ fun DrawerServerItem(
                             .fillMaxWidth()
                             .background(LocalAppPalette.current.drawerBg)
                             .height(26.dp)
-                            .padding(horizontal = 8.dp)
+                            .padding(horizontal = 8.dp, vertical = 8.dp)
                             .clickable { onItemClick(album) },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

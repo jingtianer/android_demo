@@ -35,7 +35,7 @@ fun RowScope.GalleryFunctionView(func: GalleryFunctions, onClick: ()->Unit) {
         Modifier
             .wrapContentSize()
             .padding(horizontal = 6.dp)
-            .clickable { onClick() }) {
+            .clickable(interactionSource = null, indication = null) { onClick() }) {
         Icon(
             painter = func.iconProvider(),
             contentDescription = "${func.functionName}功能",

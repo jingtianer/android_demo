@@ -16,6 +16,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
@@ -41,14 +42,12 @@ fun LabelViewImpl(label: String, modifier: Modifier = Modifier, editable: Boolea
     @Composable
     fun Modifier.viewBackground(): Modifier {
         return if (isChecked) {
-            this.background(
+            this.clip(RoundedCornerShape(4.dp)).background(
                 color = LocalAppPalette.current.labelChecked,
-                shape = RoundedCornerShape(4.dp)
             )
         } else {
-            this.background(
+            this.clip(RoundedCornerShape(4.dp)).background(
                 color = LocalAppPalette.current.labelUnChecked,
-                shape = RoundedCornerShape(4.dp)
             )
         }
     }
@@ -111,7 +110,7 @@ fun LabelViewImpl(label: String, modifier: Modifier = Modifier, editable: Boolea
                     .padding(end = 4.dp)
                     .size(16.dp)
                     .align(Alignment.CenterVertically)
-                    .clickable { onRemove() },
+                    .clickable(indication = null, interactionSource = null) { onRemove() },
             )
         }
     }

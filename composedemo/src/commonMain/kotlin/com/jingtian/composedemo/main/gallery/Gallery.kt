@@ -665,7 +665,7 @@ fun GalleryStateHolder.Gallery() {
                                     .padding(end = 4.dp)
                                     .size(16.dp)
                                     .align(Alignment.CenterVertically)
-                                    .clickable {
+                                    .clickable(indication = null, interactionSource = null) {
                                         gallerySearchWord = ""
                                     },
                             )
@@ -677,6 +677,10 @@ fun GalleryStateHolder.Gallery() {
                     painter = getPainter(DrawableIcon.DrawableSearch),
                     contentDescription = "搜索",
                     modifier = Modifier
+                        .ovalGlass(
+                            hazeState,
+                            color = if (gallerySearchEnabled) LocalAppPalette.current.labelChecked else null
+                        )
                         .clickable {
                             gallerySearchEnabled = !gallerySearchEnabled
                             scope.launch {
@@ -690,10 +694,6 @@ fun GalleryStateHolder.Gallery() {
                                 }
                             }
                         }
-                        .ovalGlass(
-                            hazeState,
-                            color = if (gallerySearchEnabled) LocalAppPalette.current.labelChecked else null
-                        )
                         .padding(2.dp)
                         .size(LocalAppUIConstants.current.filterLabelHeight - 4.dp)
                         .padding(4.dp)
@@ -705,11 +705,11 @@ fun GalleryStateHolder.Gallery() {
                     contentDescription = "编辑模式",
                     modifier = Modifier
                         .size(LocalAppUIConstants.current.filterLabelHeight)
-                        .clickable { enterEditMode = !enterEditMode }
                         .ovalGlass(
                             hazeState,
                             color = if (enterEditMode) LocalAppPalette.current.labelChecked else null
                         )
+                        .clickable { enterEditMode = !enterEditMode }
                         .padding(2.dp)
                         .size(LocalAppUIConstants.current.filterLabelHeight - 4.dp)
                         .padding(4.dp)
@@ -731,11 +731,11 @@ fun GalleryStateHolder.Gallery() {
                                 contentDescription = "过滤器",
                                 modifier = Modifier
                                     .size(LocalAppUIConstants.current.filterLabelHeight)
-                                    .clickable { showLabelFilter = !showLabelFilter }
                                     .ovalGlass(
                                         hazeState,
                                         color = if (showLabelFilter) LocalAppPalette.current.labelChecked else null
                                     )
+                                    .clickable { showLabelFilter = !showLabelFilter }
                                     .padding(2.dp)
                                     .size(LocalAppUIConstants.current.filterLabelHeight - 4.dp)
                                     .padding(4.dp)

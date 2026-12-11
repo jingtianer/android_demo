@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
@@ -73,6 +74,7 @@ import com.jingtian.composedemo.main.remote.toHolder
 import com.jingtian.composedemo.multiplatform.logD
 import com.jingtian.composedemo.navigation.IDocumentPicker
 import com.jingtian.composedemo.ui.theme.clipDeviceRoundCorner
+import com.jingtian.composedemo.ui.theme.deviceRoundCornerPaddings
 import com.jingtian.composedemo.viewmodels.albumViewModel
 import kotlinx.coroutines.CoroutineScope
 
@@ -282,8 +284,8 @@ private fun AddItemDialogState.AddItemDialog(totalLabelList: List<String>, album
                         ImmutableDrawerMenuItem(
                             item,
                             Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 6.dp, vertical = 10.dp)
+                                .fillMaxWidth(),
+                            currentSelectedAlbum.albumId == item.albumId,
                         ) {
                             currentSelectedAlbum = item
                             openAlbumList = false
@@ -306,16 +308,20 @@ private fun AddItemDialogState.AddItemDialog(totalLabelList: List<String>, album
                 if (openServerList) {
                     items(count = serverList.size) { serverIdx->
                         val server = serverList[serverIdx]
-                        SftpServerDescView(
-                            sftpServer = server.toHolder(),
-                            onClick = {
-                                currentSelectedServer = server
-                                openServerList = false
-                            },
-                            onLongPress = {
+                        Box(modifier = Modifier.background(color = if (serverList[serverIdx].serverId == currentSelectedServer?.serverId) {
+                            LocalAppPalette.current.labelChecked
+                        } else { Color.Transparent })) {
+                            SftpServerDescView(
+                                sftpServer = server.toHolder(),
+                                onClick = {
+                                    currentSelectedServer = server
+                                    openServerList = false
+                                },
+                                onLongPress = {
 
-                            }
-                        )
+                                }
+                            )
+                        }
                     }
                 }
 
@@ -418,10 +424,10 @@ private fun AddItemDialogState.AddItemDialog(totalLabelList: List<String>, album
                     contentDescription = "上传照片",
                     Modifier
                         .size(imageWidth)
+                        .clip(RoundedCornerShape(12.dp))
                         .clickable {
                             pickImage(multipleImagePickerLauncher)
                         }
-                        .clip(RoundedCornerShape(12.dp))
                         .align(Alignment.TopCenter),
                     contentScale = ContentScale.FillWidth
                 )
@@ -433,10 +439,10 @@ private fun AddItemDialogState.AddItemDialog(totalLabelList: List<String>, album
                 CommonWebView(
                     Modifier
                         .size(imageWidth)
+                        .clip(RoundedCornerShape(12.dp))
                         .clickable {
                             pickImage(multipleImagePickerLauncher)
                         }
-                        .clip(RoundedCornerShape(12.dp))
                         .align(Alignment.TopCenter),
                     selectedUri,
                     false,
@@ -454,10 +460,10 @@ private fun AddItemDialogState.AddItemDialog(totalLabelList: List<String>, album
                     contentDescription = "上传照片",
                     Modifier
                         .size(imageWidth)
+                        .clip(RoundedCornerShape(12.dp))
                         .clickable {
                             pickImage(multipleImagePickerLauncher)
                         }
-                        .clip(RoundedCornerShape(12.dp))
                         .align(Alignment.TopCenter),
                     contentScale = ContentScale.FillWidth
                 )

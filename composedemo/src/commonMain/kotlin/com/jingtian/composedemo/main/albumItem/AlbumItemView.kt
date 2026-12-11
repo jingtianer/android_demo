@@ -326,13 +326,13 @@ fun AlbumItemViewStateHolder.AlbumItemView() {
                         .padding(4.dp)
                         .align(Alignment.CenterEnd)
                         .size(24.dp)
+                        .clip(CircleShape)
                         .background(
                             color = if (isSelected) {
                                 LocalAppPalette.current.labelChecked
                             } else {
                                 LocalAppPalette.current.labelUnChecked
                             },
-                            CircleShape
                         )
                         .clickable {
                             if (isSelected) {

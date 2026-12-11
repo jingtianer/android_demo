@@ -51,16 +51,8 @@ fun MoveToDialog(albumItemRelation: Collection<AlbumItemRelation>, album: Album,
                     val item = albumList[index]
                     ImmutableDrawerMenuItem(
                         item,
-                        Modifier
-                            .fillMaxWidth()
-                            .clipDeviceRoundCorner()
-                            .then(if (currentSelectedAlbum.albumId == item.albumId) {
-                                Modifier.background(color = LocalAppPalette.current.labelChecked)
-                            } else {
-                                Modifier
-                            })
-                            .padding(deviceRoundCornerPaddings())
-                            .padding(vertical = 8.dp, horizontal = 4.dp)
+                        Modifier.fillMaxWidth(),
+                        currentSelectedAlbum.albumId == item.albumId
                     ) {
                         currentSelectedAlbum = item
                     }

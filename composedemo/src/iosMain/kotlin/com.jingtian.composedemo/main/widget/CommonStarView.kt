@@ -46,7 +46,7 @@ fun DesktopStarRateView(
                 }
             },
             contentDescription = "评分: $score",
-            modifier = Modifier.padding(horizontal = 5.dp, vertical = 4.dp).size(30.dp).weight(1f).clickable(enabled = enable) {
+            modifier = Modifier.padding(horizontal = 5.dp, vertical = 4.dp).size(30.dp).weight(1f).clickable(enabled = enable, interactionSource = null, indication = null) {
                 if (enable) {
                     if (score == currentSore) {
                         onClick(max(score - 1, 0))

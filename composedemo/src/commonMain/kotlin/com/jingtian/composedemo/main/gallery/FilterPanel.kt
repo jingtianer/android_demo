@@ -51,6 +51,7 @@ import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -355,7 +356,7 @@ fun FilterPanel(
                                                     .padding(end = 2.dp)
                                                     .size(16.dp)
                                                     .align(Alignment.CenterVertically)
-                                                    .clickable {
+                                                    .clickable(interactionSource = null, indication = null) {
                                                         scope.launch {
                                                             filterConfig.value.updateSearchWord("", labelList)
                                                         }
@@ -370,7 +371,8 @@ fun FilterPanel(
                                     contentDescription = "搜索",
                                     modifier = Modifier
                                         .size(LocalAppUIConstants.current.filterLabelHeight)
-                                        .background(LocalAppPalette.current.labelUnChecked, shape = CircleShape)
+                                        .background(LocalAppPalette.current.labelUnChecked)
+                                        .clip(CircleShape)
                                         .clickable {
                                             filterConfig.value.isInSearch.value =
                                                 !filterConfig.value.isInSearch.value

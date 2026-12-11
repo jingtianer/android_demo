@@ -1,6 +1,8 @@
 package com.jingtian.composedemo.main.drawer
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.Indication
+import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -219,7 +221,7 @@ fun DrawerHeader() {
                                     enableEdit = !enableEdit
                                 }
                                 .align(Alignment.BottomEnd)
-                                .clickable {
+                                .clickable(interactionSource = null, indication = null) {
                                     if (enableEdit) {
                                         pickImage()
                                     } else {
@@ -306,7 +308,7 @@ fun DrawerHeader() {
                 contentDescription = "编辑用户信息",
                 Modifier
                     .size(16.dp)
-                    .clickable {
+                    .clickable(interactionSource = null, indication = null) {
                         enableEdit = !enableEdit
                     }
                     .align(Alignment.BottomEnd)
