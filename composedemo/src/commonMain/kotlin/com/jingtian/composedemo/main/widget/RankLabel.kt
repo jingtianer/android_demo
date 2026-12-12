@@ -9,8 +9,11 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,7 +27,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawStyle
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -34,18 +39,19 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.jingtian.composedemo.dao.model.ItemRank
 import com.jingtian.composedemo.viewmodels.appThemeViewModel
 
 @Composable
 fun Modifier.textStroke(
-    strokeColor: Color,
+    strokeColor: State<Color>,
     strokeWidth: Dp,
-    textLayoutResult: TextLayoutResult?,
+    textLayoutResult: State<TextLayoutResult?>,
 ): Modifier {
     return this.drawWithCache {
-        val textLayoutResult = textLayoutResult
-        val strokeColor = strokeColor
+        val textLayoutResult = textLayoutResult.value
+        val strokeColor = strokeColor.value
         val strokeWidth = strokeWidth.toPx()
         onDrawBehind {
             if (textLayoutResult != null) {
@@ -84,20 +90,23 @@ fun RankLabel(
     ) {
         val isNight = appThemeViewModel().rememberIsDark()
         val textStyle = LocalTextStyle.current.copy(fontWeight = FontWeight.ExtraBold)
-        var textLayoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
         Text(
             text = itemRank.name,
-            modifier = Modifier.textStroke(
-                strokeColor = if (isNight) Color.Black else Color.White,
-                strokeWidth = padding,
-                textLayoutResult = textLayoutResult
-            ).height(textHeight),
+            modifier = Modifier.height(textHeight),
+            color = if (isNight) Color.Black else Color.White,
+            style = textStyle.copy(drawStyle = Stroke(
+                width = with(LocalDensity.current) { padding.toPx() },
+                cap = StrokeCap.Round,
+                join = StrokeJoin.Round,
+            )),
+            autoSize = TextAutoSize.StepBased()
+        )
+        Text(
+            text = itemRank.name,
+            modifier = Modifier.height(textHeight),
             color = if (isNight) Color.White else Color.Black,
             style = textStyle,
-            autoSize = TextAutoSize.StepBased(),
-            onTextLayout = {
-                textLayoutResult = it
-            }
+            autoSize = TextAutoSize.StepBased()
         )
     }
 }
