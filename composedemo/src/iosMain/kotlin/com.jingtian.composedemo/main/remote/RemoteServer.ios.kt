@@ -76,21 +76,21 @@ class IosSftpServer : SftpServer {
 
     inner class SessionConnector {
 
-        val viewModel = albumViewModel()
-        val logger: (String, String) -> Unit =
-            { tag, msg -> viewModel.sendMessage("[$tag]: $msg"); logD(tag) { msg } }
+        private val viewModel = albumViewModel()
+
+        fun logger(msg: String) {
+            viewModel.sendMessage("[sftp]: $msg")
+            logD("sftp") { msg }
+        }
 
         @OptIn(ExperimentalForeignApi::class)
         fun newSession(): NMSSHSession? {
             val newSession = runCatching {
-                logger("SessionConnector", "开始连接 SFTP $userName@$ip:$port")
+                logger("开始连接 SFTP $userName@$ip:$port")
                 val created =
                     NMSSHSession.connectToHost(ip, port = port.toLong(), withUsername = userName)
                 if (!created.connected) {
-                    logger(
-                        "SessionConnector",
-                        "session连接失败 ${created.lastError?.localizedDescription ?: ""}"
-                    )
+                    logger("session连接失败 ${created.lastError?.localizedDescription ?: ""}")
                     return null
                 }
                 val decryptedPassword = runCatching {
@@ -101,15 +101,15 @@ class IosSftpServer : SftpServer {
                 if (!created.authenticateByPassword(decryptedPassword)) {
                     val error = created.lastError?.localizedDescription ?: ""
                     created.disconnect()
-                    logger("SessionConnector", "密码认证失败 $error")
+                    logger("密码认证失败 $error")
                     return null
                 }
                 created
             }.getOrElse {
-                logger("SessionConnector", "session创建失败 $it")
+                logger("session创建失败 $it")
                 null
             }
-//            logger("SessionConnector", "session创建成功")
+//            logger("session创建成功")
             return newSession
         }
 
@@ -117,11 +117,11 @@ class IosSftpServer : SftpServer {
         @OptIn(ExperimentalForeignApi::class)
         var session: ResourcePool<pthread_t, NMSSHSession?> = ResourcePool(
             capacity = 10,
+            creator = {
+                newSession()
+            },
             onRelease = { threadId, session ->
-//                logger(
-//                    "SessionConnector",
-//                    "开始回收: thread=$threadId"
-//                )
+//                logger("开始回收: thread=$threadId")
                 // 不能回收 一回收就各种连接出错
 //                if (session.checkAlive()) {
 //                    session.disconnect()
@@ -134,21 +134,13 @@ class IosSftpServer : SftpServer {
                 callsInPlace(block, InvocationKind.AT_MOST_ONCE)
             }
             val threadId = pthread_self() ?: return block(null)
-            return session.withPermit(
-                threadId,
-                creator = {
-//                    logger(
-//                        "SessionConnector",
-//                        "开始创建: thread=$threadId"
-//                    )
-                    newSession()
-                }) { cur ->
+            return session.withPermit(threadId) { cur ->
                 var ret = cur
                 repeat(2) {
                     if (ret.checkAlive()) {
                         return@repeat
                     } else {
-//                        logger("SessionConnector", "threadId=$threadId, retry")
+//                        logger("threadId=$threadId, retry")
 //                        ret?.disconnect()
                         ret = newSession()
                     }
@@ -166,13 +158,13 @@ class IosSftpServer : SftpServer {
 //                callsInPlace(block, InvocationKind.AT_MOST_ONCE)
 //            }
 //            val threadId = pthread_self() ?: return block(null)
-//            return session.withPermit(threadId, creator = { logger("SessionConnector", "开始创建: thread=$threadId"); newSession() }) { cur->
+//            return session.withPermit(threadId, creator = { logger("开始创建: thread=$threadId"); newSession() }) { cur->
 //                var ret = cur
 //                repeat(2) {
 //                    if (ret.checkAlive()) {
 //                        return@repeat
 //                    } else {
-//                        logger("SessionConnector", "threadId=$threadId, retry")
+//                        logger("threadId=$threadId, retry")
 ////                        ret?.disconnect()
 //                        ret = newSession()
 //                    }
@@ -189,10 +181,10 @@ class IosSftpServer : SftpServer {
 //            return ArcAutoReleaseReference(
 //                onRelease = {
 //                    it?.let { sessionPool.add(it) }
-//                    logger("SessionConnector", "session release")
+//                    logger("session release")
 //                },
 //                creator = {
-//                    logger("SessionConnector", "newSession")
+//                    logger("newSession")
 //                    sessionPool.removeLastOrNull() ?: newSession()
 //                }
 //            )

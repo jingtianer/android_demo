@@ -25,6 +25,7 @@ class MutablePair<A, B>(var first: A, var second: B)
 class ResourcePool<K: Any, V>(
     @IntRange(from = 1)
     val capacity: Int,
+    val creator: (K) -> V,
     val onRelease: (K, V) -> Unit,
 ) {
     val allocateMap = mutableMapOf<K, ArcObjWrapper<MutablePair<Mutex, V>>>()
@@ -33,7 +34,7 @@ class ResourcePool<K: Any, V>(
     val waitingMap = mutableMapOf<K, Mutex>()
 
     @OptIn(ExperimentalContracts::class)
-    suspend inline fun <T> withPermit(key: K, crossinline creator: (K) -> V, block: (V) -> Pair<T, V>): T {
+    suspend inline fun <T> withPermit(key: K, block: (V) -> Pair<T, V>): T {
         contract {
             callsInPlace(block, InvocationKind.EXACTLY_ONCE)
         }
