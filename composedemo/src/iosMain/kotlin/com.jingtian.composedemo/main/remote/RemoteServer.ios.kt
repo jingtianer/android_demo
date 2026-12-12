@@ -86,7 +86,7 @@ class IosSftpServer : SftpServer {
         @OptIn(ExperimentalForeignApi::class)
         fun newSession(): NMSSHSession? {
             val newSession = runCatching {
-                logger("开始连接 SFTP $userName@$ip:$port")
+//                logger("开始连接 SFTP $userName@$ip:$port")
                 val created =
                     NMSSHSession.connectToHost(ip, port = port.toLong(), withUsername = userName)
                 if (!created.connected) {
