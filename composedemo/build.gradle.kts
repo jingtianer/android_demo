@@ -15,7 +15,8 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.buildkonfig.gradle.plugin)
     alias(libs.plugins.androidx.room)
-//    id("org.jetbrains.kotlinx.atomicfu") version "0.23.2"
+//    id("org.jetb
+//    rains.kotlinx.atomicfu") version "0.23.2"
 }
 
 // ======================== 版本常量管理 ========================
@@ -39,11 +40,16 @@ val isDesktop = targetPlatform.lowercase() == "desktop"
 val isAndroid = targetPlatform.lowercase() == "android"
 val isIOS = targetPlatform.lowercase() == "ios"
 
-val isDebugBuild = project.gradle.startParameter.taskNames.any { task ->
-    task.contains("debug", ignoreCase = true) ||
-            task.contains("assembleDebug") ||
-            task.contains("linkDebug")
+var isDebugBuild = if (isIOS) {
+    configProps.getProperty("IS_IOS_DEBUG", "false").toBoolean()
+} else {
+    project.gradle.startParameter.taskNames.any { task ->
+        task.contains("debug", ignoreCase = true) ||
+                task.contains("assembleDebug") ||
+                task.contains("linkDebug")
+    }
 }
+
 
 // ======================== Kotlin 多平台配置 ========================
 kotlin {
@@ -78,8 +84,8 @@ kotlin {
         ios.deploymentTarget = "15.6"
         pod("NMSSHT7") { version = "2.9.1" }
         // Maps custom Xcode configuration to NativeBuildType
-        xcodeConfigurationToNativeBuildType["CUSTOM_DEBUG"] = NativeBuildType.DEBUG
-        xcodeConfigurationToNativeBuildType["CUSTOM_RELEASE"] = NativeBuildType.RELEASE
+        xcodeConfigurationToNativeBuildType["Debug"] = NativeBuildType.DEBUG
+        xcodeConfigurationToNativeBuildType["Release"] = NativeBuildType.RELEASE
     }
 
     jvm("desktop") {
