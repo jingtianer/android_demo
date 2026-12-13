@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.staggeredgrid.LazyHorizontalStaggeredGri
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -36,8 +37,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.DrawStyle
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
@@ -501,34 +510,48 @@ private fun EditDialogState.EditDialog(albumData: List<Album>, onDismiss: ()->Un
                         actionButtons()
                     }
                 }
+                val density = LocalDensity.current
+                @Composable
+                fun imageModifier(outline: Boolean = true) : Modifier {
+                    val strokeColor = LocalAppPalette.current.strokeColor
+                    val outlineShape = RoundedCornerShape(12.dp)
+                    val strokeOutline = outlineShape.createOutline(size = with(density) { imageWidth.toPx().let { Size(it, it) } }, layoutDirection = LocalLayoutDirection.current, density = density)
+                    return Modifier
+                        .align(Alignment.TopCenter)
+                        .size(imageWidth)
+                        .drawWithContent {
+                            drawContent()
+                            if (outline) {
+                                drawOutline(
+                                    outline = strokeOutline,
+                                    color = strokeColor,
+                                    style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                                )
+                            }
+                        }
+                        .clip(RoundedCornerShape(12.dp))
+                }
 
                 val currentPickedImage = pickedImage
                 if (currentPickedImage != null) {
                     Image(
                         bitmap = currentPickedImage,
                         contentDescription = "上传照片",
-                        Modifier
-                            .size(imageWidth)
-                            .clip(RoundedCornerShape(12.dp))
+                        imageModifier()
                             .clickable {
                                 pickImage()
-                            }
-                            .align(Alignment.TopCenter),
-                        contentScale = ContentScale.FillWidth
+                            },
+                        contentScale = ContentScale.Crop
                     )
                 } else if (selectedFileType == FileType.HTML && selectedUri != null) {
-                    val density = LocalDensity.current
                     val imageWidthPx = with(density) {
                         imageWidth.roundToPx()
                     }
                     CommonWebView(
-                        Modifier
-                            .size(imageWidth)
-                            .clip(RoundedCornerShape(12.dp))
+                        imageModifier()
                             .clickable {
                                 pickImage()
-                            }
-                            .align(Alignment.TopCenter),
+                            },
                         selectedUri,
                         false,
                         width = imageWidthPx,
@@ -543,13 +566,10 @@ private fun EditDialogState.EditDialog(albumData: List<Album>, onDismiss: ()->Un
                     Image(
                         painter = getPainter(imageResource),
                         contentDescription = "上传照片",
-                        Modifier
-                            .size(imageWidth)
-                            .clip(RoundedCornerShape(12.dp))
+                        imageModifier(outline = false)
                             .clickable {
                                 pickImage()
-                            }
-                            .align(Alignment.TopCenter),
+                            },
                         contentScale = ContentScale.FillWidth
                     )
                 }

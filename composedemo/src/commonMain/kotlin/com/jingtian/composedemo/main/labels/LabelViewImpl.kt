@@ -22,6 +22,7 @@ import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.unit.Dp
@@ -40,7 +41,7 @@ import com.jingtian.composedemo.main.route.IRouterController
 
 class LabelViewConfig(
     val viewHeight: Dp = 26.dp,
-    val outerHorizontalPadding: Dp = 4.dp,
+    val outerHorizontalPadding: Dp = 2.dp,
     val outerVerticalPadding: Dp = 2.dp,
     val innerHorizontalPadding: Dp = 4.dp,
     val innerVerticalPadding: Dp = 2.dp,
@@ -118,7 +119,8 @@ fun LabelViewImpl(label: String, modifier: Modifier = Modifier, editable: Boolea
                 painter = if (enableEdit) getPainter(DrawableIcon.DrawableAddGreen)
                     else getPainter(DrawableIcon.DrawableClose),
                 contentDescription = if (enableEdit) "添加标签" else "删除标签",
-                Modifier
+                contentScale = ContentScale.Inside,
+                modifier = Modifier
                     .padding(viewConfig.endIconPadding)
                     .size(viewConfig.endIconSize)
                     .align(Alignment.CenterVertically)

@@ -360,7 +360,7 @@ fun AlbumItemViewStateHolder.AlbumItemView() {
                         .fillMaxWidth()
                         .aspectRatio(intrinsicRatio)
                         .align(Alignment.Center),
-                    contentScale = ContentScale.FillWidth
+                    contentScale = ContentScale.Crop
                 )
             } else if (imageResource != null) {
                 Image(
