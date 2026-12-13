@@ -82,6 +82,53 @@ private fun Modifier.verticalAlphaGradient(
     }
 }
 
+@Composable
+fun Modifier.addHorizontalEdgeMask(
+    leftShadowWidthDp: Dp,
+    rightShadowWidthDp: Dp,
+): Modifier {
+
+    return this.graphicsLayer {
+        compositingStrategy = CompositingStrategy.Offscreen
+    }.drawWithContent {
+        drawContent()
+        val leftShadowWidth = leftShadowWidthDp.toPx()
+        val leftShadow = if (leftShadowWidth > 0) {
+            Brush.horizontalGradient(
+                colors = listOf(
+                    Color.Black.copy(alpha = 0f),
+                    Color.Black.copy(alpha = 1f),
+                ),
+                startX = 0f,
+                endX = leftShadowWidth,
+            )
+        } else {
+            null
+        }
+        if (leftShadow != null) {
+            drawRect(
+                brush = leftShadow,
+                blendMode = BlendMode.DstIn,
+            )
+        }
+        val rightShadowWidth = rightShadowWidthDp.toPx()
+        if (rightShadowWidth > 0) {
+            val rightShadow = Brush.horizontalGradient(
+                colors = listOf(
+                    Color.Black.copy(alpha = 1f),
+                    Color.Black.copy(alpha = 0f),
+                ),
+                startX = size.width - rightShadowWidth,
+                endX = size.width,
+            )
+            drawRect(
+                brush = rightShadow,
+                blendMode = BlendMode.DstIn,
+            )
+        }
+    }
+}
+
 fun Modifier.addHorizontalEdgeMask(
     leftShadowWidth: Float,
     rightShadowWidth: Float,

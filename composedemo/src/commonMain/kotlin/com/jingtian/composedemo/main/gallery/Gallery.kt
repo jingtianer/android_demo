@@ -113,6 +113,7 @@ import com.jingtian.composedemo.main.dialog.rememberDocumentDialogState
 import com.jingtian.composedemo.main.widget.SimpleNavHostController
 import com.jingtian.composedemo.multiplatform.LowMemorySideEffect
 import com.jingtian.composedemo.multiplatform.SoftRef
+import com.jingtian.composedemo.ui.theme.LocalAppColorScheme
 import com.jingtian.composedemo.ui.theme.clipRouterPageDeviceRoundCorner
 import com.jingtian.composedemo.ui.theme.galleryBackground
 import com.jingtian.composedemo.ui.theme.goldenRatio
@@ -663,7 +664,7 @@ fun GalleryStateHolder.Gallery() {
                                 fontWeight = FontWeight(400),
                                 color = LocalTextStyle.current.color,
                             ),
-                            cursorBrush = SolidColor(LocalTextStyle.current.color)
+                            cursorBrush = SolidColor(LocalAppColorScheme.current.primary)
                         )
                         if (gallerySearchWord.isNotEmpty()) {
                             Spacer(Modifier.padding(2.dp))

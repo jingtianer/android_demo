@@ -12,7 +12,7 @@ fun LazyListScope.roundRectTabFilter(hazeState: HazeState?, checkedList: Snapsho
             item,
             checkedList[item] ?: false,
             checkedList,
-            true,
+            wrapContent = true,
             hazeState,
             enableHazeState = true
         )

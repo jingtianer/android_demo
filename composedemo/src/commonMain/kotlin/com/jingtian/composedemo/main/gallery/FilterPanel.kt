@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -77,9 +78,12 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jingtian.composedemo.base.AppThemeBasicTextField
 import com.jingtian.composedemo.base.AppThemeText
+import com.jingtian.composedemo.base.copy
 import com.jingtian.composedemo.base.resources.DrawableIcon
 import com.jingtian.composedemo.base.resources.getPainter
+import com.jingtian.composedemo.demonstration.gradient.addHorizontalEdgeMask
 import com.jingtian.composedemo.multiplatform.logD
+import com.jingtian.composedemo.ui.theme.LocalAppColorScheme
 import com.jingtian.composedemo.ui.theme.LocalAppPalette
 import com.jingtian.composedemo.ui.theme.LocalAppUIConstants
 import com.jingtian.composedemo.ui.theme.appBackgroundV2
@@ -244,7 +248,7 @@ fun FilterPanel(
                         Text(
                             text = "类型筛选",
                             Modifier.fillMaxWidth().wrapContentHeight().padding(
-                                horizontal = horizontalInnerPadding + horizontalInnerPadding,
+                                horizontal = horizontalPadding + horizontalInnerPadding,
                                 vertical = verticalPadding
                             ),
                             style = LocalTextStyle.current.copy(
@@ -270,7 +274,7 @@ fun FilterPanel(
                         Text(
                             text = "排行筛选",
                             Modifier.fillMaxWidth().padding(
-                                horizontal = horizontalInnerPadding + horizontalInnerPadding,
+                                horizontal = horizontalPadding + horizontalInnerPadding,
                                 vertical = verticalPadding
                             ),
                             style = LocalTextStyle.current.copy(
@@ -295,7 +299,7 @@ fun FilterPanel(
                         }
                         Box(
                             modifier = Modifier.fillMaxWidth().padding(
-                                horizontal = horizontalInnerPadding,
+                                horizontal = horizontalPadding + horizontalInnerPadding,
                                 vertical = verticalPadding
                             )
                         ) {
@@ -317,16 +321,19 @@ fun FilterPanel(
                             }
                         }
                         if (labelCheckStateList != null && labelList.isNotEmpty()) {
-                            val labelItemHeight =
-                                LocalAppUIConstants.current.filterLabelHeight + (LocalAppUIConstants.current.filterLabelPaddings[1] + LocalAppUIConstants.current.filterLabelPaddings[3]) * 2
+                            val labelItemHeight = LocalAppUIConstants.current.filterLabelHeight + LocalAppUIConstants.current.filterLabelPaddings[3] * 2
                             LazyHorizontalStaggeredGrid(
                                 StaggeredGridCells.FixedSize(labelItemHeight),
                                 Modifier
                                     .fillMaxSize()
-                                    .weight(1f, minHeight = labelItemHeight, maxHeight = labelItemHeight * 2)
+                                    .weight(1f, minHeight = labelItemHeight * 2, maxHeight = labelItemHeight * 2)
+                                    .addHorizontalEdgeMask(
+                                        leftShadowWidthDp = horizontalPadding + horizontalInnerPadding,
+                                        rightShadowWidthDp = horizontalPadding + horizontalInnerPadding,
+                                    )
                                 ,
                                 state = filterConfig.value.staggerLabelListScrollState,
-                                horizontalItemSpacing = horizontalInnerPadding,
+                                contentPadding = PaddingValues(horizontal = horizontalPadding)
                             ) {
                                 val finalLabelList = if (filterConfig.value.isInSearch.value) {
                                     filterConfig.value.searchWordList
@@ -349,7 +356,7 @@ fun FilterPanel(
                     }
                     Box(
                         modifier = Modifier.fillMaxWidth().padding(
-                            horizontal = horizontalInnerPadding,
+                            horizontal = horizontalPadding + horizontalInnerPadding,
                             vertical = verticalPadding
                         )
                     ) {
@@ -378,7 +385,7 @@ fun FilterPanel(
                                         modifier = Modifier.fillMaxWidth().fillMaxHeight().padding(vertical = 3.dp).weight(1f),
                                         singleLine = true,
                                         textStyle = LocalTextStyle.current.copy(fontSize = 16.sp, fontWeight = FontWeight(400), color = LocalTextStyle.current.color),
-                                        cursorBrush = SolidColor(LocalTextStyle.current.color)
+                                        cursorBrush = SolidColor(LocalAppColorScheme.current.primary)
                                     )
                                     if (filterConfig.value.searchWord.value.isNotEmpty()) {
                                         Spacer(Modifier.padding(3.dp))
@@ -447,6 +454,7 @@ fun FilterPanel(
 //                            viewModel.filterCheckChanged.notifyChange()
                                 }
                             },
+                            contentPadding = PaddingValues.Zero,
                             modifier = Modifier
                                 .align(Alignment.CenterVertically)
                                 .weight(1f)
@@ -465,6 +473,7 @@ fun FilterPanel(
 //                            viewModel.filterCheckChanged.notifyChange()
                                 }
                             },
+                            contentPadding = PaddingValues.Zero,
                             modifier = Modifier
                                 .align(Alignment.CenterVertically)
                                 .weight(1f)
@@ -476,6 +485,7 @@ fun FilterPanel(
                             onClick = {
                                 onDismiss()
                             },
+                            contentPadding = PaddingValues.Zero,
                             modifier = Modifier
                                 .align(Alignment.CenterVertically)
                                 .weight(1f)
@@ -483,7 +493,6 @@ fun FilterPanel(
                         ) {
                             AppThemeText(text = "确认")
                         }
-                        Spacer(Modifier.height(16.dp))
                     }
                 }
             }
@@ -508,7 +517,7 @@ fun RadioGroup(
         Row(modifier = Modifier.align(Alignment.Center)) {
             options.forEach { option ->
                 Row(
-                    modifier = Modifier.padding(vertical = 4.dp),
+                    modifier = Modifier,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     RadioButton(
