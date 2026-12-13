@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.add
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -72,10 +74,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.jingtian.composedemo.BuildKonfig
 import com.jingtian.composedemo.base.AppThemeBasicTextField
 import com.jingtian.composedemo.base.AppThemeText
 import com.jingtian.composedemo.base.copy
@@ -212,13 +216,19 @@ fun FilterPanel(
     filterConfig: MutableState<FilterConfig> = mutableStateOf(FilterConfig()),
     onDismiss: () -> Unit,
 ) {
-    val horizontalPadding = 4.dp
     val verticalPadding = 6.dp
     val horizontalInnerPadding = LocalAppUIConstants.current.filterLabelPaddings[2]
     LaunchedEffect(labelList) {
         filterConfig.value.updateSearchWord(filterConfig.value.searchWord.value, labelList)
     }
     val density = LocalDensity.current
+    val bottomPadding = if (BuildKonfig.isAndroid) { // android特有问题 不随键盘调整dialog
+        with(density) {
+            WindowInsets.navigationBars.add(WindowInsets.ime).getBottom(this).toDp()
+        }
+    } else {
+        0.dp
+    }
     Box(Modifier.fillMaxSize()) {
         ModalBottomSheet(
             onDismissRequest = onDismiss,
@@ -234,11 +244,15 @@ fun FilterPanel(
         ) {
             CompositionLocalProvider(LocalDensity provides density) {
                 val scope = rememberCoroutineScope()
+                val direction = LocalLayoutDirection.current
+                val deviceRoundCornerPadding = deviceRoundCornerPaddings()
+                val horizontalDeviceRoundCornerPadding = deviceRoundCornerPadding.copy(direction = direction, top = 0.dp, bottom = 0.dp)
+                val horizontalPadding = 4.dp + max(horizontalDeviceRoundCornerPadding.calculateStartPadding(direction).value, horizontalDeviceRoundCornerPadding.calculateEndPadding(direction).value).dp
                 Column(modifier = Modifier
                     .clip(deviceRoundCornerShape(topStart = true, topEnd = true, bottomStart = false, bottomEnd = false))
                     .appBackgroundV2(0.2f)
-                    .padding(deviceRoundCornerPaddings())
-                    .windowInsetsPadding(WindowInsets.navigationBars.add(WindowInsets.ime))) {
+                    .padding(deviceRoundCornerPadding.copy(direction, start = 0.dp, end = 0.dp)).padding(bottom = bottomPadding)
+                ){
                     Box(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
                         Box(modifier = Modifier.width(58.dp).height(10.dp).background(color = LocalAppPalette.current.labelChecked, shape = RoundedCornerShape(100)))
                     }
