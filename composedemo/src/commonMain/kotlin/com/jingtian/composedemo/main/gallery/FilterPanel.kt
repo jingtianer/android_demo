@@ -212,7 +212,7 @@ fun FilterPanel(
     filterConfig: MutableState<FilterConfig> = mutableStateOf(FilterConfig()),
     onDismiss: () -> Unit,
 ) {
-    val horizontalPadding = 6.dp
+    val horizontalPadding = 4.dp
     val verticalPadding = 6.dp
     val horizontalInnerPadding = LocalAppUIConstants.current.filterLabelPaddings[2]
     LaunchedEffect(labelList) {
@@ -312,9 +312,12 @@ fun FilterPanel(
                                 modifier = Modifier.align(Alignment.CenterStart)
                             )
                             RadioGroup(
-                                Modifier.align(Alignment.CenterEnd),
-                                checkButtonText,
-                                filterConfig.value.labelChecked
+                                modifier = Modifier.align(Alignment.CenterEnd),
+                                radioButtonModifier = Modifier.padding(start = 6.dp, end = 4.dp).size(with(density) {
+                                    (16.sp.toPx() + (verticalPadding + verticalPadding).toPx()).toDp()
+                                }),
+                                textString = checkButtonText,
+                                checked = filterConfig.value.labelChecked
                             ) {
                                 filterConfig.value.labelOr.value = it == 0
 //                                viewModel.filterCheckChanged.notifyChange()
@@ -326,7 +329,7 @@ fun FilterPanel(
                                 StaggeredGridCells.FixedSize(labelItemHeight),
                                 Modifier
                                     .fillMaxSize()
-                                    .weight(1f, minHeight = labelItemHeight * 2, maxHeight = labelItemHeight * 2)
+                                    .weight(1f, minHeight = labelItemHeight * 3, maxHeight = labelItemHeight * 3)
                                     .addHorizontalEdgeMask(
                                         leftShadowWidthDp = horizontalPadding + horizontalInnerPadding,
                                         rightShadowWidthDp = horizontalPadding + horizontalInnerPadding,
@@ -352,81 +355,82 @@ fun FilterPanel(
                                     )
                                 }
                             }
-                        }
-                    }
-                    Box(
-                        modifier = Modifier.fillMaxWidth().padding(
-                            horizontal = horizontalPadding + horizontalInnerPadding,
-                            vertical = verticalPadding
-                        )
-                    ) {
-                        Row(Modifier.align(Alignment.CenterEnd)) {
-                            if (filterConfig.value.isInSearch.value) {
-                                Row(modifier = Modifier
-                                    .align(Alignment.CenterVertically)
-                                    .fillMaxWidth()
-                                    .padding(end = 8.dp)
-                                    .height(LocalAppUIConstants.current.filterLabelHeight)
-                                    .background(
-                                        color = LocalAppPalette.current.labelUnChecked,
-                                        shape = RoundedCornerShape(100)
-                                    )
-                                    .padding(start = 12.dp, bottom = 4.dp, top = 4.dp)
-                                    .weight(1f),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    BasicTextField(
-                                        value = filterConfig.value.searchWord.value,
-                                        onValueChange = {
-                                            scope.launch {
-                                                filterConfig.value.updateSearchWord(it, labelList)
-                                            }
-                                        },
-                                        modifier = Modifier.fillMaxWidth().fillMaxHeight().padding(vertical = 3.dp).weight(1f),
-                                        singleLine = true,
-                                        textStyle = LocalTextStyle.current.copy(fontSize = 16.sp, fontWeight = FontWeight(400), color = LocalTextStyle.current.color),
-                                        cursorBrush = SolidColor(LocalAppColorScheme.current.primary)
-                                    )
-                                    if (filterConfig.value.searchWord.value.isNotEmpty()) {
-                                        Spacer(Modifier.padding(3.dp))
-                                        Image(
-                                            painter = getPainter(DrawableIcon.DrawableClose),
-                                            contentDescription = "清空搜索框",
-                                            Modifier
-                                                .padding(end = 2.dp)
-                                                .size(16.dp)
-                                                .clickable(interactionSource = null, indication = null) {
+
+                            Box(
+                                modifier = Modifier.fillMaxWidth().padding(
+                                    horizontal = horizontalPadding + horizontalInnerPadding,
+                                    vertical = verticalPadding
+                                )
+                            ) {
+                                Row(Modifier.align(Alignment.CenterEnd)) {
+                                    if (filterConfig.value.isInSearch.value) {
+                                        Row(modifier = Modifier
+                                            .align(Alignment.CenterVertically)
+                                            .fillMaxWidth()
+                                            .padding(end = 8.dp)
+                                            .height(LocalAppUIConstants.current.filterLabelHeight)
+                                            .background(
+                                                color = LocalAppPalette.current.labelUnChecked,
+                                                shape = RoundedCornerShape(100)
+                                            )
+                                            .padding(start = 12.dp, bottom = 4.dp, top = 4.dp)
+                                            .weight(1f),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            BasicTextField(
+                                                value = filterConfig.value.searchWord.value,
+                                                onValueChange = {
                                                     scope.launch {
-                                                        filterConfig.value.updateSearchWord("", labelList)
+                                                        filterConfig.value.updateSearchWord(it, labelList)
                                                     }
                                                 },
-                                        )
-                                        Spacer(Modifier.padding(3.dp))
-                                    }
-                                }
-
-                            }
-                            Icon(
-                                painter = getPainter(DrawableIcon.DrawableSearch),
-                                contentDescription = "搜索",
-                                modifier = Modifier
-                                    .size(LocalAppUIConstants.current.filterLabelHeight)
-                                    .clip(CircleShape)
-                                    .background(LocalAppPalette.current.labelUnChecked)
-                                    .clickable {
-                                        filterConfig.value.isInSearch.value =
-                                            !filterConfig.value.isInSearch.value
-
-                                        scope.launch {
-                                            filterConfig.value.searchStaggerLabelListScrollState.scrollToItem(0, 0)
+                                                modifier = Modifier.fillMaxWidth().fillMaxHeight().padding(vertical = 3.dp).weight(1f),
+                                                singleLine = true,
+                                                textStyle = LocalTextStyle.current.copy(fontSize = 16.sp, fontWeight = FontWeight(400), color = LocalTextStyle.current.color),
+                                                cursorBrush = SolidColor(LocalAppColorScheme.current.primary)
+                                            )
+                                            if (filterConfig.value.searchWord.value.isNotEmpty()) {
+                                                Spacer(Modifier.padding(3.dp))
+                                                Image(
+                                                    painter = getPainter(DrawableIcon.DrawableClose),
+                                                    contentDescription = "清空搜索框",
+                                                    Modifier
+                                                        .padding(end = 2.dp)
+                                                        .size(16.dp)
+                                                        .clickable(interactionSource = null, indication = null) {
+                                                            scope.launch {
+                                                                filterConfig.value.updateSearchWord("", labelList)
+                                                            }
+                                                        },
+                                                )
+                                                Spacer(Modifier.padding(3.dp))
+                                            }
                                         }
+
                                     }
-                                    .padding(8.dp)
-                                    .align(Alignment.CenterVertically)
-                            )
+                                    Icon(
+                                        painter = getPainter(DrawableIcon.DrawableSearch),
+                                        contentDescription = "搜索",
+                                        modifier = Modifier
+                                            .size(LocalAppUIConstants.current.filterLabelHeight)
+                                            .clip(CircleShape)
+                                            .background(LocalAppPalette.current.labelUnChecked)
+                                            .clickable {
+                                                filterConfig.value.isInSearch.value =
+                                                    !filterConfig.value.isInSearch.value
+
+                                                scope.launch {
+                                                    filterConfig.value.searchStaggerLabelListScrollState.scrollToItem(0, 0)
+                                                }
+                                            }
+                                            .padding(8.dp)
+                                            .align(Alignment.CenterVertically)
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(8.dp))
                         }
                     }
-                    Spacer(Modifier.height(16.dp))
                     Row(
                         Modifier
                             .fillMaxWidth()
@@ -502,7 +506,8 @@ fun FilterPanel(
 
 @Composable
 fun RadioGroup(
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
+    radioButtonModifier: Modifier = Modifier,
     textString: List<String>,
     checked: Int,
     onCheckChange: (Int) -> Unit
@@ -521,6 +526,7 @@ fun RadioGroup(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     RadioButton(
+                        modifier = radioButtonModifier,
                         selected = selectedId == option.index,
                         onClick = {
                             selectedId = option.index
