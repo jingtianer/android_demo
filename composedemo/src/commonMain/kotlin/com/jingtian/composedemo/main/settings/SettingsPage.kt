@@ -45,9 +45,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -260,6 +262,9 @@ private object SettingsPageState {
         val deviceRealDensity = LocalDeviceRealDensity.current
         LaunchedEffect(Unit) {
             currentAppDensity = UserStorage.scaledDensity(deviceRealDensity)
+        }
+        LaunchedEffect(Unit) {
+            globalAlphaAnim.animateTo(1f)
         }
     }
 }

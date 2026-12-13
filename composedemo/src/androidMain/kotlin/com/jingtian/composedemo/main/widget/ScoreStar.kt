@@ -27,34 +27,37 @@ import com.jingtian.composedemo.viewmodels.AppThemeViewModel
 import com.jingtian.composedemo.viewmodels.appThemeViewModel
 
 @Composable
-actual fun ColumnScope.ScoreStar(itemScore: Float, padding: Dp) {
+actual fun ColumnScope.ScoreStar(itemScore: Float, modifier: Modifier) {
     Box(
-        Modifier
+        modifier
             .fillMaxWidth()
-            .padding(top = 4.dp)
             .wrapContentHeight()
             .align(Alignment.CenterHorizontally)
     ) {
         val viewModel: AppThemeViewModel = appThemeViewModel()
         val isDark = viewModel.rememberIsDark()
         val density = LocalDensity.current
-        AndroidView({ context ->
-            StarRateView(context).commonConfig(isDark).apply {
-                layoutParams = ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT
-                )
-            }
-        },
-            Modifier
+        AndroidView(
+            factory = { context ->
+                StarRateView(context).commonConfig(isDark).apply {
+                    layoutParams = ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT
+                    )
+                    updateStarConfig(starPadding = with(density) { 2.dp.toPx() })
+                }
+            },
+            modifier = Modifier
                 .wrapContentWidth()
                 .height(30.dp)
-                .align(Alignment.Center)
-                .padding(bottom = 4.dp, start = padding, end = padding),
+                .align(Alignment.Center),
             update = {
                 it.commonConfig(isDark)
                 it.setScore(itemScore)
-                it.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, with(density) { 30.dp.roundToPx() })
+                it.updateStarConfig(starPadding = with(density) { 2.dp.toPx() })
+                it.layoutParams = ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    with(density) { 30.dp.roundToPx() })
             })
     }
 }

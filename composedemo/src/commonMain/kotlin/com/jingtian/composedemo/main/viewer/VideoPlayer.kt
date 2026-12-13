@@ -11,9 +11,12 @@ import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -279,21 +282,19 @@ fun VideoPlayer(
 
                     Column(
                         modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter)
-                            .windowInsetsPadding(
-                                WindowInsets.systemGestures
-                            ).padding(horizontal = 16.dp)
                     ) {
                         maskContent()
                         Text(
                             text = "${playerState.positionText} / ${playerState.durationText}",
-                            modifier = Modifier.align(Alignment.CenterHorizontally),
+                            modifier = Modifier.align(Alignment.CenterHorizontally).padding(horizontal = 16.dp),
                             color = Color.White
                         )
                         Slider(
                             state = sliderState,
                             interactionSource = sliderInteractionSource,
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
                         )
+                        Spacer(modifier = Modifier.windowInsetsPadding(WindowInsets.systemGestures.only(WindowInsetsSides.Bottom)))
                     }
                 }
             }

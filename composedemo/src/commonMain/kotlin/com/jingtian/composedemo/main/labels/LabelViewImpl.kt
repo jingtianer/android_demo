@@ -39,7 +39,7 @@ import com.jingtian.composedemo.base.screenWidth
 import com.jingtian.composedemo.main.route.EmptyRouterController
 import com.jingtian.composedemo.main.route.IRouterController
 
-class LabelViewConfig(
+data class LabelViewConfig(
     val viewHeight: Dp = 26.dp,
     val outerHorizontalPadding: Dp = 2.dp,
     val outerVerticalPadding: Dp = 2.dp,

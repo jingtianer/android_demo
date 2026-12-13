@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -19,6 +20,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -68,6 +70,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.jingtian.composedemo.base.resources.getPainter
 import com.jingtian.composedemo.base.resources.DrawableIcon
+import com.jingtian.composedemo.demonstration.gradient.addHorizontalEdgeMask
+import com.jingtian.composedemo.main.labels.LocalLabelViewConfig
 import com.jingtian.composedemo.multiplatform.MultiplatformFile
 import com.jingtian.composedemo.multiplatform.SoftRef
 import com.jingtian.composedemo.multiplatform.logD
@@ -233,11 +237,19 @@ fun AlbumItemView(
             )
         }
     }
-    stateHolder.AlbumItemView()
+    CompositionLocalProvider(
+        LocalLabelViewConfig provides LocalLabelViewConfig.current.copy(
+            fontSize = 13.sp,
+        )
+    ) {
+        stateHolder.AlbumItemView()
+    }
 }
 
 @Composable
 fun AlbumItemViewStateHolder.AlbumItemView() {
+    val labelViewConfig = LocalLabelViewConfig.current
+    val verticalPadding = 3.dp
     val scope = rememberCoroutineScope()
     val itemId = albumItemRelation.albumItem.itemId ?: DataBase.INVALID_ID
     val isSelected = currentSelectedItem.containsKey(itemId)
@@ -369,7 +381,7 @@ fun AlbumItemViewStateHolder.AlbumItemView() {
                     Modifier
                         .fillMaxWidth()
                         .aspectRatio(intrinsicRatio)
-                        .padding(6.dp)
+                        .padding(horizontal = 6.dp)
                         .align(Alignment.Center),
                     contentScale = ContentScale.FillWidth
                 )
@@ -393,7 +405,7 @@ fun AlbumItemViewStateHolder.AlbumItemView() {
             itemName,
             modifier = Modifier
                 .wrapContentWidth()
-                .padding(bottom = 4.dp, start = padding * 2, end = padding * 2, top = padding),
+                .padding(bottom = verticalPadding, start = padding + labelViewConfig.innerHorizontalPadding, end = padding + labelViewConfig.innerHorizontalPadding, top = verticalPadding),
             maxLines = 2,
             style = LocalTextStyle.current.copy(
                 textAlign = TextAlign.Start,
@@ -411,7 +423,7 @@ fun AlbumItemViewStateHolder.AlbumItemView() {
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 4.dp, start = padding, end = padding),
+                    .padding(bottom = verticalPadding, start = padding + labelViewConfig.innerHorizontalPadding, end = padding + labelViewConfig.innerHorizontalPadding),
                 label = {
                     AppThemeText("评论")
                 },
@@ -421,13 +433,15 @@ fun AlbumItemViewStateHolder.AlbumItemView() {
             )
         }
 
-        ScoreStar(itemScore, padding)
+        ScoreStar(itemScore, modifier = Modifier.padding(bottom = verticalPadding, start = padding + labelViewConfig.innerHorizontalPadding, end = padding + labelViewConfig.innerHorizontalPadding))
 
         if (itemLabel.isNotEmpty()) {
             LazyRow(
                 Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 4.dp, start = padding, end = padding)
+                    .padding(bottom = verticalPadding)
+                    .addHorizontalEdgeMask(leftShadowWidthDp = padding + labelViewConfig.innerHorizontalPadding, rightShadowWidthDp = padding + labelViewConfig.innerHorizontalPadding),
+                contentPadding = PaddingValues(horizontal = padding)
             ) {
                 items(itemLabel.size, key = { index: Int ->
                     itemLabel[index].label
