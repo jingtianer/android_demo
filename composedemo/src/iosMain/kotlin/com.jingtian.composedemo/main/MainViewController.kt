@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.uikit.OnFocusBehavior
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeUIViewController
 import com.jingtian.composedemo.BuildKonfig
@@ -39,7 +40,9 @@ fun screenRoundedCornerInsets(topStart: CGFloat, topEnd: CGFloat, bottomStart: C
     _currentScreenRoundedCornerInsets.value = ScreenRoundedCornerInsets(topStart.toFloat(), topEnd.toFloat(), bottomStart.toFloat(), bottomEnd.toFloat())
 }
 
-fun MainViewController() = ComposeUIViewController {
+fun MainViewController() = ComposeUIViewController(configure = {
+    onFocusBehavior = OnFocusBehavior.DoNothing
+}) {
     if (BuildKonfig.isDemo) {
         Main()
         return@ComposeUIViewController

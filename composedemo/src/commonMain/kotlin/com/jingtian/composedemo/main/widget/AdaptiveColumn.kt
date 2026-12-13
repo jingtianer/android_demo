@@ -1,29 +1,13 @@
 import androidx.compose.animation.core.AnimationState
-import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.animateDecay
 import androidx.compose.animation.rememberSplineBasedDecay
-import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.foundation.gestures.scrollBy
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.FloatState
-import androidx.compose.runtime.IntState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableFloatState
-import androidx.compose.runtime.MutableIntState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.RectangleShape
@@ -35,27 +19,18 @@ import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.Placeable
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.ParentDataModifierNode
 import androidx.compose.ui.platform.InspectableValue
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
-import androidx.compose.ui.util.fastForEachIndexed
-import androidx.compose.ui.util.fastForEachReversed
-import androidx.compose.ui.util.fastMapIndexed
 import androidx.compose.ui.util.fastRoundToInt
-import androidx.compose.ui.util.fastSumBy
-import com.jingtian.composedemo.multiplatform.logD
-import kotlinx.coroutines.launch
 import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.contract
 import kotlin.math.max
-import kotlin.math.roundToInt
 
 data class AdaptiveColumnParentData(var weight: Float = 0f, var minHeight: Dp = Dp.Unspecified, var maxHeight: Dp = Dp.Unspecified)
 
@@ -92,10 +67,14 @@ object AdaptiveColumnScope {
     fun Modifier.weight(weight: Float, minHeight: Dp = Dp.Unspecified, maxHeight: Dp = Dp.Unspecified): Modifier = this.then(AdaptiveColumnElement(weight, minHeight, maxHeight))
 }
 
+class AdaptiveColumnScrollState {
+    val scrollState: MutableFloatState = mutableFloatStateOf(0f)
+}
+
 @Composable
 fun AdaptiveColumn(
     modifier: Modifier = Modifier,
-    scrollState: MutableFloatState = remember { mutableFloatStateOf(0f) },
+    scrollState: AdaptiveColumnScrollState = remember { AdaptiveColumnScrollState() },
     content: @Composable AdaptiveColumnScope.() -> Unit,
 ) {
     val velocityTracker = remember { VelocityTracker() }
@@ -110,7 +89,7 @@ fun AdaptiveColumn(
                     velocityTracker.resetTracking()
                 },
                 onVerticalDrag = { change, dragAmount ->
-                    scrollState.value += -dragAmount
+                    scrollState.scrollState.value += -dragAmount
                     velocityTracker.addPointerInputChange(change)
                 },
                 onDragCancel = {
@@ -158,18 +137,18 @@ private inline fun List<Measurable>.fastForEachMeasurableIndexed(weighted: (Int,
 }
 
 @Composable
-private fun adaptiveColumnMeasurePolicy(scrollState: MutableFloatState, yVelocity: MutableFloatState): MeasurePolicy {
+private fun adaptiveColumnMeasurePolicy(scrollState: AdaptiveColumnScrollState, yVelocity: MutableFloatState): MeasurePolicy {
     var placeable = remember { Array<Placeable?>(0) { null } }
     val decay = rememberSplineBasedDecay<Float>()
     val maxScrollState = remember { mutableIntStateOf(0) }
     LaunchedEffect(yVelocity.value, maxScrollState.value) {
-        AnimationState(initialValue = scrollState.value, initialVelocity = -yVelocity.value).animateDecay(decay) {
+        AnimationState(initialValue = scrollState.scrollState.value, initialVelocity = -yVelocity.value).animateDecay(decay) {
             val boundedValue = value.coerceIn(
                 0f,
                 maxScrollState.intValue.toFloat()
             )
 
-            scrollState.value = boundedValue
+            scrollState.scrollState.value = boundedValue
 
             if (boundedValue != value) {
                 cancelAnimation()
@@ -178,7 +157,7 @@ private fun adaptiveColumnMeasurePolicy(scrollState: MutableFloatState, yVelocit
         yVelocity.value = 0f
     }
     return MeasurePolicy { measurables, constraints ->
-        val offset = scrollState.value
+        val offset = scrollState.scrollState.value
         fun AdaptiveColumnParentData.minHeightConstraint() = transformConstraint(this.minHeight, 0)
         fun AdaptiveColumnParentData.maxHeightConstraint() = transformConstraint(this.maxHeight, Constraints.Infinity)
         val maxHeight = constraints.maxHeight
@@ -250,10 +229,10 @@ private fun adaptiveColumnMeasurePolicy(scrollState: MutableFloatState, yVelocit
         val viewportHeight = constraints.constrainHeight(contentHeight)
         val maxScroll = (contentHeight - viewportHeight).coerceAtLeast(0)
         val finalOffset = if (maxScroll <= 0 || offset < 0) {
-            scrollState.value = 0f
+            scrollState.scrollState.value = 0f
             0
         } else if (offset > maxScroll) {
-            scrollState.value = maxScroll.toFloat()
+            scrollState.scrollState.value = maxScroll.toFloat()
             maxScroll
         } else {
             offset.toInt()

@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -20,9 +20,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -58,16 +59,12 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.jingtian.composedemo.BuildKonfig
-import com.jingtian.composedemo.ui.theme.LocalAppColorScheme
 import com.jingtian.composedemo.ui.theme.LocalAppPalette
 import com.jingtian.composedemo.ui.theme.LocalAppUIConstants
 import com.jingtian.composedemo.ui.theme.LocalMiddleButtonConfig
-import com.jingtian.composedemo.ui.theme.appBackground
-import com.jingtian.composedemo.ui.theme.clipRouterPageDeviceRoundCorner
 import com.jingtian.composedemo.ui.theme.clipDeviceRoundCorner
 import com.jingtian.composedemo.ui.theme.deviceRoundCornerPaddings
 import com.jingtian.composedemo.ui.theme.dialogBackground
-import com.jingtian.composedemo.ui.theme.goldenRatio
 import com.jingtian.composedemo.viewmodels.GlobalSnapBar
 
 
@@ -191,7 +188,7 @@ fun AppThemeConfirmDialog(
         fontSize = 18.sp,
         fontWeight = FontWeight(600)
     ),
-    properties: DialogProperties = DialogProperties(usePlatformDefaultWidth = false),
+    properties: DialogProperties = platformDialogProperties(usePlatformDefaultWidth = false),
     reversed: Boolean = false,
     onMiddleClick: (() -> Unit)? = null,
     onNegative: (() -> Unit)? = {},
@@ -258,6 +255,12 @@ fun PaddingValues.add(
     )
 }
 
+expect fun platformDialogProperties(
+    dismissOnBackPress: Boolean = true,
+    dismissOnClickOutside: Boolean = true,
+    usePlatformDefaultWidth: Boolean = true,
+): DialogProperties
+
 @Composable
 fun AppThemeDialog(
     modifier: Modifier = Modifier
@@ -270,7 +273,7 @@ fun AppThemeDialog(
         fontWeight = FontWeight(600)
     ),
     reversed: Boolean = false,
-    properties: DialogProperties = DialogProperties(usePlatformDefaultWidth = false),
+    properties: DialogProperties = platformDialogProperties(usePlatformDefaultWidth = false),
     onNegative: (() -> Unit)? = {},
     onMiddleClick: (() -> Unit)? = null,
     onPositive: (() -> Unit)? = {},
@@ -281,16 +284,11 @@ fun AppThemeDialog(
     ) -> Unit
 ) {
     val density = LocalDensity.current
-    val bottomPadding = if (BuildKonfig.isAndroid) { // android特有问题 不随键盘调整dialog
-        with(density) {
-            WindowInsets.ime.getBottom(this).toDp()
-        }
-    } else {
-        0.dp
-    }
+    val bottomPadding = WindowInsets.ime.add(WindowInsets.statusBars)
+
     Dialog(onDismissRequest = onDismissRequest, properties = properties) {
         CompositionLocalProvider(LocalDensity provides density) {
-            Scaffold(modifier = Modifier.fillMaxSize().padding(bottom = bottomPadding), snackbarHost = {
+            Scaffold(modifier = Modifier.fillMaxSize().windowInsetsPadding(bottomPadding), snackbarHost = {
                 GlobalSnapBar()
             }, containerColor = Color.Transparent) { _ ->
                 val direction = LocalLayoutDirection.current

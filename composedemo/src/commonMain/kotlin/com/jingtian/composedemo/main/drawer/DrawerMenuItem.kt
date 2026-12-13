@@ -37,15 +37,13 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.DialogProperties
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jingtian.composedemo.base.AppThemeConfirmDialog
 import com.jingtian.composedemo.base.AppThemeText
+import com.jingtian.composedemo.base.platformDialogProperties
 import com.jingtian.composedemo.base.resources.DrawableIcon
 import com.jingtian.composedemo.dao.model.Album
 import com.jingtian.composedemo.ui.theme.LocalAppPalette
 import com.jingtian.composedemo.viewmodels.AlbumViewModel
-import kotlinx.coroutines.Job
 import com.jingtian.composedemo.base.resources.getPainter
 import com.jingtian.composedemo.main.dialog.AddHttpServerDialog
 import com.jingtian.composedemo.main.http.api.api
@@ -119,7 +117,7 @@ fun DrawerServerItem(
     if (deleteConfirmDialogState) {
         AppThemeConfirmDialog(
             "确认删除server: ${item.serverName}",
-            properties = DialogProperties(
+            properties = platformDialogProperties(
                 usePlatformDefaultWidth = false,
                 dismissOnClickOutside = false
             ),
@@ -159,7 +157,7 @@ fun DrawerMenuItem(
     if (deleteConfirmDialogState) {
         AppThemeConfirmDialog(
             "确认删除合集: ${item.albumName}",
-            properties = DialogProperties(
+            properties = platformDialogProperties(
                 usePlatformDefaultWidth = false,
                 dismissOnClickOutside = false
             ),

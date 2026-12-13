@@ -1018,17 +1018,17 @@ fun GalleryStateHolder.Gallery() {
         }
     }
 
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-    LaunchedEffect(showLabelFilter) {
-        if (showLabelFilter) {
-            sheetState.expand()
-        } else {
-            sheetState.hide()
-        }
-    }
 
     if (showLabelFilter) {
+        val sheetState = remember { SimpleModalBottomSheetState() }
+
+        LaunchedEffect(showLabelFilter) {
+            if (showLabelFilter) {
+                sheetState.expand()
+            } else {
+                sheetState.hide()
+            }
+        }
         FilterPanel(
             sheetState,
             fileTypeCheckState,
