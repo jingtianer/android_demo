@@ -1,15 +1,18 @@
 package com.jingtian.composedemo.main.gallery
 
+import AdaptiveColumn
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.add
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -30,9 +34,11 @@ import androidx.compose.foundation.lazy.staggeredgrid.LazyHorizontalStaggeredGri
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconToggleButton
@@ -46,6 +52,7 @@ import androidx.compose.material3.SheetState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
@@ -63,6 +70,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -203,10 +211,10 @@ fun FilterPanel(
     val horizontalPadding = 6.dp
     val verticalPadding = 6.dp
     val horizontalInnerPadding = LocalAppUIConstants.current.filterLabelPaddings[2]
-    val viewModel: AlbumViewModel = albumViewModel()
     LaunchedEffect(labelList) {
         filterConfig.value.updateSearchWord(filterConfig.value.searchWord.value, labelList)
     }
+    val density = LocalDensity.current
     Box(Modifier.fillMaxSize()) {
         ModalBottomSheet(
             onDismissRequest = onDismiss,
@@ -220,28 +228,23 @@ fun FilterPanel(
             containerColor = Color.Transparent,
             contentWindowInsets = { WindowInsets() }
         ) {
-            val scope = rememberCoroutineScope()
-            Column(modifier = Modifier
-                .clip(deviceRoundCornerShape(topStart = true, topEnd = true, bottomStart = false, bottomEnd = false))
-                .appBackgroundV2(0.2f)
-                .padding(deviceRoundCornerPaddings())
-                .windowInsetsPadding(WindowInsets.navigationBars.add(WindowInsets.ime))) {
-                Box(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
-                    Box(modifier = Modifier.width(58.dp).height(10.dp).background(color = LocalAppPalette.current.labelChecked, shape = RoundedCornerShape(100)))
-                }
-                LazyVerticalGrid(
-                    columns = GridCells.Adaptive(LocalAppUIConstants.current.filterLabelHeight * LocalAppUIConstants.current.filterLabelAspectRatio),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .fillMaxHeight()
-                        .weight(1f)
-                        .padding(horizontal = horizontalPadding)
-                ) {
-                    item(span = { GridItemSpan(maxLineSpan) }) {
-                        AppThemeText(
+            CompositionLocalProvider(LocalDensity provides density) {
+                val scope = rememberCoroutineScope()
+                Column(modifier = Modifier
+                    .clip(deviceRoundCornerShape(topStart = true, topEnd = true, bottomStart = false, bottomEnd = false))
+                    .appBackgroundV2(0.2f)
+                    .padding(deviceRoundCornerPaddings())
+                    .windowInsetsPadding(WindowInsets.navigationBars.add(WindowInsets.ime))) {
+                    Box(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
+                        Box(modifier = Modifier.width(58.dp).height(10.dp).background(color = LocalAppPalette.current.labelChecked, shape = RoundedCornerShape(100)))
+                    }
+                    AdaptiveColumn(
+                        modifier = Modifier.fillMaxSize().weight(1f)
+                    ) {
+                        Text(
                             text = "类型筛选",
-                            Modifier.padding(
-                                horizontal = horizontalInnerPadding,
+                            Modifier.fillMaxWidth().wrapContentHeight().padding(
+                                horizontal = horizontalInnerPadding + horizontalInnerPadding,
                                 vertical = verticalPadding
                             ),
                             style = LocalTextStyle.current.copy(
@@ -249,73 +252,78 @@ fun FilterPanel(
                                 fontSize = 16.sp
                             )
                         )
-                    }
-                    items(fileTypeList.size, key = { index -> fileTypeList[index] }) { index ->
-                        RoundRectCheckableLabel(
-                            item = fileTypeList[index],
-                            isChecked = fileTypeCheckStateList[fileTypeList[index]] ?: false,
-                            checkedList = fileTypeCheckStateList,
-                            wrapContent = false,
-                        )
-                    }
-                    item(span = { GridItemSpan(this.maxLineSpan) }) {
-                        AppThemeText(
-                            text = "排行筛选",
-                            Modifier.padding(
-                                horizontal = horizontalInnerPadding,
-                                vertical = verticalPadding
-                            ),
-                            style = LocalTextStyle.current.copy(
-                                fontWeight = FontWeight(600),
-                                fontSize = 16.sp
-                            )
-                        )
-                    }
-                    items(itemRankList.size, key = { index -> itemRankList[index] }) { index ->
-                        RoundRectCheckableLabel(
-                            item = itemRankList[index],
-                            isChecked = itemRankCheckStateList[itemRankList[index]] ?: false,
-                            checkedList = itemRankCheckStateList,
-                            wrapContent = false,
-                        )
-                    }
-                    if (labelCheckStateList != null && labelList.isNotEmpty()) {
-                        item(span = { GridItemSpan(this.maxLineSpan) }) {
-
-                            Box(
-                                modifier = Modifier.padding(
-                                    horizontal = horizontalInnerPadding,
-                                    vertical = verticalPadding
+                        FlowRow(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .wrapContentHeight()
+                                .padding(horizontal = horizontalPadding)
+                        ) {
+                            fileTypeList.indices.forEach { index->
+                                RoundRectCheckableLabel(
+                                    item = fileTypeList[index],
+                                    isChecked = fileTypeCheckStateList[fileTypeList[index]] ?: false,
+                                    checkedList = fileTypeCheckStateList,
+                                    wrapContent = true,
                                 )
-                            ) {
-                                AppThemeText(
-                                    text = "标签筛选",
-                                    style = LocalTextStyle.current.copy(
-                                        fontWeight = FontWeight(600),
-                                        fontSize = 16.sp
-                                    ),
-                                    modifier = Modifier.align(Alignment.CenterStart)
-                                )
-                                RadioGroup(
-                                    Modifier.align(Alignment.CenterEnd),
-                                    checkButtonText,
-                                    filterConfig.value.labelChecked
-                                ) {
-                                    filterConfig.value.labelOr.value = it == 0
-//                                viewModel.filterCheckChanged.notifyChange()
-                                }
                             }
                         }
-                        item(span = { GridItemSpan(this.maxLineSpan) }) {
-
+                        Text(
+                            text = "排行筛选",
+                            Modifier.fillMaxWidth().padding(
+                                horizontal = horizontalInnerPadding + horizontalInnerPadding,
+                                vertical = verticalPadding
+                            ),
+                            style = LocalTextStyle.current.copy(
+                                fontWeight = FontWeight(600),
+                                fontSize = 16.sp
+                            )
+                        )
+                        FlowRow(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .wrapContentHeight()
+                                .padding(horizontal = horizontalPadding)
+                        ) {
+                            itemRankList.indices.forEach { index->
+                                RoundRectCheckableLabel(
+                                    item = itemRankList[index],
+                                    isChecked = itemRankCheckStateList[itemRankList[index]] ?: false,
+                                    checkedList = itemRankCheckStateList,
+                                    wrapContent = true,
+                                )
+                            }
+                        }
+                        Box(
+                            modifier = Modifier.fillMaxWidth().padding(
+                                horizontal = horizontalInnerPadding,
+                                vertical = verticalPadding
+                            )
+                        ) {
+                            Text(
+                                text = "标签筛选",
+                                style = LocalTextStyle.current.copy(
+                                    fontWeight = FontWeight(600),
+                                    fontSize = 16.sp
+                                ),
+                                modifier = Modifier.align(Alignment.CenterStart)
+                            )
+                            RadioGroup(
+                                Modifier.align(Alignment.CenterEnd),
+                                checkButtonText,
+                                filterConfig.value.labelChecked
+                            ) {
+                                filterConfig.value.labelOr.value = it == 0
+//                                viewModel.filterCheckChanged.notifyChange()
+                            }
+                        }
+                        if (labelCheckStateList != null && labelList.isNotEmpty()) {
                             val labelItemHeight =
                                 LocalAppUIConstants.current.filterLabelHeight + (LocalAppUIConstants.current.filterLabelPaddings[1] + LocalAppUIConstants.current.filterLabelPaddings[3]) * 2
                             LazyHorizontalStaggeredGrid(
-//            StaggeredGridCells.Adaptive(labelItemHeight),
-                                StaggeredGridCells.Fixed(3),
+                                StaggeredGridCells.FixedSize(labelItemHeight),
                                 Modifier
-                                    .height(labelItemHeight * 3)
-                                    .fillMaxWidth()
+                                    .fillMaxSize()
+                                    .weight(1f, minHeight = labelItemHeight, maxHeight = labelItemHeight * 2)
                                 ,
                                 state = filterConfig.value.staggerLabelListScrollState,
                                 horizontalItemSpacing = horizontalInnerPadding,
@@ -338,148 +346,145 @@ fun FilterPanel(
                                 }
                             }
                         }
-
-                        item(span = { GridItemSpan(maxLineSpan) }) {
-                            Box(
-                                modifier = Modifier.padding(
-                                    horizontal = horizontalInnerPadding,
-                                    vertical = verticalPadding
-                                )
-                            ) {
-                                Row(Modifier.align(Alignment.CenterEnd)) {
-                                    if (filterConfig.value.isInSearch.value) {
-                                        Row(modifier = Modifier
-                                            .align(Alignment.CenterVertically)
-                                            .fillMaxWidth()
-                                            .padding(end = 8.dp)
-                                            .heightIn(min = LocalAppUIConstants.current.filterLabelHeight)
-                                            .background(
-                                                color = LocalAppPalette.current.labelUnChecked,
-                                                shape = RoundedCornerShape(100)
-                                            )
-                                            .padding(start = 12.dp, bottom = 4.dp, top = 4.dp)
-                                            .weight(1f),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            BasicTextField(
-                                                value = filterConfig.value.searchWord.value,
-                                                onValueChange = {
+                    }
+                    Box(
+                        modifier = Modifier.fillMaxWidth().padding(
+                            horizontal = horizontalInnerPadding,
+                            vertical = verticalPadding
+                        )
+                    ) {
+                        Row(Modifier.align(Alignment.CenterEnd)) {
+                            if (filterConfig.value.isInSearch.value) {
+                                Row(modifier = Modifier
+                                    .align(Alignment.CenterVertically)
+                                    .fillMaxWidth()
+                                    .padding(end = 8.dp)
+                                    .height(LocalAppUIConstants.current.filterLabelHeight)
+                                    .background(
+                                        color = LocalAppPalette.current.labelUnChecked,
+                                        shape = RoundedCornerShape(100)
+                                    )
+                                    .padding(start = 12.dp, bottom = 4.dp, top = 4.dp)
+                                    .weight(1f),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    BasicTextField(
+                                        value = filterConfig.value.searchWord.value,
+                                        onValueChange = {
+                                            scope.launch {
+                                                filterConfig.value.updateSearchWord(it, labelList)
+                                            }
+                                        },
+                                        modifier = Modifier.fillMaxWidth().fillMaxHeight().padding(vertical = 3.dp).weight(1f),
+                                        singleLine = true,
+                                        textStyle = LocalTextStyle.current.copy(fontSize = 16.sp, fontWeight = FontWeight(400), color = LocalTextStyle.current.color),
+                                        cursorBrush = SolidColor(LocalTextStyle.current.color)
+                                    )
+                                    if (filterConfig.value.searchWord.value.isNotEmpty()) {
+                                        Spacer(Modifier.padding(3.dp))
+                                        Image(
+                                            painter = getPainter(DrawableIcon.DrawableClose),
+                                            contentDescription = "清空搜索框",
+                                            Modifier
+                                                .padding(end = 2.dp)
+                                                .size(16.dp)
+                                                .clickable(interactionSource = null, indication = null) {
                                                     scope.launch {
-                                                        filterConfig.value.updateSearchWord(it, labelList)
+                                                        filterConfig.value.updateSearchWord("", labelList)
                                                     }
                                                 },
-                                                modifier = Modifier.fillMaxWidth().fillMaxHeight().padding(vertical = 3.dp).weight(1f),
-                                                singleLine = true,
-                                                textStyle = LocalTextStyle.current.copy(fontSize = 16.sp, fontWeight = FontWeight(400), color = LocalTextStyle.current.color),
-                                                cursorBrush = SolidColor(LocalTextStyle.current.color)
-                                            )
-                                            if (filterConfig.value.searchWord.value.isNotEmpty()) {
-                                                Spacer(Modifier.padding(3.dp))
-                                                Image(
-                                                    painter = getPainter(DrawableIcon.DrawableClose),
-                                                    contentDescription = "清空搜索框",
-                                                    Modifier
-                                                        .padding(end = 2.dp)
-                                                        .size(16.dp)
-                                                        .clickable(interactionSource = null, indication = null) {
-                                                            scope.launch {
-                                                                filterConfig.value.updateSearchWord("", labelList)
-                                                            }
-                                                        },
-                                                )
-                                                Spacer(Modifier.padding(3.dp))
-                                            }
-                                        }
-
+                                        )
+                                        Spacer(Modifier.padding(3.dp))
                                     }
-                                    Icon(
-                                        painter = getPainter(DrawableIcon.DrawableSearch),
-                                        contentDescription = "搜索",
-                                        modifier = Modifier
-                                            .size(LocalAppUIConstants.current.filterLabelHeight)
-                                            .clip(CircleShape)
-                                            .background(LocalAppPalette.current.labelUnChecked)
-                                            .clickable {
-                                                filterConfig.value.isInSearch.value =
-                                                    !filterConfig.value.isInSearch.value
-
-                                                scope.launch {
-                                                    filterConfig.value.searchStaggerLabelListScrollState.scrollToItem(0, 0)
-                                                }
-                                            }
-                                            .padding(8.dp)
-                                            .align(Alignment.CenterVertically)
-                                    )
                                 }
+
                             }
+                            Icon(
+                                painter = getPainter(DrawableIcon.DrawableSearch),
+                                contentDescription = "搜索",
+                                modifier = Modifier
+                                    .size(LocalAppUIConstants.current.filterLabelHeight)
+                                    .clip(CircleShape)
+                                    .background(LocalAppPalette.current.labelUnChecked)
+                                    .clickable {
+                                        filterConfig.value.isInSearch.value =
+                                            !filterConfig.value.isInSearch.value
+
+                                        scope.launch {
+                                            filterConfig.value.searchStaggerLabelListScrollState.scrollToItem(0, 0)
+                                        }
+                                    }
+                                    .padding(8.dp)
+                                    .align(Alignment.CenterVertically)
+                            )
                         }
                     }
-                }
-                Spacer(Modifier.height(16.dp))
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = horizontalPadding)
-                ) {
-                    Button(
-                        onClick = {
-                            scope.launch {
-                                withContext(Dispatchers.Default) {
-                                    fun SnapshotStateMap<String, Boolean>.reverseList(totalList: List<String>) {
-                                        val reveredList = totalList.toSet() - this.keys
-                                        this.clear()
-                                        this.putAll(reveredList.map { it to true })
-                                    }
-
-                                    val finalLabelList = if (filterConfig.value.isInSearch.value) {
-                                        filterConfig.value.searchWordList
-                                    } else {
-                                        labelList
-                                    }
-                                    fileTypeCheckStateList.reverseList(fileTypeList)
-                                    itemRankCheckStateList.reverseList(itemRankList)
-                                    labelCheckStateList?.reverseList(finalLabelList)
-                                }
-//                            viewModel.filterCheckChanged.notifyChange()
-                            }
-                        },
-                        modifier = Modifier
-                            .align(Alignment.CenterVertically)
-                            .weight(1f)
-                            .padding(horizontal = horizontalInnerPadding)
-                    ) {
-                        AppThemeText(text = "反转")
-                    }
-                    Button(
-                        onClick = {
-                            scope.launch {
-                                withContext(Dispatchers.Default) {
-                                    fileTypeCheckStateList.clear()
-                                    itemRankCheckStateList.clear()
-                                    labelCheckStateList?.clear()
-                                }
-//                            viewModel.filterCheckChanged.notifyChange()
-                            }
-                        },
-                        modifier = Modifier
-                            .align(Alignment.CenterVertically)
-                            .weight(1f)
-                            .padding(horizontal = horizontalInnerPadding)
-                    ) {
-                        AppThemeText(text = "清空")
-                    }
-                    Button(
-                        onClick = {
-                            onDismiss()
-                        },
-                        modifier = Modifier
-                            .align(Alignment.CenterVertically)
-                            .weight(1f)
-                            .padding(horizontal = horizontalInnerPadding)
-                    ) {
-                        AppThemeText(text = "确认")
-                    }
                     Spacer(Modifier.height(16.dp))
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = horizontalPadding)
+                    ) {
+                        Button(
+                            onClick = {
+                                scope.launch {
+                                    withContext(Dispatchers.Default) {
+                                        fun SnapshotStateMap<String, Boolean>.reverseList(totalList: List<String>) {
+                                            val reveredList = totalList.toSet() - this.keys
+                                            this.clear()
+                                            this.putAll(reveredList.map { it to true })
+                                        }
+
+                                        val finalLabelList = if (filterConfig.value.isInSearch.value) {
+                                            filterConfig.value.searchWordList
+                                        } else {
+                                            labelList
+                                        }
+                                        fileTypeCheckStateList.reverseList(fileTypeList)
+                                        itemRankCheckStateList.reverseList(itemRankList)
+                                        labelCheckStateList?.reverseList(finalLabelList)
+                                    }
+//                            viewModel.filterCheckChanged.notifyChange()
+                                }
+                            },
+                            modifier = Modifier
+                                .align(Alignment.CenterVertically)
+                                .weight(1f)
+                                .padding(horizontal = horizontalInnerPadding)
+                        ) {
+                            AppThemeText(text = "反转")
+                        }
+                        Button(
+                            onClick = {
+                                scope.launch {
+                                    withContext(Dispatchers.Default) {
+                                        fileTypeCheckStateList.clear()
+                                        itemRankCheckStateList.clear()
+                                        labelCheckStateList?.clear()
+                                    }
+//                            viewModel.filterCheckChanged.notifyChange()
+                                }
+                            },
+                            modifier = Modifier
+                                .align(Alignment.CenterVertically)
+                                .weight(1f)
+                                .padding(horizontal = horizontalInnerPadding)
+                        ) {
+                            AppThemeText(text = "清空")
+                        }
+                        Button(
+                            onClick = {
+                                onDismiss()
+                            },
+                            modifier = Modifier
+                                .align(Alignment.CenterVertically)
+                                .weight(1f)
+                                .padding(horizontal = horizontalInnerPadding)
+                        ) {
+                            AppThemeText(text = "确认")
+                        }
+                        Spacer(Modifier.height(16.dp))
+                    }
                 }
             }
         }

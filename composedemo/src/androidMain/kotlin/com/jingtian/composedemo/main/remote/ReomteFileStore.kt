@@ -41,7 +41,7 @@ class RemoteFileStore(serverType: ServerType) {
 //                                logD("jingtian") {
 //                                    "loadFile: uri=${originUri}, $realFile, 1 real file exists and valid"
 //                                }
-                                cancelable.resume(realFile)
+                                cancelable.resume(realFile) {}
                                 return@suspendCancellableCoroutine
                             }
                         }
@@ -113,7 +113,7 @@ class RemoteFileStore(serverType: ServerType) {
 //                                logD("jingtian") {
 //                                    "download: uri=${originUri}, 4 success realfile is null"
 //                                }
-                                cancelable.resume(tmpFile)
+                                cancelable.resume(tmpFile) {}
                                 return@suspendCancellableCoroutine
                             }
 //                            logD("jingtian") {
@@ -124,20 +124,20 @@ class RemoteFileStore(serverType: ServerType) {
 //                            logD("jingtian") {
 //                                "download: uri=${originUri}, 6 error =$it"
 //                            }
-                            cancelable.resume(tmpFile)
+                            cancelable.resume(tmpFile) {}
                             return@suspendCancellableCoroutine
                         })
                     } catch (e : Exception) {
 //                        logD("jingtian") {
 //                            "download: uri=${originUri}, 7 error =$e"
 //                        }
-                        cancelable.resume(tmpFile.ensureFileExist {  })
+                        cancelable.resume(tmpFile.ensureFileExist {  }) {}
                         return@suspendCancellableCoroutine
                     }
 //                    logD("jingtian") {
 //                        "download: uri=${originUri}, 8 success"
 //                    }
-                    cancelable.resume(realFile)
+                    cancelable.resume(realFile) {}
                     return@suspendCancellableCoroutine
                 }
             }

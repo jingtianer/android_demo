@@ -29,6 +29,7 @@ import androidx.compose.material3.*
 import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -276,81 +277,84 @@ fun AppThemeDialog(
         actionButton: @Composable () -> Unit
     ) -> Unit
 ) {
+    val density = LocalDensity.current
     val bottomPadding = if (BuildKonfig.isAndroid) { // android特有问题 不随键盘调整dialog
-        with(LocalDensity.current) {
+        with(density) {
             WindowInsets.ime.getBottom(this).toDp()
         }
     } else {
         0.dp
     }
     Dialog(onDismissRequest = onDismissRequest, properties = properties) {
-        Scaffold(modifier = Modifier.fillMaxSize().padding(bottom = bottomPadding), snackbarHost = {
-            GlobalSnapBar()
-        }, containerColor = Color.Transparent) { _ ->
-            val direction = LocalLayoutDirection.current
-            val deviceCorner = deviceRoundCornerPaddings().add(direction, 8.dp)
-            Box(Modifier.fillMaxWidth().fillMaxHeight()) {
-                Column(Modifier.align(Alignment.Center).then(modifier)) {
-                    val contentPadding = if (!title.isNullOrBlank()) {
-                        AppThemeText(
-                            title,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .dialogBackground()
-                                .padding(deviceCorner),
-                            style = titleTextStyle,
-                        )
-                        deviceCorner.copy(direction = direction, top = 0.dp)
-                    } else {
-                        deviceCorner
-                    }
-                    content(contentPadding) {
-                        @Composable
-                        fun PositiveButton() {
-                            if (onPositive != null) {
-                                Button(onClick = onPositive) {
-                                    AppThemeText("确认")
+        CompositionLocalProvider(LocalDensity provides density) {
+            Scaffold(modifier = Modifier.fillMaxSize().padding(bottom = bottomPadding), snackbarHost = {
+                GlobalSnapBar()
+            }, containerColor = Color.Transparent) { _ ->
+                val direction = LocalLayoutDirection.current
+                val deviceCorner = deviceRoundCornerPaddings().add(direction, 8.dp)
+                Box(Modifier.fillMaxWidth().fillMaxHeight()) {
+                    Column(Modifier.align(Alignment.Center).then(modifier)) {
+                        val contentPadding = if (!title.isNullOrBlank()) {
+                            AppThemeText(
+                                title,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .dialogBackground()
+                                    .padding(deviceCorner),
+                                style = titleTextStyle,
+                            )
+                            deviceCorner.copy(direction = direction, top = 0.dp)
+                        } else {
+                            deviceCorner
+                        }
+                        content(contentPadding) {
+                            @Composable
+                            fun PositiveButton() {
+                                if (onPositive != null) {
+                                    Button(onClick = onPositive) {
+                                        AppThemeText("确认")
+                                    }
                                 }
                             }
-                        }
 
-                        @Composable
-                        fun MiddleButton() {
-                            if (onMiddleClick != null) {
-                                Button(
-                                    onClick = onMiddleClick,
-                                    colors = LocalMiddleButtonConfig.current.colors
-                                ) {
-                                    Text(
-                                        LocalMiddleButtonConfig.current.text,
-                                        style = LocalTextStyle.current.copy(color = LocalMiddleButtonConfig.current.colors.contentColor)
-                                    )
+                            @Composable
+                            fun MiddleButton() {
+                                if (onMiddleClick != null) {
+                                    Button(
+                                        onClick = onMiddleClick,
+                                        colors = LocalMiddleButtonConfig.current.colors
+                                    ) {
+                                        Text(
+                                            LocalMiddleButtonConfig.current.text,
+                                            style = LocalTextStyle.current.copy(color = LocalMiddleButtonConfig.current.colors.contentColor)
+                                        )
+                                    }
                                 }
                             }
-                        }
 
-                        @Composable
-                        fun NegativeButton() {
-                            if (onNegative != null) {
-                                Button(onClick = onNegative) {
-                                    AppThemeText("取消")
+                            @Composable
+                            fun NegativeButton() {
+                                if (onNegative != null) {
+                                    Button(onClick = onNegative) {
+                                        AppThemeText("取消")
+                                    }
                                 }
                             }
-                        }
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                            if (reversed) {
-                                PositiveButton()
-                                Spacer(modifier = Modifier.width(8.dp))
-                                MiddleButton()
-                                Spacer(modifier = Modifier.width(8.dp))
-                                NegativeButton()
-                            } else {
-                                NegativeButton()
-                                Spacer(modifier = Modifier.width(8.dp))
-                                MiddleButton()
-                                Spacer(modifier = Modifier.width(8.dp))
-                                PositiveButton()
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                if (reversed) {
+                                    PositiveButton()
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    MiddleButton()
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    NegativeButton()
+                                } else {
+                                    NegativeButton()
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    MiddleButton()
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    PositiveButton()
+                                }
                             }
                         }
                     }
