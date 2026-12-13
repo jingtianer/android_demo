@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jingtian.composedemo.base.AppThemeText
 import com.jingtian.composedemo.dao.model.Album
@@ -17,12 +18,13 @@ import com.jingtian.composedemo.ui.theme.deviceRoundCornerPaddings
 @Composable
 fun ImmutableDrawerMenuItem(
     item: Album,
-    modifier: Modifier,
     isSelected: Boolean,
+    modifier: Modifier = Modifier,
+    outerModifier: Modifier = Modifier,
     onItemClick: () -> Unit
 ) {
     Box(
-        Modifier
+        outerModifier
             .wrapContentSize()
             .padding(vertical = 4.dp)
             .clipDeviceRoundCorner()

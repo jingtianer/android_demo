@@ -19,6 +19,8 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.jingtian.composedemo.main.labels.LabelViewConfig
+import com.jingtian.composedemo.main.labels.LocalLabelViewConfig
 import com.jingtian.composedemo.main.route.LocalRouterController
 import com.jingtian.composedemo.utils.AppTheme
 import com.jingtian.composedemo.utils.BackgroundConfig
@@ -281,6 +283,7 @@ fun LocalDemoAppTheme(
         typography = Typography,
         content = {
             CompositionLocalProvider(
+//                LocalLabelViewConfig provides LabelViewConfig(),
                 LocalAppColorScheme provides colorScheme,
                 LocalTextStyle provides customTextStyle,
                 LocalAppPalette provides appPalette.copy(

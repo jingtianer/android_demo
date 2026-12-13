@@ -1,11 +1,14 @@
 package com.jingtian.composedemo.main.dialog
 
+import AdaptiveColumn
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,6 +20,7 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.staggeredgrid.LazyHorizontalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
@@ -38,10 +42,12 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.jingtian.composedemo.base.AppThemeDialog
 import com.jingtian.composedemo.base.AppThemeText
+import com.jingtian.composedemo.base.copy
 import com.jingtian.composedemo.base.screenHeight
 import com.jingtian.composedemo.base.screenWidth
 import com.jingtian.composedemo.dao.DataBase
@@ -70,6 +76,8 @@ import kotlinx.coroutines.withContext
 import kotlin.math.min
 import com.jingtian.composedemo.base.resources.getPainter
 import com.jingtian.composedemo.base.resources.DrawableIcon
+import com.jingtian.composedemo.demonstration.gradient.addHorizontalEdgeMask
+import com.jingtian.composedemo.main.labels.LocalLabelViewConfig
 import com.jingtian.composedemo.multiplatform.logD
 import com.jingtian.composedemo.ui.theme.LocalAppUIConstants
 import com.jingtian.composedemo.ui.theme.appBackgroundV2
@@ -344,61 +352,57 @@ private fun EditDialogState.EditDialog(albumData: List<Album>, onDismiss: ()->Un
             onDismissRequest = {},
             properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)
         ) { paddingValues, actionButtons ->
+            val labelViewConfig = LocalLabelViewConfig.current
+            val direction = LocalLayoutDirection.current
+            val startPadding = 4.dp + paddingValues.calculateStartPadding(direction) + labelViewConfig.outerHorizontalPadding
+            val endPadding = 4.dp + paddingValues.calculateStartPadding(direction) + labelViewConfig.outerHorizontalPadding
             var openAlbumList by remember { mutableStateOf(false) }
-
             Box {
-                LazyColumn(
-                    Modifier
+                AdaptiveColumn(
+                    modifier = Modifier
                         .padding(top = imageWidth / 2)
                         .fillMaxWidth()
                         .wrapContentHeight()
                         .clipDeviceRoundCorner()
                         .appBackgroundV2(0.2f)
                         .padding(top = imageWidth / 2)
-                        .padding(paddingValues)
+                        .padding(paddingValues.copy(direction, start = 0.dp, end = 0.dp))
                 ) {
-                    item {
-                        OutlinedTextField(itemName, { value ->
-                            itemName = value
-                        }, modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 6.dp), label = {
-                            AppThemeText("文件名称")
-                        }, maxLines = Int.MAX_VALUE, enabled = false
-                        )
+                    OutlinedTextField(itemName, { value ->
+                        itemName = value
+                    }, modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = startPadding, end = endPadding), label = {
+                        AppThemeText("文件名称")
+                    }, maxLines = Int.MAX_VALUE, enabled = false
+                    )
 
-                        OutlinedTextField(itemDesc, { value ->
-                            itemDesc = value
-                        }, modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 6.dp), label = {
-                            AppThemeText("文件描述")
-                        }, maxLines = Int.MAX_VALUE
-                        )
+                    OutlinedTextField(itemDesc, { value ->
+                        itemDesc = value
+                    }, modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = startPadding, end = endPadding), label = {
+                        AppThemeText("文件描述")
+                    }, maxLines = Int.MAX_VALUE
+                    )
 
-                        AppThemeText("选择合集: ${currentSelectedAlbum.albumName}",
-                            Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    openAlbumList = !openAlbumList
-                                }
-                                .padding(horizontal = 6.dp, vertical = 10.dp))
-                    }
+                    AppThemeText("选择合集: ${currentSelectedAlbum.albumName}",
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                openAlbumList = !openAlbumList
+                            }
+                            .padding(start = startPadding, end = endPadding, top = 10.dp, bottom = 10.dp)
+                    )
 
                     if (openAlbumList) {
-                        items(albumData.size,
-                            key = { index: Int ->
-                                albumData[index].let {
-                                    it.albumId ?: DataBase.INVALID_ID to it.albumName
-                                }
-                            }
-                        ) { index ->
+                        (albumData.indices).forEach { index ->
                             val item = albumData[index]
                             ImmutableDrawerMenuItem(
-                                item,
-                                Modifier
-                                    .fillMaxWidth(),
-                                currentSelectedAlbum.albumId == item.albumId
+                                item = item,
+                                modifier = Modifier.fillMaxWidth(),
+                                isSelected = currentSelectedAlbum.albumId == item.albumId,
+                                outerModifier = Modifier.padding(start = startPadding, end = endPadding)
                             ) {
                                 currentSelectedAlbum = item
                                 openAlbumList = false
@@ -406,99 +410,95 @@ private fun EditDialogState.EditDialog(albumData: List<Album>, onDismiss: ()->Un
                         }
                     }
 
-                    item {
-                        Column(Modifier.fillMaxWidth()) {
-                            ScoreChooser(itemScore) { value->
-                                itemScore = value
-                            }
-                            Spacer(Modifier.height(4.dp))
-
-                            RankChooser(itemRank) { value->
-                                itemRank = value
-                            }
-                            Spacer(Modifier.height(4.dp))
+                    Column(Modifier.fillMaxWidth().padding(start = startPadding, end = endPadding)) {
+                        ScoreChooser(itemScore) { value->
+                            itemScore = value
                         }
-                    }
+                        Spacer(Modifier.height(4.dp))
 
-                    item {
-                        var maxWidth by remember { mutableStateOf(0.dp) }
-                        val density = LocalDensity.current
-                        LazyHorizontalStaggeredGrid(
-                            rows = StaggeredGridCells.FixedSize(30.dp),
-                            Modifier
-                                .padding(horizontal = 6.dp)
-                                .height(90.dp)
-                                .fillMaxWidth()
-                                .onSizeChanged { with(density) { maxWidth = it.width.toDp() } }
-                        ) {
-                            item {
-                                var addItemValue by remember { mutableStateOf("") }
-                                EditableLabelView(label = addItemValue, modifier = if (maxWidth.value > 0) Modifier.widthIn(max = maxWidth) else Modifier, enableEdit = true, onRemove = {
-                                    val addLabelList = addItemValue
-                                        .trim()
-                                        .splitByWhiteSpace()
-                                        .toSet()
-                                        .filter { it !in itemLabelSet.keys }
-                                    itemLabelSet.putAll(addLabelList.map { it to it })
-                                    itemLabel.addAll(0, addLabelList)
-                                    addItemValue = ""
-                                }, onValueChange = { value ->
-                                    addItemValue = value
-                                })
-                            }
-                            items(
-                                filteredTotalLabelList.size,
-                                key = { index -> filteredTotalLabelList[index] }) { index ->
-                                val item = filteredTotalLabelList[index]
-                                val isChecked = selectedTotalLabelList.containsKey(item)
-                                CheckableLabelView(label = item, isChecked = isChecked) {
-                                    if (it && !itemLabelSet.containsKey(item)) {
-                                        itemLabelSet[item] = item
-                                        itemLabel.add(0, item)
-                                    } else if (!it && itemLabelSet.containsKey(item)) {
-                                        itemLabelSet.remove(item)
-                                        itemLabel.remove(item)
-                                    }
-                                    if (it) {
-                                        selectedTotalLabelList[item] = item
-                                    } else {
-                                        selectedTotalLabelList.remove(item)
-                                    }
-                                }
-                            }
-                        }
-                        LazyHorizontalStaggeredGrid(
-                            rows = StaggeredGridCells.FixedSize(30.dp),
-                            Modifier
-                                .padding(horizontal = 6.dp)
-                                .height(30.dp)
-                                .fillMaxWidth()
-                        ) {
-                            items(itemLabel.size, key = { index: Int ->
-                                itemLabel[index]
-                            }) { index: Int ->
-                                val item = itemLabel[index]
-                                EditableLabelView(label = item, enableEdit = false, onRemove = {
-                                    itemLabel.remove(item)
-                                    itemLabelSet.remove(item)
-                                    selectedTotalLabelList.remove(item)
-                                    if (totalLabelList.contains(item) && !filteredTotalLabelList.contains(item)) {
-                                        filteredTotalLabelList.add(item)
-                                    }
-                                }, onValueChange = { })
-                            }
+                        RankChooser(itemRank) { value->
+                            itemRank = value
                         }
                         Spacer(Modifier.height(4.dp))
                     }
 
-                    item {
-                        Column(
-                            Modifier
-                                .padding(horizontal = 6.dp)
-                                .fillMaxWidth()
-                        ) {
-                            actionButtons()
+                    var maxWidth by remember { mutableStateOf(0.dp) }
+                    val density = LocalDensity.current
+                    LazyHorizontalStaggeredGrid(
+                        rows = StaggeredGridCells.FixedSize(labelViewConfig.viewHeightWithMargins),
+                        Modifier
+                            .addHorizontalEdgeMask(leftShadowWidthDp = startPadding, rightShadowWidthDp = endPadding)
+                            .weight(1f, minHeight = labelViewConfig.viewHeightWithMargins * 3, maxHeight = labelViewConfig.viewHeightWithMargins * 3)
+                            .fillMaxWidth()
+                            .fillMaxHeight()
+                            .onSizeChanged { with(density) { maxWidth = it.width.toDp() } },
+                        contentPadding = PaddingValues(start = startPadding - labelViewConfig.outerHorizontalPadding, end = endPadding - labelViewConfig.outerHorizontalPadding)
+                    ) {
+                        item {
+                            var addItemValue by remember { mutableStateOf("") }
+                            EditableLabelView(label = addItemValue, modifier = if (maxWidth.value > 0) Modifier.widthIn(max = maxWidth) else Modifier, enableEdit = true, onRemove = {
+                                val addLabelList = addItemValue
+                                    .trim()
+                                    .splitByWhiteSpace()
+                                    .toSet()
+                                    .filter { it !in itemLabelSet.keys }
+                                itemLabelSet.putAll(addLabelList.map { it to it })
+                                itemLabel.addAll(0, addLabelList)
+                                addItemValue = ""
+                            }, onValueChange = { value ->
+                                addItemValue = value
+                            })
                         }
+                        items(
+                            filteredTotalLabelList.size,
+                            key = { index -> filteredTotalLabelList[index] }) { index ->
+                            val item = filteredTotalLabelList[index]
+                            val isChecked = selectedTotalLabelList.containsKey(item)
+                            CheckableLabelView(label = item, isChecked = isChecked) {
+                                if (it && !itemLabelSet.containsKey(item)) {
+                                    itemLabelSet[item] = item
+                                    itemLabel.add(0, item)
+                                } else if (!it && itemLabelSet.containsKey(item)) {
+                                    itemLabelSet.remove(item)
+                                    itemLabel.remove(item)
+                                }
+                                if (it) {
+                                    selectedTotalLabelList[item] = item
+                                } else {
+                                    selectedTotalLabelList.remove(item)
+                                }
+                            }
+                        }
+                    }
+                    LazyHorizontalStaggeredGrid(
+                        rows = StaggeredGridCells.FixedSize(labelViewConfig.viewHeightWithMargins),
+                        Modifier
+                            .addHorizontalEdgeMask(leftShadowWidthDp = startPadding, rightShadowWidthDp = endPadding)
+                            .height(labelViewConfig.viewHeightWithMargins)
+                            .fillMaxWidth(),
+                        contentPadding = PaddingValues(start = startPadding - labelViewConfig.outerHorizontalPadding, end = endPadding - labelViewConfig.outerHorizontalPadding)
+                    ) {
+                        items(itemLabel.size, key = { index: Int ->
+                            itemLabel[index]
+                        }) { index: Int ->
+                            val item = itemLabel[index]
+                            EditableLabelView(label = item, enableEdit = false, onRemove = {
+                                itemLabel.remove(item)
+                                itemLabelSet.remove(item)
+                                selectedTotalLabelList.remove(item)
+                                if (totalLabelList.contains(item) && !filteredTotalLabelList.contains(item)) {
+                                    filteredTotalLabelList.add(item)
+                                }
+                            }, onValueChange = { })
+                        }
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Column(
+                        Modifier
+                            .padding(start = startPadding, end = endPadding)
+                            .fillMaxWidth()
+                    ) {
+                        actionButtons()
                     }
                 }
 

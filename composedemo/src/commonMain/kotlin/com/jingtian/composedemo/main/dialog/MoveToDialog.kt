@@ -50,9 +50,9 @@ fun MoveToDialog(albumItemRelation: Collection<AlbumItemRelation>, album: Album,
                 items(albumList.size) { index ->
                     val item = albumList[index]
                     ImmutableDrawerMenuItem(
-                        item,
-                        Modifier.fillMaxWidth(),
-                        currentSelectedAlbum.albumId == item.albumId
+                        item = item,
+                        modifier = Modifier.fillMaxWidth(),
+                        isSelected = currentSelectedAlbum.albumId == item.albumId
                     ) {
                         currentSelectedAlbum = item
                     }

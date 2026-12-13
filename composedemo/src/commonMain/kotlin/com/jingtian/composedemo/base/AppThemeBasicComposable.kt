@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -65,6 +67,7 @@ import com.jingtian.composedemo.ui.theme.clipRouterPageDeviceRoundCorner
 import com.jingtian.composedemo.ui.theme.clipDeviceRoundCorner
 import com.jingtian.composedemo.ui.theme.deviceRoundCornerPaddings
 import com.jingtian.composedemo.ui.theme.dialogBackground
+import com.jingtian.composedemo.ui.theme.goldenRatio
 import com.jingtian.composedemo.viewmodels.GlobalSnapBar
 
 
@@ -311,7 +314,9 @@ fun AppThemeDialog(
                             @Composable
                             fun PositiveButton() {
                                 if (onPositive != null) {
-                                    Button(onClick = onPositive) {
+                                    Button(
+                                        onClick = onPositive,
+                                    ) {
                                         AppThemeText("确认")
                                     }
                                 }
@@ -322,7 +327,7 @@ fun AppThemeDialog(
                                 if (onMiddleClick != null) {
                                     Button(
                                         onClick = onMiddleClick,
-                                        colors = LocalMiddleButtonConfig.current.colors
+                                        colors = LocalMiddleButtonConfig.current.colors,
                                     ) {
                                         Text(
                                             LocalMiddleButtonConfig.current.text,
@@ -335,7 +340,9 @@ fun AppThemeDialog(
                             @Composable
                             fun NegativeButton() {
                                 if (onNegative != null) {
-                                    Button(onClick = onNegative) {
+                                    Button(
+                                        onClick = onNegative,
+                                    ) {
                                         AppThemeText("取消")
                                     }
                                 }

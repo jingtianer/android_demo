@@ -283,10 +283,10 @@ private fun AddItemDialogState.AddItemDialog(totalLabelList: List<String>, album
                     ) { index ->
                         val item = albumData[index]
                         ImmutableDrawerMenuItem(
-                            item,
-                            Modifier
+                            item = item,
+                            modifier = Modifier
                                 .fillMaxWidth(),
-                            currentSelectedAlbum.albumId == item.albumId,
+                            isSelected = currentSelectedAlbum.albumId == item.albumId,
                         ) {
                             currentSelectedAlbum = item
                             openAlbumList = false
