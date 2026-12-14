@@ -44,6 +44,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -146,11 +147,16 @@ class DensityScalingState(
         UserStorage.galleryScaleFactor = (scale).coerceIn(minScale, maxScale)
     }
 
-    fun scaledDensity(): Density {
-        return Density(
-            currentDensity.density *UserStorage.galleryScaleFactor,
-            currentDensity.fontScale
-        )
+    @Composable
+    fun scaledDensity(): State<Density> {
+        return remember {
+            derivedStateOf {
+                Density(
+                    currentDensity.density *UserStorage.galleryScaleFactor,
+                    currentDensity.fontScale
+                )
+            }
+        }
     }
 }
 
@@ -378,7 +384,7 @@ fun GalleryStateHolder.Gallery() {
             return galleryScrollState.layoutInfo.visibleItemsInfo.map { it.index - it.offset.y.toFloat() / it.size.height }
                 .average().toFloat()
         }
-
+        val scaledDensity by scaleState.scaledDensity()
         val naviBarInsets = WindowInsets.navigationBars.asPaddingValues()
         LazyVerticalStaggeredGrid(
             columns = StaggeredGridCells.Adaptive((size * scaleState.scaleFactor)),
@@ -488,7 +494,7 @@ fun GalleryStateHolder.Gallery() {
                     }
                 },
                 contentType = { index -> filteredItemList[index].fileInfo.fileType.value }) { index: Int ->
-                CompositionLocalProvider(LocalDensity provides scaleState.scaledDensity()) {
+                CompositionLocalProvider(LocalDensity provides scaledDensity) {
                     AlbumItemView(
                         albumViewMap,
                         filteredItemList[index],
