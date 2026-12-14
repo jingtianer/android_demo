@@ -100,9 +100,9 @@ class AdaptiveColumnScrollState(
             return
         }
         scrollState.value = (scrollState.value + (-dragAmount / scrollRange.intValue)).coerceIn(0f, 1f)
-        logD("jingtian") {
-            "dispatchDragAmount: dragAmount=${-dragAmount / scrollRange.value}, value=${scrollState.value}"
-        }
+//        logD("jingtian") {
+//            "dispatchDragAmount: dragAmount=${-dragAmount / scrollRange.value}, value=${scrollState.value}"
+//        }
     }
 
     suspend fun scrollTo(targetValue: Int) {
@@ -115,14 +115,14 @@ class AdaptiveColumnScrollState(
         if (initialValue == finalValue) {
             return
         }
-        logD("jingtian") {
-            "scrollTo: finalValue=$finalValue, initialValue=${initialValue}"
-        }
+//        logD("jingtian") {
+//            "scrollTo: finalValue=$finalValue, initialValue=${initialValue}"
+//        }
         AnimationState(initialValue = initialValue).animateTo(finalValue) {
             scrollState.value = value.coerceIn(0f, 1f)
-            logD("jingtian") {
-                "scrollTo: finalValue=$finalValue, value=${scrollState.value}"
-            }
+//            logD("jingtian") {
+//                "scrollTo: finalValue=$finalValue, value=${scrollState.value}"
+//            }
         }
     }
 
