@@ -29,11 +29,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -64,7 +62,7 @@ class UIVideoPlayerState(
     internal val playerState: VideoPlayerState,
 ) {
     var showMask by mutableStateOf(!initialShowMask) // isPressed 副作用导致初始值相反
-    var isLoading by mutableStateOf(true)
+    var isFirstFrameStartPlay by mutableStateOf(true)
     var isPaused by mutableStateOf(!initialPlaying)
     var maskVisible by mutableStateOf(false)
     var showMaskAnim = Animatable(initialValue = 0f)
@@ -185,9 +183,6 @@ fun VideoPlayer(
             }
         }
         LaunchedEffect(uri) {
-            withContext(Dispatchers.Main) {
-                isLoading = true
-            }
             val platformFile = withContext(Dispatchers.IO) {
                 uri.platformFile()
             }
@@ -203,9 +198,12 @@ fun VideoPlayer(
                             InitialPlayerState.PAUSE
                         }
                     )
-                    withFrameMillis { }
-                    isLoading = false
                 }
+            }
+        }
+        LaunchedEffect(playerState.isPlaying) {
+            if (playerState.isPlaying && playerState.sliderPos > 0) {
+                isFirstFrameStartPlay = false
             }
         }
         LaunchedEffect(showMask, thumbnailPressed) {
