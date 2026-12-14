@@ -60,6 +60,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.jingtian.composedemo.BuildKonfig
 import com.jingtian.composedemo.base.BackPressHandler
+import com.jingtian.composedemo.base.JumpOnPurposeMarkHolder
 import com.jingtian.composedemo.dao.DataBase
 import com.jingtian.composedemo.dao.model.Album
 import com.jingtian.composedemo.dao.model.FileInfo
@@ -271,13 +272,17 @@ fun PasswordGuardedMain(onPasswordChecked: () -> Unit = {}) {
             }
 
             override fun onResume(owner: LifecycleOwner) {
-                isVisible = false
+                if (!JumpOnPurposeMarkHolder.isJumpOnPurpose.value) {
+                    isVisible = false
+                }
                 authViewModel.onResume(owner)
                 doAuth()
             }
 
             override fun onStart(owner: LifecycleOwner) {
-                isVisible = false
+                if (!JumpOnPurposeMarkHolder.isJumpOnPurpose.value) {
+                    isVisible = false
+                }
                 authViewModel.onStart(owner)
             }
         }
