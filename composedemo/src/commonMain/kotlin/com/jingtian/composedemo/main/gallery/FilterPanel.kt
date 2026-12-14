@@ -568,7 +568,7 @@ fun FilterPanel(
                                                 )
                                             }
                                         },
-                                        modifier = Modifier.fillMaxWidth().fillMaxHeight()
+                                        modifier = Modifier.fillMaxWidth().align(Alignment.CenterVertically)
                                             .padding(vertical = 3.dp).weight(1f)
                                             .focusRequester(focusRequester = focusRequester),
                                         singleLine = true,
