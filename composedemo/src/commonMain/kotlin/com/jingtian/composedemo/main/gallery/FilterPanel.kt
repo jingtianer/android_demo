@@ -15,16 +15,24 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.staggeredgrid.LazyHorizontalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
@@ -38,6 +46,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -53,6 +62,8 @@ import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -83,8 +94,10 @@ import com.jingtian.composedemo.ui.theme.deviceRoundCornerShape
 import com.jingtian.composedemo.ui.theme.goldenRatio
 import com.jingtian.composedemo.utils.splitBy
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import rememberAdaptiveColumnScrollState
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -239,6 +252,7 @@ class SimpleModalBottomSheetState(initialExpand: Boolean = false) {
             onDismissRequest = {
                 hide()
             },
+            windowInsets = WindowInsets(),
             properties = platformDialogProperties(
                 dismissOnClickOutside = false,
                 dismissOnBackPress = true,
@@ -373,6 +387,7 @@ fun FilterPanel(
                 )
                 .appBackgroundV2(0.2f)
                 .padding(deviceRoundCornerPadding.copy(direction, start = 0.dp, end = 0.dp))
+                .windowInsetsPadding(WindowInsets.ime.add(WindowInsets.navigationBars).only(WindowInsetsSides.Bottom))
         ) {
             Box(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
@@ -385,7 +400,7 @@ fun FilterPanel(
                     )
                 )
             }
-            val adaptiveColumnScrollState = remember { AdaptiveColumnScrollState() }
+            val adaptiveColumnScrollState = rememberAdaptiveColumnScrollState()
             AdaptiveColumn(
                 scrollState = adaptiveColumnScrollState,
                 modifier = Modifier.fillMaxSize().weight(1f)
@@ -516,6 +531,19 @@ fun FilterPanel(
                     ) {
                         Row(Modifier.align(Alignment.CenterEnd)) {
                             if (filterConfig.value.isInSearch.value) {
+                                val focusRequester = remember { FocusRequester() }
+                                LaunchedEffect(filterConfig.value.isInSearch.value) {
+                                    if (filterConfig.value.isInSearch.value) {
+                                        focusRequester.requestFocus()
+                                        delay(400)
+                                        adaptiveColumnScrollState.scrollTo(adaptiveColumnScrollState.scrollRange.intValue)
+                                    }
+                                }
+                                DisposableEffect(Unit) {
+                                    onDispose {
+                                        filterConfig.value.isInSearch.value = false
+                                    }
+                                }
                                 Row(
                                     modifier = Modifier
                                         .align(Alignment.CenterVertically)
@@ -541,7 +569,8 @@ fun FilterPanel(
                                             }
                                         },
                                         modifier = Modifier.fillMaxWidth().fillMaxHeight()
-                                            .padding(vertical = 3.dp).weight(1f),
+                                            .padding(vertical = 3.dp).weight(1f)
+                                            .focusRequester(focusRequester = focusRequester),
                                         singleLine = true,
                                         textStyle = LocalTextStyle.current.copy(
                                             fontSize = 16.sp,

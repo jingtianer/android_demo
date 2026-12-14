@@ -19,8 +19,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -268,6 +271,7 @@ fun AppThemeDialog(
         .clipDeviceRoundCorner()
         .background(LocalAppPalette.current.dialogBg),
     title: String? = null,
+    windowInsets: WindowInsets = WindowInsets.safeDrawing,
     titleTextStyle: TextStyle = LocalTextStyle.current.copy(
         fontSize = 18.sp,
         fontWeight = FontWeight(600)
@@ -284,11 +288,10 @@ fun AppThemeDialog(
     ) -> Unit
 ) {
     val density = LocalDensity.current
-    val bottomPadding = WindowInsets.ime.add(WindowInsets.statusBars)
 
     Dialog(onDismissRequest = onDismissRequest, properties = properties) {
         CompositionLocalProvider(LocalDensity provides density) {
-            Scaffold(modifier = Modifier.fillMaxSize().windowInsetsPadding(bottomPadding), snackbarHost = {
+            Scaffold(modifier = Modifier.fillMaxSize().windowInsetsPadding(windowInsets), snackbarHost = {
                 GlobalSnapBar()
             }, containerColor = Color.Transparent) { _ ->
                 val direction = LocalLayoutDirection.current

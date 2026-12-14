@@ -55,6 +55,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -127,6 +129,7 @@ import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.withLock
 import kotlin.math.pow
 import kotlin.math.sqrt
@@ -337,6 +340,8 @@ fun GalleryStateHolder.Gallery() {
         viewModel.importFiles(album.value, uri)
     }
 
+    val focusRequester = FocusRequester()
+
 //    val filterChanged by viewModel.filterCheckChanged.observeAsState()
     LaunchedEffect(
 //        filterChanged,
@@ -350,6 +355,10 @@ fun GalleryStateHolder.Gallery() {
         if (gallerySearchEnabled) {
             scrollOffsetY = 0f
             searchGalleryScrollState.scrollToItem(0, 0)
+            delay(200)
+            focusRequester.requestFocus()
+        } else {
+            focusRequester.freeFocus()
         }
     }
     val currentDensity = LocalDensity.current
@@ -657,7 +666,8 @@ fun GalleryStateHolder.Gallery() {
                             modifier = Modifier
                                 .padding(start = 12.dp)
                                 .fillMaxWidth()
-                                .weight(1f),
+                                .weight(1f)
+                                .focusRequester(focusRequester = focusRequester),
                             singleLine = true,
                             textStyle = LocalTextStyle.current.copy(
                                 fontSize = 16.sp,
