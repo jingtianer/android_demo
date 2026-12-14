@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
@@ -271,9 +272,11 @@ private object SettingsPageState {
 private fun rememberSliderVisualToken() = remember { SettingsPageSliderToken() }
 
 @Composable
-private fun SliderTokenWrapper(content: @Composable (Modifier, MutableInteractionSource) -> Unit) {
-    val token = rememberSliderVisualToken()
-    val interactSource = remember { MutableInteractionSource() }
+private fun ListenInteractionSource(
+    interactSource: MutableInteractionSource,
+    token: SettingsPageSliderToken,
+    onEvent: (event: Interaction) -> Unit = {}
+) {
     LaunchedEffect(Unit) {
         interactSource.interactions.collect { event ->
             when (event) {
@@ -285,8 +288,16 @@ private fun SliderTokenWrapper(content: @Composable (Modifier, MutableInteractio
                     SettingsPageState.resetCurrentPressedSlider(token)
                 }
             }
+            onEvent(event)
         }
     }
+}
+
+@Composable
+private fun SliderTokenWrapper(content: @Composable (Modifier, MutableInteractionSource) -> Unit) {
+    val token = rememberSliderVisualToken()
+    val interactSource = remember { MutableInteractionSource() }
+    ListenInteractionSource(interactSource, token)
     content(Modifier.globalVisual(token), interactSource)
 }
 
@@ -578,31 +589,38 @@ fun AppBackgroundSlideBar() {
                     dotPosition(middleColor.startX).dp
                 }
             }
-            Box(modifier = Modifier.fillMaxWidth().align(Alignment.Center).pointerInput(Unit) {
-                detectTapGestures(onPress = {
-                    SettingsPageState.setCurrentPressedToken(token)
-                }, onTap = { offset ->
-                    SettingsPageState.resetCurrentPressedSlider(token)
-                    if (backgroundConfigState.middleColor == null) {
-                        val value = dotValue(with(density) {
-                            offset.x.toDp().value
-                        })
-                        updateBackgroundConfig {
-                            copy(
-                                middleColor = BackgroundColor(
-                                    rawColor = backgroundConfigState.colorOf(value),
-                                    startX = value
+            val interactionSource = remember { MutableInteractionSource() }
+            ListenInteractionSource(interactionSource, token) { event ->
+                when (event) {
+                    is PressInteraction.Release -> {
+                        val offset = event.press.pressPosition
+                        if (backgroundConfigState.middleColor == null) {
+                            val value = dotValue(with(density) {
+                                offset.x.toDp().value
+                            })
+                            updateBackgroundConfig {
+                                copy(
+                                    middleColor = BackgroundColor(
+                                        rawColor = backgroundConfigState.colorOf(value),
+                                        startX = value
+                                    )
                                 )
-                            )
+                            }
+                            selectedType = AppBackgroundSlideBarSelectedType.Middle
                         }
-                        selectedType = AppBackgroundSlideBarSelectedType.Middle
                     }
-                })
-            }.onSizeChanged {
-                slideBarWidth = with(density) {
-                    it.width.toDp().value
                 }
-            }.height(slideBarHeight).clip(RoundedCornerShape(100)).appBackgroundSlide())
+            }
+            Box(
+                modifier = Modifier.fillMaxWidth().align(Alignment.Center)
+                    .clickable(indication = null, interactionSource = interactionSource) {
+
+                    }.onSizeChanged {
+                    slideBarWidth = with(density) {
+                        it.width.toDp().value
+                    }
+                }.height(slideBarHeight).clip(RoundedCornerShape(100)).appBackgroundSlide()
+            )
             BackgroundSlideDot(
                 token,
                 dotSize,
