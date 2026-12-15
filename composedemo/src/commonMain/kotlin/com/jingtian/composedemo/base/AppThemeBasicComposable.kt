@@ -231,7 +231,7 @@ fun AppThemeConfirmDialog(
     onMiddleClick: (() -> Boolean)? = null,
     onNegative: (() -> Boolean)? = { true },
     onPositive: (() -> Boolean)? = { true },
-    onDismissRequest: () -> Unit = { true },
+    onDismissRequest: () -> Unit = { },
     content: @Composable () -> Unit = {}
 ) {
     AppThemeDialog(
@@ -319,18 +319,7 @@ fun AppThemeBasicDialog(
         DialogHook()
         CompositionLocalProvider(LocalDensity provides density) {
             Box(modifier = Modifier.fillMaxSize()) {
-                if (properties.dismissOnClickOutside) {
-                    Box(
-                        modifier.fillMaxSize()
-                            .clickable(interactionSource = null, indication = null) {
-                                onDismissRequest()
-                            }) {
-                        background()
-                    }
-                } else {
-                    background()
-                }
-
+                background()
                 Scaffold(
                     modifier = modifier.fillMaxSize().windowInsetsPadding(windowInsets),
                     snackbarHost = {
@@ -338,7 +327,16 @@ fun AppThemeBasicDialog(
                     },
                     containerColor = Color.Transparent
                 ) {
-                    content()
+                    if (properties.dismissOnClickOutside) {
+                        Box(
+                            Modifier.fillMaxSize()
+                                .clickable(interactionSource = null, indication = null) {
+                                    onDismissRequest()
+                                })
+                    }
+                    Box(modifier = Modifier.clickable(interactionSource = null, indication = null) {}) {
+                        content()
+                    }
                 }
             }
         }
@@ -599,8 +597,15 @@ fun AppThemeDialog(
         state.Install(onDismissRequest) {
             val direction = LocalLayoutDirection.current
             val deviceCorner = deviceRoundCornerPaddings().add(direction, 8.dp)
-            Box(Modifier.fillMaxWidth().fillMaxHeight()) {
-                Column(Modifier.align(Alignment.Center).then(modifier)) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                if (properties.dismissOnClickOutside) {
+                    Box(
+                        modifier = Modifier.fillMaxSize()
+                            .clickable(interactionSource = null, indication = null) {
+                                state.hide()
+                            })
+                }
+                Column(Modifier.align(Alignment.Center).clickable(interactionSource = null, indication = null) {}.then(modifier)) {
                     val contentPadding = if (!title.isNullOrBlank()) {
                         AppThemeText(
                             title,

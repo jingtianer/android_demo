@@ -119,7 +119,7 @@ fun DrawerServerItem(
             "确认删除server: ${item.serverName}",
             properties = platformDialogProperties(
                 usePlatformDefaultWidth = false,
-                dismissOnClickOutside = false
+                dismissOnClickOutside = true
             ),
             onNegative = {
                 true
@@ -159,7 +159,7 @@ fun DrawerMenuItem(
             "确认删除合集: ${item.albumName}",
             properties = platformDialogProperties(
                 usePlatformDefaultWidth = false,
-                dismissOnClickOutside = false
+                dismissOnClickOutside = true
             ),
             onNegative = {
                 true

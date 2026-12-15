@@ -390,7 +390,7 @@ fun AppClearButtons() {
             "确认清空吗？",
             properties = platformDialogProperties(
                 usePlatformDefaultWidth = false,
-                dismissOnClickOutside = false
+                dismissOnClickOutside = true
             ),
             onNegative = {
                 true
