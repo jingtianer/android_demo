@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.jingtian.composedemo.BuildKonfig
 import com.jingtian.composedemo.base.AppThemeBasicDialog
 import com.jingtian.composedemo.main.rememberNativeBackInvoker
 import com.jingtian.composedemo.main.route.LocalRouterController
@@ -299,13 +300,17 @@ fun LocalDemoAppTheme(
                 LocalMiddleButtonConfig provides middleButtonConfig,
                 LocalDensity provides UserStorage.scaledDensity(LocalDensity.current),
                 LocalDeviceRealDensity provides LocalDensity.current,
-                content = {
-                    val localBackHandler = rememberNativeBackInvoker()
-                    AppThemeBasicDialog(modifier = Modifier.fillMaxSize(), windowInsets = WindowInsets(), background = {}, onDismissRequest = {}) {
-                        CompositionLocalProvider(LocalNativeBackInvoker provides localBackHandler) {
-                            content()
+                content = if (BuildKonfig.isAndroid) {
+                    {
+                        val localBackHandler = rememberNativeBackInvoker()
+                        AppThemeBasicDialog(modifier = Modifier.fillMaxSize(), windowInsets = WindowInsets(), background = {}, onDismissRequest = {}) {
+                            CompositionLocalProvider(LocalNativeBackInvoker provides localBackHandler) {
+                                content()
+                            }
                         }
                     }
+                } else {
+                    content
                 }
             )
         }
