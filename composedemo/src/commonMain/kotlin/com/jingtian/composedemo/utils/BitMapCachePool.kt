@@ -147,11 +147,15 @@ object BitMapCachePool {
                 }
                 val bitmap = bitmapCreator()
                 if (bitmap != null) {
+                    val cacheFileTmp = getCacheFileTmp(fileType.value, id, scaleFactor)
                     list.add(finalInsertPos, scaleFactor to bitmap)
                     if (scaleFactor > 1) {
-                        SystemFileSystem.sink(cacheFile).use {
+                        cacheFileTmp.ensureFileAndParentExists()
+                        SystemFileSystem.sink(cacheFileTmp).use {
                             writeImage(bitmap, it)
                         }
+                        cacheFile.ensureNotExist()
+                        SystemFileSystem.atomicMove(cacheFileTmp, cacheFile)
                     } else {
                         cacheFile.delete()
                     }
@@ -176,6 +180,10 @@ object BitMapCachePool {
 
     private fun getCacheFile(fileType: Int, storageId: Long, scaleFactor: Int): Path {
         return Path(getCacheDir(fileType, storageId), "$scaleFactor").ensureFile()
+    }
+
+    private fun getCacheFileTmp(fileType: Int, storageId: Long, scaleFactor: Int): Path {
+        return Path(getCacheDir(fileType, storageId), "${scaleFactor}_tmp").ensureFile()
     }
 
     private fun Path.ensureFile(): Path {
