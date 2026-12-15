@@ -21,10 +21,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -64,6 +69,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -80,6 +86,7 @@ import com.jingtian.composedemo.base.platformDialogProperties
 import com.jingtian.composedemo.base.resources.DrawableIcon
 import com.jingtian.composedemo.base.resources.getPainter
 import com.jingtian.composedemo.main.route.Gallery
+import com.jingtian.composedemo.main.settings.SettingsPageState.SettingsPageHorizontalPadding
 import com.jingtian.composedemo.main.settings.SettingsPageState.currentAppDensity
 import com.jingtian.composedemo.main.settings.SettingsPageState.globalVisual
 import com.jingtian.composedemo.main.widget.SimpleNavHostController
@@ -107,13 +114,7 @@ fun SettingsPage(navController: SimpleNavHostController) {
                     .appBackground()
             )
             LazyColumn(
-                modifier = Modifier.fillMaxSize().physicalWindowInsetsPadding(WindowInsets.statusBars)
-                    .padding(horizontal = 16.dp),
-                contentPadding = PaddingValues(vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(
-                    space = 18.dp,
-                    alignment = Alignment.Top
-                )
+                modifier = Modifier.fillMaxSize().physicalWindowInsetsPadding(WindowInsets.statusBars.add(WindowInsets.ime))
             ) {
                 item {
                     SettingsCollapsableWrapper(DrawableIcon.DrawableScale, "应用缩放") {
@@ -142,6 +143,12 @@ fun SettingsPage(navController: SimpleNavHostController) {
                     ) {
                         AppClearButtons()
                     }
+                }
+
+                item {
+                    Spacer(modifier = Modifier.physicalWindowInsetsPadding(WindowInsets.navigationBars.only(
+                        WindowInsetsSides.Bottom
+                    )))
                 }
             }
         }
@@ -185,7 +192,6 @@ fun CollapseDrawer(
             header()
         }
 
-        // ✅ clipToBounds 放在最外层Box，外部裁剪
         Box(
             modifier = Modifier
                 .clipToBounds()
@@ -205,7 +211,6 @@ fun CollapseDrawer(
                     }
                 }
         ) {
-            // content 原样，内部不加任何clip、offset、onSizeChanged
             content()
         }
     }
@@ -216,6 +221,8 @@ private open class SettingsPageSliderToken
 private object DummySettingsPageSliderToken : SettingsPageSliderToken()
 
 private object SettingsPageState {
+    const val SettingsPageHorizontalPadding = 18
+    const val SettingsPageVerticalPadding = 18
     val globalAlphaAnim = AnimationState(initialValue = 1f)
     val globalAlpha: Float by globalAlphaAnim
     var currentAppDensity by mutableStateOf(Density(1f))
@@ -342,7 +349,7 @@ fun SettingsTitle(icon: DrawableIcon?, text: String, collapseDrawerState: Collap
     val anim by collapseDrawerState.anim
     Row(modifier = Modifier.fillMaxWidth().globalVisual().clickable {
         collapseDrawerState.expand.value = !collapseDrawerState.expand.value
-    }.padding(vertical = 10.dp)) {
+    }.padding(vertical = 10.dp, horizontal = SettingsPageHorizontalPadding.dp)) {
         if (icon != null) {
             Icon(
                 painter = getPainter(icon),
@@ -510,7 +517,7 @@ fun SettingsCollapsableWrapper(
     icon: DrawableIcon?,
     title: String,
     initialExpand: Boolean = true,
-    content: @Composable () -> Unit
+    content: @Composable BoxScope.() -> Unit
 ) {
     val collapseDrawerState = rememberCollapseDrawerState(initialExpand = initialExpand)
     CollapseDrawer(
@@ -520,9 +527,7 @@ fun SettingsCollapsableWrapper(
             SettingsTitle(icon, title, collapseDrawerState)
         },
         content = {
-            Box(modifier = Modifier.padding(vertical = 10.dp)) {
-                content()
-            }
+            Box(modifier = Modifier.padding(horizontal = SettingsPageHorizontalPadding.dp, vertical = 10.dp), content = content)
         })
 }
 
