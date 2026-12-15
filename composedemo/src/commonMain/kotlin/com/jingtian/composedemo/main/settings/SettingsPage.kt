@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
@@ -75,6 +74,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jingtian.composedemo.ui.theme.physicalWindowInsetsPadding
 import com.jingtian.composedemo.base.AppThemeConfirmDialog
 import com.jingtian.composedemo.base.platformDialogProperties
 import com.jingtian.composedemo.base.resources.DrawableIcon
@@ -107,7 +107,7 @@ fun SettingsPage(navController: SimpleNavHostController) {
                     .appBackground()
             )
             LazyColumn(
-                modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)
+                modifier = Modifier.fillMaxSize().physicalWindowInsetsPadding(WindowInsets.statusBars)
                     .padding(horizontal = 16.dp),
                 contentPadding = PaddingValues(vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(

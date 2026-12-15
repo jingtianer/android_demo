@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyRow
@@ -80,6 +79,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jingtian.composedemo.ui.theme.physicalWindowInsets
+import com.jingtian.composedemo.ui.theme.physicalWindowInsetsPadding
 import com.jingtian.composedemo.BuildKonfig
 import com.jingtian.composedemo.base.AppThemeConfirmDialog
 import com.jingtian.composedemo.base.resources.DrawableIcon
@@ -385,7 +386,7 @@ fun GalleryStateHolder.Gallery() {
                 .average().toFloat()
         }
         val scaledDensity by scaleState.scaledDensity()
-        val naviBarInsets = WindowInsets.navigationBars.asPaddingValues()
+        val naviBarInsets = physicalWindowInsets(WindowInsets.navigationBars).asPaddingValues()
         LazyVerticalStaggeredGrid(
             columns = StaggeredGridCells.Adaptive((size * scaleState.scaleFactor)),
             verticalItemSpacing = galleryItemPadding * 2 * scaleState.scaleFactor,
@@ -623,7 +624,7 @@ fun GalleryStateHolder.Gallery() {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.statusBars)
+                    .physicalWindowInsetsPadding(WindowInsets.statusBars)
                     .padding(
                         start = galleryItemPadding * 2,
                         end = galleryItemPadding * 2,
@@ -805,7 +806,7 @@ fun GalleryStateHolder.Gallery() {
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .physicalWindowInsetsPadding(WindowInsets.navigationBars)
                     .height(bottomBarHeight)
                     .align(Alignment.BottomCenter)
             ) {

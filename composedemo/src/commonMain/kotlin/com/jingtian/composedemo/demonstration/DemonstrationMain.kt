@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.PrimaryTabRow
@@ -18,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.jingtian.composedemo.ui.theme.physicalWindowInsets
 import com.jingtian.composedemo.demonstration.DemonstrationMainTabsHolder.DEFAULT_SELECTED
 import com.jingtian.composedemo.demonstration.DemonstrationMainTabsHolder.tabs
 import kotlinx.coroutines.launch
@@ -56,7 +56,7 @@ fun DemonstrationMain() {
     val selectedPage = pagerState.currentPage
 
     val statusBarHeight = with(LocalDensity.current) {
-        WindowInsets.statusBars.getTop(this).toDp()
+        physicalWindowInsets(WindowInsets.statusBars).getTop(this).toDp()
     }
 
     Column(

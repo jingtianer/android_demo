@@ -34,7 +34,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.staggeredgrid.LazyHorizontalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
@@ -83,6 +82,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastRoundToInt
+import com.jingtian.composedemo.ui.theme.physicalWindowInsetsPadding
 import com.jingtian.composedemo.base.AppThemeBasicDialog
 import com.jingtian.composedemo.base.AppThemeDialog
 import com.jingtian.composedemo.base.AppThemeText
@@ -439,7 +439,7 @@ fun FilterPanel(
                 )
                 .appBackgroundV2(0.2f)
                 .padding(deviceRoundCornerPadding.copy(direction, start = 0.dp, end = 0.dp))
-                .windowInsetsPadding(WindowInsets.ime.add(WindowInsets.navigationBars).only(WindowInsetsSides.Bottom))
+                .physicalWindowInsetsPadding(WindowInsets.ime.add(WindowInsets.navigationBars).only(WindowInsetsSides.Bottom))
         ) {
             Box(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),

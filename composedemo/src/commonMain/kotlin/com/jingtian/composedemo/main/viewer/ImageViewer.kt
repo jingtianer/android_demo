@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemGestures
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import com.jingtian.composedemo.ui.theme.physicalWindowInsetsPadding
 import com.jingtian.composedemo.dao.model.relation.AlbumItemRelation
 import com.jingtian.composedemo.main.widget.AppScrim
 import com.jingtian.composedemo.multiplatform.MultiplatformFile
@@ -182,7 +182,7 @@ fun ImagePlayer(
 
                         Column(
                             modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter)
-                                .windowInsetsPadding(WindowInsets.systemGestures.only(WindowInsetsSides.Bottom))
+                                .physicalWindowInsetsPadding(WindowInsets.systemGestures.only(WindowInsetsSides.Bottom))
                         ) {
                             maskContent()
                         }

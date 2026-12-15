@@ -11,7 +11,6 @@ import androidx.compose.animation.shrinkOut
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Snackbar
 import androidx.compose.runtime.Composable
@@ -34,6 +33,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.room.immediateTransaction
 import androidx.room.useWriterConnection
+import com.jingtian.composedemo.ui.theme.physicalWindowInsetsPadding
 import com.jingtian.composedemo.BuildKonfig
 import com.jingtian.composedemo.base.AppThemeText
 import com.jingtian.composedemo.dao.DataBase
@@ -577,7 +577,7 @@ fun GlobalSnapBar() {
         exit = if (showSnackBarAnim) shrinkOut() + fadeOut() else ExitTransition.None,
     ) {
         Snackbar(
-            modifier = Modifier.padding(8.dp).windowInsetsPadding(WindowInsets.ime)
+            modifier = Modifier.padding(8.dp).physicalWindowInsetsPadding(WindowInsets.ime)
         ) {
             AppThemeText(
                 snackBarMessage ?: "",

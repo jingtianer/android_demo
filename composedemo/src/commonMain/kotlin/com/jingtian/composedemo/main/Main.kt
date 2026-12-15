@@ -24,8 +24,8 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.systemGestures
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -38,6 +38,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -57,6 +58,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.jingtian.composedemo.ui.theme.physicalWindowInsets
+import com.jingtian.composedemo.ui.theme.physicalWindowInsetsPadding
 import com.jingtian.composedemo.BuildKonfig
 import com.jingtian.composedemo.base.BackPressHandler
 import com.jingtian.composedemo.base.JumpOnPurposeMarkHolder
@@ -538,6 +541,7 @@ private fun MainState.Main(
         ) {
             Scaffold(
                 modifier = modifier.fillMaxSize(),
+                contentWindowInsets = physicalWindowInsets(ScaffoldDefaults.contentWindowInsets),
                 snackbarHost = {
                     GlobalSnapBar()
                 }
@@ -616,7 +620,7 @@ private fun MainState.Main(
             if (!visible) {
                 Box(
                     modifier = Modifier.fillMaxSize()
-                        .windowInsetsPadding(WindowInsets.systemGestures).pointerInput(Unit) {
+                        .physicalWindowInsetsPadding(WindowInsets.systemGestures).pointerInput(Unit) {
                             detectTapGestures(onTap = {
                                 onVisibleRequest()
                             })
@@ -637,7 +641,7 @@ private fun MainState.Drawer() {
             .fillMaxWidth()
             .clipRouterPageDeviceRoundCorner()
             .background(LocalAppPalette.current.drawerBg)
-            .windowInsetsPadding(
+            .physicalWindowInsetsPadding(
                 WindowInsets.navigationBars.only(
                     WindowInsetsSides.Vertical + WindowInsetsSides.Start
                 )
@@ -656,7 +660,7 @@ private fun MainState.Drawer() {
 fun MainState.WebView(entry: NavEntry) {
     var snapShotTaker: suspend () -> Unit by remember { mutableStateOf({}) }
     CommonWebView(
-        modifier = Modifier.fillMaxSize().clipRouterPageDeviceRoundCorner().appBackground().windowInsetsPadding(
+        modifier = Modifier.fillMaxSize().clipRouterPageDeviceRoundCorner().appBackground().physicalWindowInsetsPadding(
             WindowInsets.systemBars
         ), currentWebViewFile.second
     ) {
@@ -805,19 +809,17 @@ private fun Modifier.drawerGesture(naviController: SimpleNavHostController): Mod
     if (naviController.currentBackStackEntry == WebView) {
         return this
     }
-    val windowInsets = WindowInsets.systemGestures
+    val windowInsets = physicalWindowInsets(WindowInsets.systemGestures)
     val ltr = LocalLayoutDirection.current
     val density = LocalDensity.current
-    val paddings = remember {
-        derivedStateOf {
-            Rect(
-                left = windowInsets.getLeft(density, ltr).toFloat(),
-                top = windowInsets.getTop(density).toFloat(),
-                right = windowInsets.getRight(density, ltr).toFloat(),
-                bottom = windowInsets.getBottom(density).toFloat(),
-            )
-        }
-    }
+    val paddings = rememberUpdatedState(
+        Rect(
+            left = windowInsets.getLeft(density, ltr).toFloat(),
+            top = windowInsets.getTop(density).toFloat(),
+            right = windowInsets.getRight(density, ltr).toFloat(),
+            bottom = windowInsets.getBottom(density).toFloat(),
+        )
+    )
     val drawerGestureState = remember(naviController) {
         DrawerGestureState(naviController, paddings)
     }

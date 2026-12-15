@@ -38,7 +38,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -83,6 +82,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastRoundToInt
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.jingtian.composedemo.ui.theme.physicalWindowInsets
+import com.jingtian.composedemo.ui.theme.physicalWindowInsetsPadding
 import com.jingtian.composedemo.main.MainState.Companion.ENTER_INITIAL_SCALE
 import com.jingtian.composedemo.main.MainState.Companion.TRANSITION_ANIM_DURATION
 import com.jingtian.composedemo.main.widget.AppScrim
@@ -321,7 +322,8 @@ fun AppThemeBasicDialog(
             Box(modifier = Modifier.fillMaxSize()) {
                 background()
                 Scaffold(
-                    modifier = modifier.fillMaxSize().windowInsetsPadding(windowInsets),
+                    modifier = modifier.fillMaxSize().physicalWindowInsetsPadding(windowInsets),
+                    contentWindowInsets = physicalWindowInsets(ScaffoldDefaults.contentWindowInsets),
                     snackbarHost = {
                         GlobalSnapBar()
                     },
@@ -605,7 +607,7 @@ fun AppThemeDialog(
                                 state.hide()
                             })
                 }
-                Column(Modifier.align(Alignment.Center).clickable(interactionSource = null, indication = null) {}.windowInsetsPadding(windowInsets).then(modifier)) {
+                Column(Modifier.align(Alignment.Center).clickable(interactionSource = null, indication = null) {}.physicalWindowInsetsPadding(windowInsets).then(modifier)) {
                     val contentPadding = if (!title.isNullOrBlank()) {
                         AppThemeText(
                             title,
