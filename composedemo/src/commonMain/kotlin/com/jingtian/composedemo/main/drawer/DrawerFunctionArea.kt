@@ -25,6 +25,7 @@ import com.jingtian.composedemo.BuildKonfig
 import com.jingtian.composedemo.main.dialog.AddHttpServerDialog
 import com.jingtian.composedemo.main.gallery.GalleryFunctionView
 import com.jingtian.composedemo.main.gallery.GalleryFunctions
+import com.jingtian.composedemo.main.widget.AdaptiveFlowRow
 import com.jingtian.composedemo.navigation.rememberDocumentPicker
 import com.jingtian.composedemo.navigation.rememberFileShare
 import com.jingtian.composedemo.utils.share.ShareUtils
@@ -39,8 +40,9 @@ import kotlinx.coroutines.launch
 fun DrawerFunctionArea() {
     var dialogState by remember { mutableStateOf(false) }
     var dialogHttpState by remember { mutableStateOf(false) }
-    FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
+    AdaptiveFlowRow(modifier = Modifier.fillMaxWidth()) {
         DrawerFunctionView(
+            modifier = Modifier.fillMaxWidth(),
             onClick = {
                 dialogState = true
             },
@@ -53,7 +55,9 @@ fun DrawerFunctionArea() {
         if (BuildKonfig.isRemote) {
             val authViewModel = authViewModel()
             val viewModel: AlbumViewModel = albumViewModel()
-            DrawerFunctionView(GalleryFunctions.REFRESH_CIFS_FILE) {
+            DrawerFunctionView(
+                modifier = Modifier.fillMaxWidth(),
+                GalleryFunctions.REFRESH_CIFS_FILE) {
                 authViewModel.doAuth { authResult ->
                     when (authResult) {
                         is AuthSuccess, is AuthSkip -> {
@@ -65,7 +69,9 @@ fun DrawerFunctionArea() {
         }
 
         if (!BuildKonfig.isDesktop) {
-            DrawerFunctionView(GalleryFunctions.ADD_HTTP) {
+            DrawerFunctionView(
+                modifier = Modifier.fillMaxWidth() ,
+                GalleryFunctions.ADD_HTTP) {
                 dialogHttpState = true
             }
         }
@@ -95,12 +101,12 @@ fun ShareDrawerFunctions() {
         }
     }
     val rememberShareLauncher = rememberFileShare({})
-    DrawerFunctionView(onClick = {
+    DrawerFunctionView(modifier = Modifier.fillMaxWidth(), onClick = {
         scope.launch {
             rememberShareLauncher.launch(ShareUtils.shareDataBase())
         }
     }, painter = getPainter(DrawableIcon.DrawableUploadToCloud), text = "导出数据")
-    DrawerFunctionView(onClick = {
+    DrawerFunctionView(modifier = Modifier.fillMaxWidth(), onClick = {
         scope.launch {
             documentPicker.launch(arrayOf("application/json"))
         }

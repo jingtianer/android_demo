@@ -84,6 +84,7 @@ import com.jingtian.composedemo.base.platformDialogProperties
 import com.jingtian.composedemo.base.resources.DrawableIcon
 import com.jingtian.composedemo.base.resources.getPainter
 import com.jingtian.composedemo.demonstration.gradient.addHorizontalEdgeMask
+import com.jingtian.composedemo.main.widget.AdaptiveFlowRow
 import com.jingtian.composedemo.main.widget.AppScrim
 import com.jingtian.composedemo.ui.theme.LocalAppColorScheme
 import com.jingtian.composedemo.ui.theme.LocalAppPalette
@@ -416,7 +417,8 @@ fun FilterPanel(
                         fontSize = 16.sp
                     )
                 )
-                FlowRow(
+
+                AdaptiveFlowRow(
                     modifier = Modifier
                         .fillMaxWidth()
                         .wrapContentHeight()
@@ -428,7 +430,7 @@ fun FilterPanel(
                             isChecked = fileTypeCheckStateList[fileTypeList[index]]
                                 ?: false,
                             checkedList = fileTypeCheckStateList,
-                            wrapContent = true,
+                            wrapContent = false,
                         )
                     }
                 }
@@ -443,7 +445,7 @@ fun FilterPanel(
                         fontSize = 16.sp
                     )
                 )
-                FlowRow(
+                AdaptiveFlowRow(
                     modifier = Modifier
                         .fillMaxWidth()
                         .wrapContentHeight()
@@ -455,7 +457,7 @@ fun FilterPanel(
                             isChecked = itemRankCheckStateList[itemRankList[index]]
                                 ?: false,
                             checkedList = itemRankCheckStateList,
-                            wrapContent = true,
+                            wrapContent = false,
                         )
                     }
                 }

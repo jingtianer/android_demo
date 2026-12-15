@@ -293,9 +293,9 @@ private fun adaptiveColumnMeasurePolicy(scrollState: AdaptiveColumnScrollState):
         val viewportHeight = constraints.constrainHeight(contentHeight)
         val maxScroll = (contentHeight - viewportHeight).coerceAtLeast(0)
         scrollState.scrollRange.value = maxScroll
-        logD("jingtian") {
-            "result: viewportWidth=$viewportWidth, viewportHeight = $viewportHeight, contentHeight=$contentHeight, maxScroll=$maxScroll"
-        }
+//        logD("jingtian") {
+//            "result: viewportWidth=$viewportWidth, viewportHeight = $viewportHeight, contentHeight=$contentHeight, maxScroll=$maxScroll"
+//        }
         layout(viewportWidth,  viewportHeight) {
             var y = 0
             placeable.forEach { p ->

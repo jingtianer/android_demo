@@ -39,6 +39,14 @@ fun RoundRectCheckableLabel(item: String, isChecked: Boolean, checkedList: Snaps
             .ovalGlass(hazeState, if (isChecked) LocalAppPalette.current.labelChecked else null)
             .height(LocalAppUIConstants.current.filterLabelHeight)
             .widthIn(LocalAppUIConstants.current.filterLabelHeight * LocalAppUIConstants.current.filterLabelAspectRatio)
+    } else if (!wrapContent) {
+        Modifier
+            .padding(horizontal = paddingOuterHorizontal, vertical = paddingOuterVertical)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(100))
+            .background(color = if (isChecked) LocalAppPalette.current.labelChecked else LocalAppPalette.current.labelUnChecked,)
+            .height(LocalAppUIConstants.current.filterLabelHeight)
+            .widthIn(min = LocalAppUIConstants.current.filterLabelHeight * LocalAppUIConstants.current.filterLabelAspectRatio)
     } else {
         Modifier
             .padding(horizontal = paddingOuterHorizontal, vertical = paddingOuterVertical)
@@ -46,7 +54,7 @@ fun RoundRectCheckableLabel(item: String, isChecked: Boolean, checkedList: Snaps
             .clip(RoundedCornerShape(100))
             .background(color = if (isChecked) LocalAppPalette.current.labelChecked else LocalAppPalette.current.labelUnChecked,)
             .height(LocalAppUIConstants.current.filterLabelHeight)
-            .widthIn(LocalAppUIConstants.current.filterLabelHeight * LocalAppUIConstants.current.filterLabelAspectRatio)
+            .widthIn(min = LocalAppUIConstants.current.filterLabelHeight * LocalAppUIConstants.current.filterLabelAspectRatio)
     }
     Box(
         modifier

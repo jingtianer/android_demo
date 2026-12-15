@@ -17,8 +17,8 @@ import androidx.compose.ui.graphics.painter.Painter
 import com.jingtian.composedemo.main.gallery.GalleryFunctions
 
 @Composable
-fun DrawerFunctionView(galleryFunctions: GalleryFunctions, onClick: () -> Unit) {
-    DrawerFunctionView(onClick = onClick, painter = galleryFunctions.iconProvider(), text = galleryFunctions.functionName)
+fun DrawerFunctionView(modifier: Modifier = Modifier, galleryFunctions: GalleryFunctions, onClick: () -> Unit) {
+    DrawerFunctionView(modifier = modifier, onClick = onClick, painter = galleryFunctions.iconProvider(), text = galleryFunctions.functionName)
 }
 
 @Composable
