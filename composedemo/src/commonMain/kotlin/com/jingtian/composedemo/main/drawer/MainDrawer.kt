@@ -66,7 +66,7 @@ fun MainDrawer(
                     (albumData[index].albumId ?: DataBase.INVALID_ID) to albumData[index].albumName
                 }) { index ->
                 val item = albumData[index]
-                DrawerMenuItem(item) {
+                DrawerMenuItem(item, showLeadingIcon = serverList.size + albumData.size == 1 || !serverList.isEmpty()) {
                     onAlbumSelected(index, item)
                 }
             }
@@ -76,7 +76,7 @@ fun MainDrawer(
                 key = { index-> serverList[index].serverId ?: DataBase.INVALID_ID }
             ) { index->
                 val item = serverList[index]
-                DrawerServerItem(item) { album ->
+                DrawerServerItem(item, showLeadingIcon = serverList.size + albumData.size == 1 || !albumData.isEmpty()) { album ->
                     scope.launch {
                         navController.toHttpServerFeed(item, album)
                     }

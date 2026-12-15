@@ -58,6 +58,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun DrawerServerItem(
     item: HttpServerEntity,
+    showLeadingIcon: Boolean,
     onItemClick: (album: Album) -> Unit,
 ) {
     var deleteConfirmDialogState by remember { mutableStateOf(false) }
@@ -72,7 +73,7 @@ fun DrawerServerItem(
         }
     }
 
-    DrawerItem(title = item.serverName, leadingDrawableIcon = DrawableIcon.DrawableHttp, onItemClick = {
+    DrawerItem(title = item.serverName, leadingDrawableIcon = DrawableIcon.DrawableHttp.takeIf { showLeadingIcon }, onItemClick = {
         drawerState.expand.value = !drawerState.expand.value
     }, onDelete = {
         deleteConfirmDialogState = true
@@ -103,9 +104,9 @@ fun DrawerServerItem(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(LocalAppPalette.current.drawerBg)
-                            .height(26.dp)
+                            .clickable { onItemClick(album) }
                             .padding(horizontal = 8.dp, vertical = 8.dp)
-                            .clickable { onItemClick(album) },
+                            .height(26.dp),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -145,13 +146,14 @@ fun DrawerServerItem(
 @Composable
 fun DrawerMenuItem(
     item: Album,
+    showLeadingIcon: Boolean,
     onItemClick: () -> Unit,
 ) {
     var deleteConfirmDialogState by remember { mutableStateOf(false) }
     val albumName = item.albumName
     val viewModel: AlbumViewModel = albumViewModel()
 
-    DrawerItem(albumName, leadingDrawableIcon = DrawableIcon.DrawableGallery, onItemClick = onItemClick, onDelete = {
+    DrawerItem(albumName, leadingDrawableIcon = DrawableIcon.DrawableGallery.takeIf { showLeadingIcon }, onItemClick = onItemClick, onDelete = {
         deleteConfirmDialogState = true
     })
     if (deleteConfirmDialogState) {
@@ -178,7 +180,7 @@ fun DrawerMenuItem(
 @Composable
 private fun DrawerItem(
     title: String,
-    leadingDrawableIcon: DrawableIcon,
+    leadingDrawableIcon: DrawableIcon?,
     swipeContent: @Composable (@Composable () -> Unit) -> Unit = { it.invoke() },
     onItemClick: () -> Unit = {},
     onDelete: () -> Unit = {}
@@ -229,8 +231,10 @@ private fun DrawerItem(
                         .padding(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(getPainter(leadingDrawableIcon), contentDescription = "", modifier = Modifier.size(28.dp))
-                    Spacer(Modifier.width(10.dp))
+                    if (leadingDrawableIcon != null) {
+                        Icon(getPainter(leadingDrawableIcon), contentDescription = "", modifier = Modifier.size(28.dp))
+                        Spacer(Modifier.width(10.dp))
+                    }
                     AppThemeText(
                         text = title.trim(),
                         style = LocalTextStyle.current.copy(fontSize = 20.sp),
