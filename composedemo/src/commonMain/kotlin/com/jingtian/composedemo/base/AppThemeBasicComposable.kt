@@ -590,7 +590,7 @@ fun AppThemeDialog(
     AppThemeBasicDialog(
         onDismissRequest = { state.hide() },
         properties = properties,
-        windowInsets = windowInsets,
+        windowInsets = WindowInsets(),
         background = {
             AppScrim(modifier = Modifier.fillMaxSize(), alpha = state.animValue)
         }) {
@@ -605,7 +605,7 @@ fun AppThemeDialog(
                                 state.hide()
                             })
                 }
-                Column(Modifier.align(Alignment.Center).clickable(interactionSource = null, indication = null) {}.then(modifier)) {
+                Column(Modifier.align(Alignment.Center).clickable(interactionSource = null, indication = null) {}.windowInsetsPadding(windowInsets).then(modifier)) {
                     val contentPadding = if (!title.isNullOrBlank()) {
                         AppThemeText(
                             title,
