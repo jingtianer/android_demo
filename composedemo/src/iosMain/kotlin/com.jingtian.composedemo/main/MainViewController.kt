@@ -43,10 +43,6 @@ fun screenRoundedCornerInsets(topStart: CGFloat, topEnd: CGFloat, bottomStart: C
 fun MainViewController() = ComposeUIViewController(configure = {
     onFocusBehavior = OnFocusBehavior.DoNothing
 }) {
-    if (BuildKonfig.isDemo) {
-        Main()
-        return@ComposeUIViewController
-    }
     DemoAppTheme {
         PasswordGuardedMain()
     }

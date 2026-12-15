@@ -243,10 +243,12 @@ fun Modifier.dialogBackground() = appBackgroundV2(heightScale = 1f)
 fun DemoAppTheme(
     content: @Composable () -> Unit
 ) {
-    val appThemeViewModel = appThemeViewModel()
-    val realTheme by appThemeViewModel.currentAppTheme
-    CompositionLocalProvider(LocalAppTheme provides realTheme) {
-        LocalDemoAppTheme(content)
+    AppThemeWrapper {
+        val appThemeViewModel = appThemeViewModel()
+        val realTheme by appThemeViewModel.currentAppTheme
+        CompositionLocalProvider(LocalAppTheme provides realTheme) {
+            LocalDemoAppTheme(content)
+        }
     }
 }
 
@@ -308,30 +310,28 @@ fun LocalDemoAppTheme(
         Color.White
     }
 
-    AppThemeWrapper {
-        MaterialTheme(
-            colorScheme = colorScheme,
-            typography = Typography,
-            content = {
-                CompositionLocalProvider(
+    MaterialTheme(
+        colorScheme = colorScheme,
+        typography = Typography,
+        content = {
+            CompositionLocalProvider(
 //                LocalLabelViewConfig provides LabelViewConfig(),
-                    LocalAppColorScheme provides colorScheme,
-                    LocalTextStyle provides customTextStyle,
-                    LocalAppPalette provides appPalette.copy(
-                        gradientColors = backgroundConfig,
-                        labelChecked = Color(mainColor).copy(alpha = 0x66 / 255f)
-                    ),
-                    LocalAppUIConstants provides AppUIConstants(),
-                    LocalContentColor provides contentColor,
-                    LocalSecondaryTextStyle provides customSecondaryTextStyle,
-                    LocalMiddleButtonConfig provides middleButtonConfig,
-                    LocalDensity provides UserStorage.scaledDensity(LocalDensity.current),
-                    LocalDeviceRealDensity provides LocalDensity.current,
-                    content = content
-                )
-            }
-        )
-    }
+                LocalAppColorScheme provides colorScheme,
+                LocalTextStyle provides customTextStyle,
+                LocalAppPalette provides appPalette.copy(
+                    gradientColors = backgroundConfig,
+                    labelChecked = Color(mainColor).copy(alpha = 0x66 / 255f)
+                ),
+                LocalAppUIConstants provides AppUIConstants(),
+                LocalContentColor provides contentColor,
+                LocalSecondaryTextStyle provides customSecondaryTextStyle,
+                LocalMiddleButtonConfig provides middleButtonConfig,
+                LocalDensity provides UserStorage.scaledDensity(LocalDensity.current),
+                LocalDeviceRealDensity provides LocalDensity.current,
+                content = content
+            )
+        }
+    )
 }
 
 
