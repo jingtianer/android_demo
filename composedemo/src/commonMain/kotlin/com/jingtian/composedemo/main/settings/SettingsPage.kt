@@ -393,8 +393,7 @@ fun AppClearButtons() {
                 dismissOnClickOutside = false
             ),
             onNegative = {
-                showClearDataConfirmDialog = false
-                showClearCacheConfirmDialog = false
+                true
             },
             onPositive = {
                 if (showClearCacheConfirmDialog) {
@@ -402,8 +401,7 @@ fun AppClearButtons() {
                 } else if (showClearDataConfirmDialog) {
                     viewModel.clearStorage()
                 }
-                showClearDataConfirmDialog = false
-                showClearCacheConfirmDialog = false
+                true
             },
             onDismissRequest = {
                 showClearDataConfirmDialog = false

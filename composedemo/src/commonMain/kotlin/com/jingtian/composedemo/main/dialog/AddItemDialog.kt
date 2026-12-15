@@ -48,6 +48,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import com.jingtian.composedemo.BuildKonfig
 import com.jingtian.composedemo.base.AppThemeDialog
+import com.jingtian.composedemo.base.AppThemeDialogState
 import com.jingtian.composedemo.base.AppThemeText
 import com.jingtian.composedemo.base.copy
 import com.jingtian.composedemo.base.platformDialogProperties
@@ -118,7 +119,6 @@ private class AddItemDialogState(val album: Album) {
     fun saveItem(scope: CoroutineScope, onDismiss: () -> Unit) {
         if (selectedUri == null || itemName.isBlank()) {
             viewModel.sendMessage("数据不合法，缺少文件或标题")
-            return
         }
         scope.launch {
             selectedUri?.let { selectedUri->
@@ -234,15 +234,17 @@ private fun AddItemDialogState.AddItemDialog(totalLabelList: List<String>, album
         }
     )
 
+    val appThemeDialogState = remember { AppThemeDialogState() }
     AppThemeDialog(
-        Modifier
+        state = appThemeDialogState,
+        modifier = Modifier
             .fillMaxWidth(LocalAppUIConstants.current.dialogPercent)
             .fillMaxHeight(LocalAppUIConstants.current.dialogPercent)
             .wrapContentHeight(),
-        onDismissRequest = {},
+        onDismissRequest = onDismiss,
         properties = platformDialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false),
-        onNegative = onDismiss,
-        onPositive = { saveItem(scope, onDismiss) }
+        onNegative = { true },
+        onPositive = { saveItem(scope) { appThemeDialogState.hide() }; false }
     ) { paddingValues, actionButtons ->val labelViewConfig = LocalLabelViewConfig.current
         val direction = LocalLayoutDirection.current
         val startPadding = 4.dp + paddingValues.calculateStartPadding(direction) + labelViewConfig.outerHorizontalPadding

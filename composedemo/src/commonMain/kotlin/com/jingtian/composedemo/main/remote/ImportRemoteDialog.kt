@@ -28,6 +28,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.jingtian.composedemo.base.AppThemeDialog
+import com.jingtian.composedemo.base.AppThemeDialogState
 import com.jingtian.composedemo.base.AppThemeText
 import com.jingtian.composedemo.base.platformDialogProperties
 import com.jingtian.composedemo.base.resources.DrawableIcon
@@ -164,13 +165,15 @@ expect fun onServerEditAuthSuccess(cipher: AuthParams, sftpServer: SftpServerSta
 
 @Composable
 fun ImportRemoteDialogStateHolder.ImportRemoteDialog(album: Album, onDismiss: () -> Unit) {
+    val state = remember { AppThemeDialogState() }
     AppThemeDialog(
+        state = state,
         title = "远程SFTP服务器",
-        onDismissRequest = {},
+        onDismissRequest = onDismiss,
         properties = platformDialogProperties(usePlatformDefaultWidth = false),
-        onNegative = onDismiss,
+        onNegative = { true },
         onPositive = {
-            onDismiss()
+            true
         }
     ) { paddingValues, actionButtons ->
         val viewModel: AlbumViewModel = albumViewModel()
@@ -203,8 +206,7 @@ fun ImportRemoteDialogStateHolder.ImportRemoteDialog(album: Album, onDismiss: ()
                             }
                         }
                     }
-
-                    onDismiss()
+                    state.hide()
                 }, onLongPress = {
                     sftpEditServerDialog = serverItem
                 })
@@ -276,6 +278,7 @@ fun ImportRemoteDialogStateHolder.SftpServerEditDialog(
         }
         return
     }
+    val state = remember { AppThemeDialogState() }
     AppThemeDialog(
         title = if (isEdit) "编辑服务器" else "添加服务器",
         onDismissRequest = {
@@ -284,13 +287,13 @@ fun ImportRemoteDialogStateHolder.SftpServerEditDialog(
         properties = platformDialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false),
         onNegative = {
             sftpServer.reset()
-            onDismiss()
+            true
         },
         onMiddleClick = if (isEdit) {
             {
                 sftpServer.reset()
                 removeSftpServer(sftpServer)
-                onDismiss()
+                true
             }
         } else {
             null
@@ -299,13 +302,14 @@ fun ImportRemoteDialogStateHolder.SftpServerEditDialog(
             if (!isEdit) {
                 addSftpServer(viewModel, sftpServer) {
                     sftpServer.authed = true
-                    onDismiss()
+                    state.hide()
                 }
             } else {
                 updateHolder(viewModel, sftpServer) {
-                    onDismiss()
+                    state.hide()
                 }
             }
+            false
         }
     ) { paddingValues, actionButtons ->
         LazyColumn(

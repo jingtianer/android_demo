@@ -33,7 +33,6 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.backhandler.PredictiveBackHandler
 import androidx.compose.ui.graphics.Color
-import com.jingtian.composedemo.multiplatform.logD
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -65,9 +64,14 @@ class NavMapBuilder internal constructor(private val navMap: MutableMap<NavRoute
     }
 }
 
-typealias EnterTransitionCreator = AnimatedContentTransitionScope<NavRouter?>.(swipeEdge: Int) -> EnterTransition
-typealias ExitTransitionCreator = AnimatedContentTransitionScope<NavRouter?>.(swipeEdge: Int) -> ExitTransition
-typealias SizeTransitionCreator = AnimatedContentTransitionScope<NavRouter?>.(swipeEdge: Int) -> SizeTransform?
+
+typealias EnterTransitionCreator<T> = AnimatedContentTransitionScope<T>.(swipeEdge: Int) -> EnterTransition
+typealias ExitTransitionCreator<T> = AnimatedContentTransitionScope<T>.(swipeEdge: Int) -> ExitTransition
+typealias SizeTransitionCreator<T> = AnimatedContentTransitionScope<T>.(swipeEdge: Int) -> SizeTransform?
+
+typealias NavHostEnterTransitionCreator = EnterTransitionCreator<NavRouter?>
+typealias NavHostExitTransitionCreator = ExitTransitionCreator<NavRouter?>
+typealias NavHostSizeTransitionCreator = SizeTransitionCreator<NavRouter?>
 
 interface ISimpleNavSeekHandler {
     val target: NavRouter
@@ -94,9 +98,9 @@ class SimpleNavHostController(private val impl: SimpleNavHostControllerImpl = Si
     AbstractSimpleNavHostController by impl {
     internal fun impl(
         initialDestination: NavRouter?,
-        enterTransition: (@JvmSuppressWildcards EnterTransitionCreator) = { EnterTransition.None },
-        exitTransition: (@JvmSuppressWildcards ExitTransitionCreator) = { ExitTransition.None },
-        sizeTransition: (@JvmSuppressWildcards SizeTransitionCreator)? = null,
+        enterTransition: (@JvmSuppressWildcards NavHostEnterTransitionCreator) = { EnterTransition.None },
+        exitTransition: (@JvmSuppressWildcards NavHostExitTransitionCreator) = { ExitTransition.None },
+        sizeTransition: (@JvmSuppressWildcards NavHostSizeTransitionCreator)? = null,
         mapBuilder: NavMapBuilder.() -> Unit
     ): SimpleNavHostControllerImpl {
         impl.update(initialDestination, enterTransition, exitTransition, sizeTransition, mapBuilder)
@@ -105,9 +109,9 @@ class SimpleNavHostController(private val impl: SimpleNavHostControllerImpl = Si
 
     class SimpleNavHostControllerImpl(
         initialDestination: NavRouter? = null,
-        private var enterTransition: (@JvmSuppressWildcards EnterTransitionCreator) = { EnterTransition.None },
-        private var exitTransition: (@JvmSuppressWildcards ExitTransitionCreator) = { ExitTransition.None },
-        private var sizeTransition: (@JvmSuppressWildcards SizeTransitionCreator)? = null,
+        private var enterTransition: (@JvmSuppressWildcards NavHostEnterTransitionCreator) = { EnterTransition.None },
+        private var exitTransition: (@JvmSuppressWildcards NavHostExitTransitionCreator) = { ExitTransition.None },
+        private var sizeTransition: (@JvmSuppressWildcards NavHostSizeTransitionCreator)? = null,
         mapBuilder: NavMapBuilder.() -> Unit = {}
     ) : AbstractSimpleNavHostController {
         // 返回栈
@@ -306,9 +310,9 @@ class SimpleNavHostController(private val impl: SimpleNavHostControllerImpl = Si
 
         fun update(
             initialDestination: NavRouter?,
-            enterTransition: (@JvmSuppressWildcards EnterTransitionCreator) = { EnterTransition.None },
-            exitTransition: (@JvmSuppressWildcards ExitTransitionCreator) = { ExitTransition.None },
-            sizeTransition: (@JvmSuppressWildcards SizeTransitionCreator)? = null,
+            enterTransition: (@JvmSuppressWildcards NavHostEnterTransitionCreator) = { EnterTransition.None },
+            exitTransition: (@JvmSuppressWildcards NavHostExitTransitionCreator) = { ExitTransition.None },
+            sizeTransition: (@JvmSuppressWildcards NavHostSizeTransitionCreator)? = null,
             mapBuilder: NavMapBuilder.() -> Unit
         ) {
             this.exitTransition = exitTransition
@@ -342,9 +346,9 @@ fun SimpleNavHost(
     simpleNavHostController: SimpleNavHostController = rememberSimpleNavHostController(),
     initialDestination: NavRouter? = null,
     scrimColor: Color = DrawerDefaults.scrimColor,
-    enterTransition: (@JvmSuppressWildcards EnterTransitionCreator) = { EnterTransition.None },
-    exitTransition: (@JvmSuppressWildcards ExitTransitionCreator) = { ExitTransition.None },
-    sizeTransition: (@JvmSuppressWildcards SizeTransitionCreator)? = null,
+    enterTransition: (@JvmSuppressWildcards NavHostEnterTransitionCreator) = { EnterTransition.None },
+    exitTransition: (@JvmSuppressWildcards NavHostExitTransitionCreator) = { ExitTransition.None },
+    sizeTransition: (@JvmSuppressWildcards NavHostSizeTransitionCreator)? = null,
     mapBuilder: NavMapBuilder.() -> Unit = {},
 ) {
     val controller =
@@ -485,7 +489,10 @@ private fun SimpleNavHostController.SimpleNavHostControllerImpl.SimpleNavHost(
         } ?: return@AnimatedContent
         if (state != null && state == secondLastBackStackEntry && transitionState.targetState != transitionState.currentState) {
             val targetIsSelf = transitionState.targetState == state
-            AppScrim(modifier = Modifier.fillMaxSize(), alpha = if (targetIsSelf) 1 - transitionState.fraction else transitionState.fraction)
+            val scrimAlpha = remember { derivedStateOf {
+                if (targetIsSelf) 1 - transitionState.fraction else transitionState.fraction
+            } }
+            AppScrim(modifier = Modifier.fillMaxSize(), alpha = scrimAlpha)
         }
     }
 }
@@ -494,12 +501,12 @@ private fun SimpleNavHostController.SimpleNavHostControllerImpl.SimpleNavHost(
 fun AppScrim(
     modifier: Modifier = Modifier.fillMaxSize(),
     scrimColor: Color = DrawerDefaults.scrimColor,
-    alpha: Float = 0.4f,
+    alpha: State<Float> = remember { mutableStateOf(1f) },
 ) {
     Canvas(modifier) {
         drawRect(
             scrimColor,
-            alpha = alpha
+            alpha = alpha.value
         )
     }
 }

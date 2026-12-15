@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -92,14 +91,14 @@ import com.jingtian.composedemo.main.viewer.FlowFeed
 import com.jingtian.composedemo.main.viewer.HttpFeed
 import com.jingtian.composedemo.main.viewer.VideoPlayer
 import com.jingtian.composedemo.main.widget.BackEventCompat
-import com.jingtian.composedemo.main.widget.EnterTransitionCreator
-import com.jingtian.composedemo.main.widget.ExitTransitionCreator
+import com.jingtian.composedemo.main.widget.NavHostEnterTransitionCreator
+import com.jingtian.composedemo.main.widget.NavHostExitTransitionCreator
 import com.jingtian.composedemo.main.widget.ISimpleNavSeekHandler
 import com.jingtian.composedemo.main.widget.NavEntry
 import com.jingtian.composedemo.main.widget.SimpleNavHost
 import com.jingtian.composedemo.main.widget.SimpleNavHostController
 import com.jingtian.composedemo.main.widget.SimpleNavHostController.SimpleNavHostControllerImpl.EmptySimpleNavSeekHandler
-import com.jingtian.composedemo.main.widget.SizeTransitionCreator
+import com.jingtian.composedemo.main.widget.NavHostSizeTransitionCreator
 import com.jingtian.composedemo.main.widget.rememberSimpleNavHostController
 import com.jingtian.composedemo.multiplatform.LowMemorySideEffect
 import com.jingtian.composedemo.multiplatform.MultiplatformFile
@@ -338,7 +337,7 @@ class MainState(
 
     val routerController = MainRouterController(naviController, this)
 
-    val enterTransition: EnterTransitionCreator = { swipeEdge ->
+    val enterTransition: NavHostEnterTransitionCreator = { swipeEdge ->
         val orientation = when (swipeEdge) {
             BackEventCompat.EDGE_LEFT -> 1
             else -> -1
@@ -359,11 +358,11 @@ class MainState(
         scale + slide
     }
 
-    val sizeTransition: SizeTransitionCreator = { _ ->
+    val sizeTransition: NavHostSizeTransitionCreator = { _ ->
         null
     }
 
-    val exitTransitionCreator: ExitTransitionCreator = { swipeEdge ->
+    val navHostExitTransitionCreator: NavHostExitTransitionCreator = { swipeEdge ->
         val orientation = when (swipeEdge) {
             BackEventCompat.EDGE_LEFT -> 1
             else -> -1
@@ -555,7 +554,7 @@ private fun MainState.Main(
                     simpleNavHostController = naviController,
                     initialDestination = Gallery,
                     enterTransition = enterTransition,
-                    exitTransition = exitTransitionCreator,
+                    exitTransition = navHostExitTransitionCreator,
                     sizeTransition = sizeTransition,
                     mapBuilder = remember(menuItemsEntity) {
                         {

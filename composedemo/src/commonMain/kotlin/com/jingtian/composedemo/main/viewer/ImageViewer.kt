@@ -178,7 +178,7 @@ fun ImagePlayer(
                             })
                         }
                     ) {
-                        AppScrim(alpha = 0.8f)
+                        AppScrim()
 
                         Column(
                             modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter)

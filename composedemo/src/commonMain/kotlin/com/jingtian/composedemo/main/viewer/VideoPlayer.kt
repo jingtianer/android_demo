@@ -266,7 +266,7 @@ fun VideoPlayer(
                                 toggleMask()
                             })
                     }) {
-                    AppScrim(alpha = 0.8f)
+                    AppScrim()
                     Icon(
                         painter = if (playerState.isPlaying) getPainter(DrawableIcon.DrawablePause) else getPainter(DrawableIcon.DrawablePlaying),
                         modifier = Modifier.fillMaxSize(0.35f).align(

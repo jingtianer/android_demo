@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jingtian.composedemo.base.AppThemeDialog
 import com.jingtian.composedemo.base.AppThemeText
+import com.jingtian.composedemo.base.platformDialogProperties
 import com.jingtian.composedemo.dao.model.Album
 import com.jingtian.composedemo.ui.theme.LocalAppPalette
 import com.jingtian.composedemo.ui.theme.LocalAppUIConstants
@@ -37,18 +38,19 @@ fun AddOrEditAlbumDialog(album: Album? = null, onDismiss: () -> Unit) {
     AppThemeDialog(
         title = "添加合集",
         onDismissRequest = onDismiss,
-        onNegative = onDismiss,
+        properties = platformDialogProperties(dismissOnClickOutside = false),
+        onNegative = { true },
         onPositive = onPositive@{
             if (albumName.isNullOrBlank()) {
                 viewModel.sendMessage("添加/编辑失败: 合集名称不能为空")
-                return@onPositive
+                return@onPositive false
             }
-            onDismiss()
             if (album != null) {
                 viewModel.editAlbum(Album(albumName = albumName, albumId = album.albumId))
             } else {
                 viewModel.addAlbum(Album(albumName = albumName))
             }
+            true
         }
     ) { paddingValues, actionButtons ->
         Column(Modifier.padding(paddingValues)) {

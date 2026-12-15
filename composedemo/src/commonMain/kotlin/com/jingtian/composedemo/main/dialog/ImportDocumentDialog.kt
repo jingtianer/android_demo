@@ -34,6 +34,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jingtian.composedemo.BuildKonfig
 import com.jingtian.composedemo.base.AppThemeDialog
+import com.jingtian.composedemo.base.AppThemeDialogState
 import com.jingtian.composedemo.base.AppThemeText
 import com.jingtian.composedemo.base.resources.getPainter
 import com.jingtian.composedemo.dao.DataBase
@@ -133,20 +134,23 @@ fun ImportDocumentDialog(dialogState: ImportDocumentDialogState, onDismiss: () -
         dialogState.selectedUri.value = uri
     }
 
+    val state = remember { AppThemeDialogState() }
     AppThemeDialog(
+        state = state,
         title = "上传目录",
-        onDismissRequest = {},
+        onDismissRequest = onDismiss,
         onNegative = {
             if (isUploadingFile) {
                 dialogState.sendBusyMessage(viewModel)
-                return@AppThemeDialog
+                return@AppThemeDialog false
             }
-            onDismiss()
+            true
          },
         onPositive = {
             dialogState.importFile(viewModel) {
-                onDismiss()
+                state.hide()
             }
+            false
         }
     ) { paddingValues, actionButtons ->
         var openServerList by remember { mutableStateOf(false) }

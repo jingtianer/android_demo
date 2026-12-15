@@ -46,6 +46,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import com.jingtian.composedemo.base.AppThemeDialog
+import com.jingtian.composedemo.base.AppThemeDialogState
 import com.jingtian.composedemo.base.AppThemeText
 import com.jingtian.composedemo.base.copy
 import com.jingtian.composedemo.base.platformDialogProperties
@@ -331,22 +332,27 @@ private fun EditDialogState.EditDialog(albumData: List<Album>, onDismiss: ()->Un
             ),
         )
     ) {
+        val state = remember { AppThemeDialogState() }
         AppThemeDialog(
-            Modifier
+            state = state,
+            modifier = Modifier
                 .fillMaxWidth(LocalAppUIConstants.current.dialogPercent)
                 .fillMaxHeight(LocalAppUIConstants.current.dialogPercent)
                 .wrapContentHeight()
             ,
-            onNegative = onDismiss,
+            onNegative = { true },
 //            onMiddleClick = {
 //                deleteItem()
-//                onDismiss()
+//                true
 //            },
             onMiddleClick = null,
             onPositive = {
-                saveItem(scope, onDismiss)
+                saveItem(scope) {
+                    state.hide()
+                }
+                false
             },
-            onDismissRequest = {},
+            onDismissRequest = onDismiss,
             properties = platformDialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)
         ) { paddingValues, actionButtons ->
             val labelViewConfig = LocalLabelViewConfig.current

@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.jingtian.composedemo.BuildKonfig
 import com.jingtian.composedemo.base.AppThemeDialog
 import com.jingtian.composedemo.base.AppThemeText
+import com.jingtian.composedemo.base.platformDialogProperties
 import com.jingtian.composedemo.dao.model.Album
 import com.jingtian.composedemo.main.http.dao.HttpServerEntity
 import com.jingtian.composedemo.ui.theme.LocalAppPalette
@@ -56,12 +57,13 @@ fun AddHttpServerDialog(httpServerEntity: HttpServerEntity?, onDismiss: () -> Un
             .clipDeviceRoundCorner()
             .background(LocalAppPalette.current.dialogBg),
         title = "添加Http服务器",
+        properties = platformDialogProperties(dismissOnClickOutside = false),
         onDismissRequest = onDismiss,
-        onNegative = onDismiss,
+        onNegative = { true },
         onPositive = onPositive@{
-            onDismiss()
             if (port.toIntOrNull() == null) {
                 viewModel.sendMessage("$port 不是合法的端口")
+                false
             } else {
                 if (httpServerEntity != null) {
                     viewModel.editHttpServer(
@@ -79,6 +81,7 @@ fun AddHttpServerDialog(httpServerEntity: HttpServerEntity?, onDismiss: () -> Un
                         port = port
                     ))
                 }
+                true
             }
         }
     ) { paddingValues, actionButtons ->

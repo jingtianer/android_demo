@@ -1,6 +1,23 @@
 package com.jingtian.composedemo.base
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.SeekableTransitionState
+import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.rememberTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideIn
+import androidx.compose.animation.slideOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,19 +28,14 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -37,16 +49,23 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.backhandler.PredictiveBackHandler
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextLayoutResult
@@ -56,12 +75,21 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.fastRoundToInt
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.jingtian.composedemo.BuildKonfig
+import com.jingtian.composedemo.main.MainState.Companion.ENTER_INITIAL_SCALE
+import com.jingtian.composedemo.main.MainState.Companion.TRANSITION_ANIM_DURATION
+import com.jingtian.composedemo.main.widget.AppScrim
+import com.jingtian.composedemo.main.widget.BackEventCompat
+import com.jingtian.composedemo.main.widget.EnterTransitionCreator
+import com.jingtian.composedemo.main.widget.ExitTransitionCreator
+import com.jingtian.composedemo.main.widget.NavHostEnterTransitionCreator
+import com.jingtian.composedemo.main.widget.SizeTransitionCreator
 import com.jingtian.composedemo.ui.theme.LocalAppPalette
 import com.jingtian.composedemo.ui.theme.LocalAppUIConstants
 import com.jingtian.composedemo.ui.theme.LocalMiddleButtonConfig
@@ -69,6 +97,8 @@ import com.jingtian.composedemo.ui.theme.clipDeviceRoundCorner
 import com.jingtian.composedemo.ui.theme.deviceRoundCornerPaddings
 import com.jingtian.composedemo.ui.theme.dialogBackground
 import com.jingtian.composedemo.viewmodels.GlobalSnapBar
+import kotlinx.coroutines.launch
+import kotlin.coroutines.cancellation.CancellationException
 
 
 @Composable
@@ -191,12 +221,12 @@ fun AppThemeConfirmDialog(
         fontSize = 18.sp,
         fontWeight = FontWeight(600)
     ),
-    properties: DialogProperties = platformDialogProperties(usePlatformDefaultWidth = false),
+    properties: DialogProperties = platformDialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = true),
     reversed: Boolean = false,
-    onMiddleClick: (() -> Unit)? = null,
-    onNegative: (() -> Unit)? = {},
-    onPositive: (() -> Unit)? = {},
-    onDismissRequest: () -> Unit = {},
+    onMiddleClick: (() -> Boolean)? = null,
+    onNegative: (() -> Boolean)? = { true },
+    onPositive: (() -> Boolean)? = { true },
+    onDismissRequest: () -> Unit = { true },
     content: @Composable () -> Unit = {}
 ) {
     AppThemeDialog(
@@ -236,6 +266,7 @@ fun PaddingValues.copy(
         bottom = bottom
     )
 }
+
 fun PaddingValues.add(
     direction: LayoutDirection,
     addon: Dp = 0.dp
@@ -261,8 +292,131 @@ fun PaddingValues.add(
 expect fun platformDialogProperties(
     dismissOnBackPress: Boolean = true,
     dismissOnClickOutside: Boolean = true,
-    usePlatformDefaultWidth: Boolean = true,
+    usePlatformDefaultWidth: Boolean = false,
 ): DialogProperties
+
+@Composable
+expect fun DialogHook()
+
+@Composable
+fun AppThemeBasicDialog(
+    modifier: Modifier = Modifier,
+    properties: DialogProperties = platformDialogProperties(usePlatformDefaultWidth = false),
+    onDismissRequest: () -> Unit = {},
+    windowInsets: WindowInsets = WindowInsets.safeDrawing,
+    background: @Composable () -> Unit = {
+        AppScrim(modifier = Modifier.fillMaxSize())
+    },
+    content: @Composable () -> Unit
+) {
+    val density = LocalDensity.current
+    Dialog(onDismissRequest = onDismissRequest, properties = properties) {
+        DialogHook()
+        CompositionLocalProvider(LocalDensity provides density) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                if (properties.dismissOnClickOutside) {
+                    Box(
+                        modifier.fillMaxSize()
+                            .clickable(interactionSource = null, indication = null) {
+                                onDismissRequest()
+                            }) {
+                        background()
+                    }
+                } else {
+                    background()
+                }
+
+                Scaffold(
+                    modifier = modifier.fillMaxSize().windowInsetsPadding(windowInsets),
+                    snackbarHost = {
+                        GlobalSnapBar()
+                    },
+                    containerColor = Color.Transparent
+                ) {
+                    content()
+                }
+            }
+        }
+    }
+}
+
+
+class AppThemeDialogState(private val animDuration: Int = 300) {
+    var isExpand by mutableStateOf(false)
+        private set
+
+    private val anim = Animatable(initialValue = 0f)
+
+    private fun <T> animSpec() = tween<T>(durationMillis = (animDuration * anim.value).fastRoundToInt(), easing = LinearEasing)
+
+    val animValue: State<Float> get() = anim.asState()
+
+    // 可预测返回
+    var backProgress by mutableFloatStateOf(0f)
+        private set
+
+    var swipeEdge by mutableIntStateOf(BackEventCompat.EDGE_RIGHT)
+        private set
+
+    var inPredictiveBack by mutableStateOf(false)
+        private set
+
+    fun expand() {
+        isExpand = true
+    }
+
+    fun hide() {
+        isExpand = false
+    }
+
+    @OptIn(ExperimentalComposeUiApi::class)
+    @Composable
+    internal fun Install(onDismissRequest: () -> Unit, content: @Composable () -> Unit) {
+        remember {
+            expand()
+        }
+        val scope = rememberCoroutineScope()
+        LaunchedEffect(isExpand) {
+            inPredictiveBack = false
+            if (isExpand) {
+                anim.animateTo(1f, animationSpec = animSpec())
+            } else {
+                anim.animateTo(0f, animationSpec = animSpec())
+                onDismissRequest()
+            }
+        }
+
+        LaunchedEffect(inPredictiveBack, backProgress) {
+            if (!inPredictiveBack) {
+                return@LaunchedEffect
+            }
+            anim.snapTo(1 - backProgress)
+        }
+
+        PredictiveBackHandler(enabled = true) { backFlow ->
+            try {
+                backProgress = 0f
+                backFlow.collect { event ->
+                    inPredictiveBack = true
+                    backProgress = event.progress
+                    swipeEdge = event.swipeEdge
+                }
+                inPredictiveBack = false
+                backProgress = 1f
+                hide()
+            } catch (e: CancellationException) {
+                inPredictiveBack = false
+                backProgress = 0f
+                expand()
+                scope.launch {
+                    anim.animateTo(1f, animationSpec = animSpec())
+                }
+            }
+        }
+
+        content()
+    }
+}
 
 @Composable
 fun AppThemeDialog(
@@ -270,6 +424,7 @@ fun AppThemeDialog(
         .fillMaxWidth(LocalAppUIConstants.current.dialogPercent)
         .clipDeviceRoundCorner()
         .background(LocalAppPalette.current.dialogBg),
+    state: AppThemeDialogState = remember { AppThemeDialogState() },
     title: String? = null,
     windowInsets: WindowInsets = WindowInsets.safeDrawing,
     titleTextStyle: TextStyle = LocalTextStyle.current.copy(
@@ -278,91 +433,105 @@ fun AppThemeDialog(
     ),
     reversed: Boolean = false,
     properties: DialogProperties = platformDialogProperties(usePlatformDefaultWidth = false),
-    onNegative: (() -> Unit)? = {},
-    onMiddleClick: (() -> Unit)? = null,
-    onPositive: (() -> Unit)? = {},
-    onDismissRequest: () -> Unit = onNegative ?: {},
+    onNegative: (() -> Boolean)? = { true },
+    onMiddleClick: (() -> Boolean)? = null,
+    onPositive: (() -> Boolean)? = { true },
+    onDismissRequest: () -> Unit =  { onNegative?.invoke() },
     content: @Composable ColumnScope.(
         paddingValues: PaddingValues,
         actionButton: @Composable () -> Unit
     ) -> Unit
 ) {
-    val density = LocalDensity.current
-
-    Dialog(onDismissRequest = onDismissRequest, properties = properties) {
-        CompositionLocalProvider(LocalDensity provides density) {
-            Scaffold(modifier = Modifier.fillMaxSize().windowInsetsPadding(windowInsets), snackbarHost = {
-                GlobalSnapBar()
-            }, containerColor = Color.Transparent) { _ ->
-                val direction = LocalLayoutDirection.current
-                val deviceCorner = deviceRoundCornerPaddings().add(direction, 8.dp)
-                Box(Modifier.fillMaxWidth().fillMaxHeight()) {
-                    Column(Modifier.align(Alignment.Center).then(modifier)) {
-                        val contentPadding = if (!title.isNullOrBlank()) {
-                            AppThemeText(
-                                title,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .dialogBackground()
-                                    .padding(deviceCorner),
-                                style = titleTextStyle,
-                            )
-                            deviceCorner.copy(direction = direction, top = 0.dp)
-                        } else {
-                            deviceCorner
+    AppThemeBasicDialog(
+        onDismissRequest = { state.hide() },
+        properties = properties,
+        windowInsets = windowInsets,
+        background = {
+            AppScrim(modifier = Modifier.fillMaxSize(), alpha = state.animValue)
+        }) {
+        state.Install(onDismissRequest) {
+            val direction = LocalLayoutDirection.current
+            val deviceCorner = deviceRoundCornerPaddings().add(direction, 8.dp)
+            Box(Modifier.fillMaxWidth().fillMaxHeight().graphicsLayer {
+                alpha = state.animValue.value
+            }) {
+                Column(Modifier.align(Alignment.Center).then(modifier)) {
+                    val contentPadding = if (!title.isNullOrBlank()) {
+                        AppThemeText(
+                            title,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .dialogBackground()
+                                .padding(deviceCorner),
+                            style = titleTextStyle,
+                        )
+                        deviceCorner.copy(direction = direction, top = 0.dp)
+                    } else {
+                        deviceCorner
+                    }
+                    content(contentPadding) {
+                        @Composable
+                        fun PositiveButton() {
+                            if (onPositive != null) {
+                                Button(
+                                    onClick = {
+                                        if (onPositive()) {
+                                            state.hide()
+                                        }
+                                    },
+                                ) {
+                                    AppThemeText("确认")
+                                }
+                            }
                         }
-                        content(contentPadding) {
-                            @Composable
-                            fun PositiveButton() {
-                                if (onPositive != null) {
-                                    Button(
-                                        onClick = onPositive,
-                                    ) {
-                                        AppThemeText("确认")
-                                    }
-                                }
-                            }
 
-                            @Composable
-                            fun MiddleButton() {
-                                if (onMiddleClick != null) {
-                                    Button(
-                                        onClick = onMiddleClick,
-                                        colors = LocalMiddleButtonConfig.current.colors,
-                                    ) {
-                                        Text(
-                                            LocalMiddleButtonConfig.current.text,
-                                            style = LocalTextStyle.current.copy(color = LocalMiddleButtonConfig.current.colors.contentColor)
-                                        )
-                                    }
+                        @Composable
+                        fun MiddleButton() {
+                            if (onMiddleClick != null) {
+                                Button(
+                                    onClick = {
+                                        if (onMiddleClick()) {
+                                            state.hide()
+                                        }
+                                    },
+                                    colors = LocalMiddleButtonConfig.current.colors,
+                                ) {
+                                    Text(
+                                        LocalMiddleButtonConfig.current.text,
+                                        style = LocalTextStyle.current.copy(color = LocalMiddleButtonConfig.current.colors.contentColor)
+                                    )
                                 }
                             }
+                        }
 
-                            @Composable
-                            fun NegativeButton() {
-                                if (onNegative != null) {
-                                    Button(
-                                        onClick = onNegative,
-                                    ) {
-                                        AppThemeText("取消")
-                                    }
+                        @Composable
+                        fun NegativeButton() {
+                            if (onNegative != null) {
+                                Button(
+                                    onClick = {
+                                        if (onNegative()) {
+                                            state.hide()
+                                        }
+                                    },
+                                ) {
+                                    AppThemeText("取消")
                                 }
                             }
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                                if (reversed) {
-                                    PositiveButton()
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    MiddleButton()
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    NegativeButton()
-                                } else {
-                                    NegativeButton()
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    MiddleButton()
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    PositiveButton()
-                                }
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                            if (reversed) {
+                                PositiveButton()
+                                Spacer(modifier = Modifier.width(8.dp))
+                                MiddleButton()
+                                Spacer(modifier = Modifier.width(8.dp))
+                                NegativeButton()
+                            } else {
+                                NegativeButton()
+                                Spacer(modifier = Modifier.width(8.dp))
+                                MiddleButton()
+                                Spacer(modifier = Modifier.width(8.dp))
+                                PositiveButton()
                             }
                         }
                     }

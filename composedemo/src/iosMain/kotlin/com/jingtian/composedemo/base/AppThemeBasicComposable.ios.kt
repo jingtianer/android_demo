@@ -1,6 +1,8 @@
 package com.jingtian.composedemo.base
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.window.DialogProperties
 
 @OptIn(ExperimentalComposeUiApi::class)
@@ -15,5 +17,9 @@ actual fun platformDialogProperties(
         usePlatformDefaultWidth = usePlatformDefaultWidth,
         usePlatformInsets = false,
         useSoftwareKeyboardInset = false,
+        scrimColor = Color.Transparent
     )
 }
+
+@Composable
+actual fun DialogHook() {}

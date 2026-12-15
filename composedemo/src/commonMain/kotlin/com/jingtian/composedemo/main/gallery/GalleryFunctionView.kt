@@ -109,9 +109,9 @@ public fun RowScope.DeleteRemoteFileFunctionView(platformExtra: GalleryStateHold
                     }, onFailure = { t->
 //                        Log.d("jingtian", "remote err=$t")
                     })
-                    showDialog = false
+                    true
                 }, onNegative = {
-                    showDialog = false
+                    true
                 }, onDismissRequest = {
                     showDialog = false
                 })

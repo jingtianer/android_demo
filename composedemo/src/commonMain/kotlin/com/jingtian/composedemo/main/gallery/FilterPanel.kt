@@ -3,6 +3,8 @@ package com.jingtian.composedemo.main.gallery
 import AdaptiveColumn
 import AdaptiveColumnScrollState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -49,6 +51,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -60,7 +63,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.backhandler.PredictiveBackHandler
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -77,6 +82,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.fastRoundToInt
+import com.jingtian.composedemo.base.AppThemeBasicDialog
 import com.jingtian.composedemo.base.AppThemeDialog
 import com.jingtian.composedemo.base.AppThemeText
 import com.jingtian.composedemo.base.copy
@@ -86,6 +93,7 @@ import com.jingtian.composedemo.base.resources.getPainter
 import com.jingtian.composedemo.demonstration.gradient.addHorizontalEdgeMask
 import com.jingtian.composedemo.main.widget.AdaptiveFlowRow
 import com.jingtian.composedemo.main.widget.AppScrim
+import com.jingtian.composedemo.main.widget.BackEventCompat
 import com.jingtian.composedemo.ui.theme.LocalAppColorScheme
 import com.jingtian.composedemo.ui.theme.LocalAppPalette
 import com.jingtian.composedemo.ui.theme.LocalAppUIConstants
@@ -99,6 +107,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import rememberAdaptiveColumnScrollState
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -201,14 +210,25 @@ class FilterConfig(
     }
 }
 
-class SimpleModalBottomSheetState(initialExpand: Boolean = false) {
+class SimpleModalBottomSheetState(initialExpand: Boolean = false, private val animDuration: Int = 300) {
     var isExpand by mutableStateOf(initialExpand)
     val anim = Animatable(initialValue = if (initialExpand) 1f else 0f)
+    private fun <T> animSpec() = tween<T>(durationMillis = (animDuration * anim.value).fastRoundToInt(), easing = LinearEasing)
 
     private val containerHeight = mutableIntStateOf(0)
     private val velocityTracker = VelocityTracker()
     private val dragAmountState = mutableFloatStateOf(0f)
     private val isDraging = mutableStateOf(false)
+
+    // 可预测返回
+    var backProgress by mutableFloatStateOf(0f)
+        private set
+
+    var swipeEdge by mutableIntStateOf(BackEventCompat.EDGE_RIGHT)
+        private set
+
+    var inPredictiveBack by mutableStateOf(false)
+        private set
 
     fun expand() {
         isExpand = true
@@ -218,6 +238,7 @@ class SimpleModalBottomSheetState(initialExpand: Boolean = false) {
         isExpand = false
     }
 
+    @OptIn(ExperimentalComposeUiApi::class)
     @Composable
     fun Install(onDismissRequest: () -> Unit) {
         if (isDraging.value) {
@@ -232,10 +253,40 @@ class SimpleModalBottomSheetState(initialExpand: Boolean = false) {
         } else {
             LaunchedEffect(isExpand) {
                 if (isExpand) {
-                    anim.animateTo(targetValue = 1f)
+                    anim.animateTo(targetValue = 1f, animationSpec = animSpec())
                 } else {
-                    anim.animateTo(targetValue = 0f)
+                    anim.animateTo(targetValue = 0f, animationSpec = animSpec())
                     onDismissRequest()
+                }
+            }
+        }
+
+        val scope = rememberCoroutineScope()
+
+        LaunchedEffect(inPredictiveBack, backProgress) {
+            if (!inPredictiveBack) {
+                return@LaunchedEffect
+            }
+            anim.snapTo(1 - backProgress)
+        }
+
+        PredictiveBackHandler(enabled = true) { backFlow ->
+            try {
+                backProgress = 0f
+                backFlow.collect { event ->
+                    inPredictiveBack = true
+                    backProgress = event.progress
+                    swipeEdge = event.swipeEdge
+                }
+                inPredictiveBack = false
+                backProgress = 1f
+                hide()
+            } catch (e: CancellationException) {
+                inPredictiveBack = false
+                backProgress = 0f
+                expand()
+                scope.launch {
+                    anim.animateTo(1f, animationSpec = animSpec())
                 }
             }
         }
@@ -248,18 +299,18 @@ class SimpleModalBottomSheetState(initialExpand: Boolean = false) {
         content: @Composable BoxScope.() -> Unit,
     ) {
         val sheetState = this
-        AppThemeDialog(
-            modifier = Modifier,
+        AppThemeBasicDialog(
             onDismissRequest = {
                 hide()
             },
             windowInsets = WindowInsets(),
+            background = {},
             properties = platformDialogProperties(
                 dismissOnClickOutside = false,
                 dismissOnBackPress = true,
                 usePlatformDefaultWidth = false
             )
-        ) { _, _ ->
+        ) {
             sheetState.Install(onDismissRequest)
             val scope = rememberCoroutineScope()
             val viewConfig = LocalViewConfiguration.current
@@ -268,7 +319,7 @@ class SimpleModalBottomSheetState(initialExpand: Boolean = false) {
                 isDraging.value = false
             }
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                AppScrim(modifier = Modifier.fillMaxSize().pointerInput(Unit) {
+                AppScrim(alpha = anim.asState(), modifier = Modifier.fillMaxSize().pointerInput(Unit) {
                     detectTapGestures(onTap = {
                         sheetState.hide()
                     })
@@ -315,7 +366,7 @@ class SimpleModalBottomSheetState(initialExpand: Boolean = false) {
                                 }
                             }
                         )
-                    }.graphicsLayer { alpha = sheetState.anim.value })
+                    })
                 Box(modifier = modifier
                     .onSizeChanged { containerHeight.value = it.height }
                     .offset {
