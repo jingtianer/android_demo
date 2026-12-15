@@ -1,6 +1,8 @@
 package com.jingtian.composedemo.ui.theme
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -19,8 +21,8 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.jingtian.composedemo.main.labels.LabelViewConfig
-import com.jingtian.composedemo.main.labels.LocalLabelViewConfig
+import com.jingtian.composedemo.base.AppThemeBasicDialog
+import com.jingtian.composedemo.main.rememberNativeBackInvoker
 import com.jingtian.composedemo.main.route.LocalRouterController
 import com.jingtian.composedemo.utils.AppTheme
 import com.jingtian.composedemo.utils.BackgroundConfig
@@ -149,6 +151,7 @@ val LocalMiddleButtonConfig = compositionLocalOf(structuralEqualityPolicy()) { l
 val LocalAppColorScheme = compositionLocalOf(structuralEqualityPolicy()) { LightColorScheme }
 val LocalDeviceRealDensity = compositionLocalOf(structuralEqualityPolicy()) { Density(1f) }
 val LocalAppTheme = compositionLocalOf(structuralEqualityPolicy()) { AppTheme.AUTO }
+val LocalNativeBackInvoker = compositionLocalOf(structuralEqualityPolicy()) { suspend {} }
 
 val goldenRatio = 2f / (sqrt(5f) + 1)
 
@@ -296,7 +299,14 @@ fun LocalDemoAppTheme(
                 LocalMiddleButtonConfig provides middleButtonConfig,
                 LocalDensity provides UserStorage.scaledDensity(LocalDensity.current),
                 LocalDeviceRealDensity provides LocalDensity.current,
-                content = content
+                content = {
+                    val localBackHandler = rememberNativeBackInvoker()
+                    AppThemeBasicDialog(modifier = Modifier.fillMaxSize(), windowInsets = WindowInsets(), background = {}, onDismissRequest = {}) {
+                        CompositionLocalProvider(LocalNativeBackInvoker provides localBackHandler) {
+                            content()
+                        }
+                    }
+                }
             )
         }
     )

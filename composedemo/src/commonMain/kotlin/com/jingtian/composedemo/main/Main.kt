@@ -104,6 +104,7 @@ import com.jingtian.composedemo.multiplatform.LowMemorySideEffect
 import com.jingtian.composedemo.multiplatform.MultiplatformFile
 import com.jingtian.composedemo.multiplatform.SoftRef
 import com.jingtian.composedemo.ui.theme.LocalAppPalette
+import com.jingtian.composedemo.ui.theme.LocalNativeBackInvoker
 import com.jingtian.composedemo.ui.theme.appBackground
 import com.jingtian.composedemo.ui.theme.clipRouterPageDeviceRoundCorner
 import com.jingtian.composedemo.utils.BitMapCachePool
@@ -479,7 +480,7 @@ class MainState(
         val handlerByNavHost =
             !isOnTop && !(naviController.secondLastBackStackEntry == Gallery && !canClose)
         naviController.shouldHandleBack = handlerByNavHost
-        val nativeBackInvoker = rememberNativeBackInvoker()
+        val nativeBackInvoker = LocalNativeBackInvoker.current
         return rememberPredictiveBackVisualState(!handlerByNavHost && !backEnable) {
             nativeBackInvoker.invoke()
             authViewModel().lock()
