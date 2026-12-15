@@ -267,6 +267,7 @@ class SimpleNavHostController(private val impl: SimpleNavHostControllerImpl = Si
                 if (currentSeekHandler !== this@SimpleNavSeekHandler) {
                     return
                 }
+                updateTransition(isPop, swipeEdge)
                 this@SimpleNavHostControllerImpl.isPop = isPop
                 inPredictiveBack = true
                 pendingTargetRouter = target

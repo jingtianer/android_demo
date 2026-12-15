@@ -213,7 +213,7 @@ class FilterConfig(
 class SimpleModalBottomSheetState(initialExpand: Boolean = false, private val animDuration: Int = 300) {
     var isExpand by mutableStateOf(initialExpand)
     val anim = Animatable(initialValue = if (initialExpand) 1f else 0f)
-    private fun <T> animSpec() = tween<T>(durationMillis = (animDuration * anim.value).fastRoundToInt(), easing = LinearEasing)
+    private fun <T> animSpec(targetValue: Float) = tween<T>(durationMillis = (animDuration * abs(targetValue - anim.value)).fastRoundToInt(), easing = LinearEasing)
 
     private val containerHeight = mutableIntStateOf(0)
     private val velocityTracker = VelocityTracker()
@@ -253,9 +253,9 @@ class SimpleModalBottomSheetState(initialExpand: Boolean = false, private val an
         } else {
             LaunchedEffect(isExpand) {
                 if (isExpand) {
-                    anim.animateTo(targetValue = 1f, animationSpec = animSpec())
+                    anim.animateTo(targetValue = 1f, animationSpec = animSpec(1f))
                 } else {
-                    anim.animateTo(targetValue = 0f, animationSpec = animSpec())
+                    anim.animateTo(targetValue = 0f, animationSpec = animSpec(0f))
                     onDismissRequest()
                 }
             }
@@ -286,7 +286,7 @@ class SimpleModalBottomSheetState(initialExpand: Boolean = false, private val an
                 backProgress = 0f
                 expand()
                 scope.launch {
-                    anim.animateTo(1f, animationSpec = animSpec())
+                    anim.animateTo(1f, animationSpec = animSpec(1f))
                 }
             }
         }

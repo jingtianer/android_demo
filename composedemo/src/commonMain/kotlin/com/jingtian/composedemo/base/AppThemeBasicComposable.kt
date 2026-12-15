@@ -57,6 +57,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -89,7 +90,9 @@ import com.jingtian.composedemo.main.widget.BackEventCompat
 import com.jingtian.composedemo.main.widget.EnterTransitionCreator
 import com.jingtian.composedemo.main.widget.ExitTransitionCreator
 import com.jingtian.composedemo.main.widget.NavHostEnterTransitionCreator
+import com.jingtian.composedemo.main.widget.NavRouter
 import com.jingtian.composedemo.main.widget.SizeTransitionCreator
+import com.jingtian.composedemo.multiplatform.logD
 import com.jingtian.composedemo.ui.theme.LocalAppPalette
 import com.jingtian.composedemo.ui.theme.LocalAppUIConstants
 import com.jingtian.composedemo.ui.theme.LocalMiddleButtonConfig
@@ -97,8 +100,10 @@ import com.jingtian.composedemo.ui.theme.clipDeviceRoundCorner
 import com.jingtian.composedemo.ui.theme.deviceRoundCornerPaddings
 import com.jingtian.composedemo.ui.theme.dialogBackground
 import com.jingtian.composedemo.viewmodels.GlobalSnapBar
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.math.abs
 
 
 @Composable
@@ -340,14 +345,104 @@ fun AppThemeBasicDialog(
     }
 }
 
+typealias DialogEnterTransitionCreator = EnterTransitionCreator<Boolean>
+typealias DialogExitTransitionCreator = ExitTransitionCreator<Boolean>
+typealias DialogSizeTransitionCreator = SizeTransitionCreator<Boolean>
 
-class AppThemeDialogState(private val animDuration: Int = 300) {
+private object DefaultDialogTransition {
+
+    val enterTransition: DialogEnterTransitionCreator = { swipeEdge ->
+        val orientation = when (swipeEdge) {
+            BackEventCompat.EDGE_LEFT -> 1
+            else -> -1
+        }
+        val scale = scaleIn(
+            initialScale = ENTER_INITIAL_SCALE,
+            animationSpec = tween(
+                durationMillis = TRANSITION_ANIM_DURATION,
+                easing = LinearEasing
+            )
+        )
+        val slide = slideIn(
+            animationSpec = tween(
+                durationMillis = TRANSITION_ANIM_DURATION,
+                easing = LinearEasing
+            )
+        ) { IntOffset(0, it.height) }
+        scale + slide
+    }
+
+    val sizeTransition: DialogSizeTransitionCreator = { _ ->
+        null
+    }
+
+    val exitTransition: DialogExitTransitionCreator = { swipeEdge ->
+        val orientation = when (swipeEdge) {
+            BackEventCompat.EDGE_LEFT -> 1
+            else -> -1
+        }
+        val slide = slideOut(
+            animationSpec = tween(
+                durationMillis = TRANSITION_ANIM_DURATION,
+                easing = LinearEasing
+            ),
+            targetOffset = {
+                IntOffset(
+                    orientation * it.width,
+                    0
+                )
+            }
+        )
+        val scale = scaleOut(
+            animationSpec = keyframes { // ios要用keyframe 大小才不会乱
+                durationMillis = TRANSITION_ANIM_DURATION
+                1f at 0
+                ENTER_INITIAL_SCALE at TRANSITION_ANIM_DURATION
+            },
+            targetScale = ENTER_INITIAL_SCALE
+        )
+        slide + scale
+    }
+}
+
+class AppThemeDialogState(
+    private val animDuration: Int = 300,
+    private val enterTransitionCreator: DialogEnterTransitionCreator = DefaultDialogTransition.enterTransition,
+    private val exitTransitionCreator: DialogExitTransitionCreator = DefaultDialogTransition.exitTransition,
+    private val sizeTransitionCreator: DialogSizeTransitionCreator? = DefaultDialogTransition.sizeTransition,
+) {
+    private val transitionState = SeekableTransitionState(false)
+    private var finalEnterTransition by mutableStateOf<AnimatedContentTransitionScope<Boolean>.() -> EnterTransition>(
+        { EnterTransition.None })
+    private var finalExitTransition by mutableStateOf<AnimatedContentTransitionScope<Boolean>.() -> ExitTransition>(
+        { ExitTransition.None })
+    private var finalSizeTransition by mutableStateOf<(AnimatedContentTransitionScope<Boolean>.() -> SizeTransform?)?>(
+        null
+    )
+
+    private fun updateTransition(isPop: Boolean = true) {
+        finalEnterTransition = if (isPop) {
+            { EnterTransition.None }
+        } else {
+            { enterTransitionCreator(this, swipeEdge) }
+        }
+        finalExitTransition = if (isPop) {
+            { exitTransitionCreator(this, swipeEdge) }
+        } else {
+            { ExitTransition.None }
+        }
+        finalSizeTransition = sizeTransitionCreator?.let { sizeTransition -> { sizeTransition(this, swipeEdge) } }
+    }
+
     var isExpand by mutableStateOf(false)
         private set
 
     private val anim = Animatable(initialValue = 0f)
 
-    private fun <T> animSpec() = tween<T>(durationMillis = (animDuration * anim.value).fastRoundToInt(), easing = LinearEasing)
+    private fun <T> animSpec(targetValue: Float) = tween<T>(
+        durationMillis = (animDuration * abs(targetValue - anim.value)).fastRoundToInt(),
+        easing = LinearEasing
+    )
 
     val animValue: State<Float> get() = anim.asState()
 
@@ -361,6 +456,9 @@ class AppThemeDialogState(private val animDuration: Int = 300) {
     var inPredictiveBack by mutableStateOf(false)
         private set
 
+    var inPredictiveBackCancel by mutableStateOf(false)
+        private set
+
     fun expand() {
         isExpand = true
     }
@@ -372,16 +470,30 @@ class AppThemeDialogState(private val animDuration: Int = 300) {
     @OptIn(ExperimentalComposeUiApi::class)
     @Composable
     internal fun Install(onDismissRequest: () -> Unit, content: @Composable () -> Unit) {
+        val transition = rememberTransition(transitionState, label = "dialog")
+
         remember {
+            updateTransition(isPop = false)
             expand()
         }
         val scope = rememberCoroutineScope()
         LaunchedEffect(isExpand) {
             inPredictiveBack = false
             if (isExpand) {
-                anim.animateTo(1f, animationSpec = animSpec())
+                updateTransition(isPop = false)
+                transitionState.seekTo(anim.value, true)
+                anim.animateTo(1f, animationSpec = animSpec(1f)) {
+                    this@LaunchedEffect.launch {
+                        transitionState.seekTo(value, true)
+                    }
+                }
             } else {
-                anim.animateTo(0f, animationSpec = animSpec())
+                updateTransition(isPop = true)
+                anim.animateTo(0f, animationSpec = animSpec(0f)) {
+                    this@LaunchedEffect.launch {
+                        transitionState.seekTo(1 - value, false)
+                    }
+                }
                 onDismissRequest()
             }
         }
@@ -391,15 +503,39 @@ class AppThemeDialogState(private val animDuration: Int = 300) {
                 return@LaunchedEffect
             }
             anim.snapTo(1 - backProgress)
+            transitionState.seekTo(backProgress, false)
+        }
+
+        LaunchedEffect(inPredictiveBackCancel) {
+            if (inPredictiveBackCancel) {
+                anim.animateTo(1f, animationSpec = animSpec(1f)) {
+                    this@LaunchedEffect.launch {
+                        transitionState.seekTo(1 - value, false)
+                    }
+                }
+                anim.snapTo(1f)
+                transitionState.seekTo(0f)
+                transitionState.snapTo(true)
+                inPredictiveBackCancel = false
+            }
         }
 
         PredictiveBackHandler(enabled = true) { backFlow ->
             try {
-                backProgress = 0f
+                runCatching {
+                    updateTransition()
+                    backProgress = 0f
+                    inPredictiveBack = true
+                    inPredictiveBackCancel = false
+                }
                 backFlow.collect { event ->
                     inPredictiveBack = true
+                    val shouldUpdateTransition = swipeEdge != event.swipeEdge
                     backProgress = event.progress
                     swipeEdge = event.swipeEdge
+                    if (shouldUpdateTransition) {
+                        updateTransition()
+                    }
                 }
                 inPredictiveBack = false
                 backProgress = 1f
@@ -407,14 +543,25 @@ class AppThemeDialogState(private val animDuration: Int = 300) {
             } catch (e: CancellationException) {
                 inPredictiveBack = false
                 backProgress = 0f
-                expand()
-                scope.launch {
-                    anim.animateTo(1f, animationSpec = animSpec())
-                }
+                inPredictiveBackCancel = true
+//                expand()
             }
         }
 
-        content()
+        transition.AnimatedContent(
+            modifier = Modifier.fillMaxSize().graphicsLayer { alpha = anim.value },
+            transitionSpec = {
+                ContentTransform(
+                    initialContentExit = finalExitTransition.invoke(this),
+                    targetContentEnter = finalEnterTransition.invoke(this),
+                    sizeTransform = finalSizeTransition?.invoke(this),
+                )
+            }
+        ) { state ->
+            if (state) {
+                content()
+            }
+        }
     }
 }
 
@@ -452,9 +599,7 @@ fun AppThemeDialog(
         state.Install(onDismissRequest) {
             val direction = LocalLayoutDirection.current
             val deviceCorner = deviceRoundCornerPaddings().add(direction, 8.dp)
-            Box(Modifier.fillMaxWidth().fillMaxHeight().graphicsLayer {
-                alpha = state.animValue.value
-            }) {
+            Box(Modifier.fillMaxWidth().fillMaxHeight()) {
                 Column(Modifier.align(Alignment.Center).then(modifier)) {
                     val contentPadding = if (!title.isNullOrBlank()) {
                         AppThemeText(

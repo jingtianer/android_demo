@@ -5,4 +5,8 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:gestureColor">@android:color/transparent</item>
     </style>
+    <style name="DialogAnim" parent="android:Animation">
+<!--        <item name="android:windowEnterAnimation"></item>-->
+<!--        <item name="android:windowExitAnimation"></item>-->
+    </style>
 </resources>
