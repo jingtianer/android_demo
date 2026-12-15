@@ -1,8 +1,11 @@
 package com.jingtian.composedemo.ui.theme
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -21,13 +24,19 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.jingtian.composedemo.BuildKonfig
 import com.jingtian.composedemo.base.AppThemeBasicDialog
+import com.jingtian.composedemo.base.DialogHook
+import com.jingtian.composedemo.base.platformDialogProperties
 import com.jingtian.composedemo.main.rememberNativeBackInvoker
 import com.jingtian.composedemo.main.route.LocalRouterController
+import com.jingtian.composedemo.main.widget.AppScrim
 import com.jingtian.composedemo.utils.AppTheme
 import com.jingtian.composedemo.utils.BackgroundConfig
 import com.jingtian.composedemo.utils.UserStorage
+import com.jingtian.composedemo.viewmodels.GlobalSnapBar
 import com.jingtian.composedemo.viewmodels.appThemeViewModel
 import kotlin.math.min
 import kotlin.math.sqrt
@@ -242,6 +251,23 @@ fun DemoAppTheme(
 }
 
 @Composable
+private fun AppThemeWrapper(
+    content: @Composable () -> Unit
+) {
+    if (BuildKonfig.isAndroid) {
+        val localBackHandler = rememberNativeBackInvoker()
+        Dialog(onDismissRequest = { }, properties = platformDialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = false, dismissOnClickOutside = false)) {
+            DialogHook()
+            CompositionLocalProvider(LocalNativeBackInvoker provides localBackHandler) {
+                content()
+            }
+        }
+    } else {
+        content()
+    }
+}
+
+@Composable
 fun LocalDemoAppTheme(
     content: @Composable () -> Unit
 ) {
@@ -282,39 +308,30 @@ fun LocalDemoAppTheme(
         Color.White
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = {
-            CompositionLocalProvider(
+    AppThemeWrapper {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = Typography,
+            content = {
+                CompositionLocalProvider(
 //                LocalLabelViewConfig provides LabelViewConfig(),
-                LocalAppColorScheme provides colorScheme,
-                LocalTextStyle provides customTextStyle,
-                LocalAppPalette provides appPalette.copy(
-                    gradientColors = backgroundConfig,
-                    labelChecked = Color(mainColor).copy(alpha = 0x66 / 255f)
-                ),
-                LocalAppUIConstants provides AppUIConstants(),
-                LocalContentColor provides contentColor,
-                LocalSecondaryTextStyle provides customSecondaryTextStyle,
-                LocalMiddleButtonConfig provides middleButtonConfig,
-                LocalDensity provides UserStorage.scaledDensity(LocalDensity.current),
-                LocalDeviceRealDensity provides LocalDensity.current,
-                content = if (BuildKonfig.isAndroid) {
-                    {
-                        val localBackHandler = rememberNativeBackInvoker()
-                        AppThemeBasicDialog(modifier = Modifier.fillMaxSize(), windowInsets = WindowInsets(), background = {}, onDismissRequest = {}) {
-                            CompositionLocalProvider(LocalNativeBackInvoker provides localBackHandler) {
-                                content()
-                            }
-                        }
-                    }
-                } else {
-                    content
-                }
-            )
-        }
-    )
+                    LocalAppColorScheme provides colorScheme,
+                    LocalTextStyle provides customTextStyle,
+                    LocalAppPalette provides appPalette.copy(
+                        gradientColors = backgroundConfig,
+                        labelChecked = Color(mainColor).copy(alpha = 0x66 / 255f)
+                    ),
+                    LocalAppUIConstants provides AppUIConstants(),
+                    LocalContentColor provides contentColor,
+                    LocalSecondaryTextStyle provides customSecondaryTextStyle,
+                    LocalMiddleButtonConfig provides middleButtonConfig,
+                    LocalDensity provides UserStorage.scaledDensity(LocalDensity.current),
+                    LocalDeviceRealDensity provides LocalDensity.current,
+                    content = content
+                )
+            }
+        )
+    }
 }
 
 
