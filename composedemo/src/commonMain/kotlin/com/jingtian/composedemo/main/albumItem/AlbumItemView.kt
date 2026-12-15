@@ -44,6 +44,7 @@ import com.jingtian.composedemo.multiplatform.WeakRef
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -85,7 +86,6 @@ class AlbumItemViewStateHolder(
     val viewModel: AlbumViewModel,
     val albumItemRelation: AlbumItemRelation,
     val size: Dp,
-    val dpSize: Float,
     val padding: Dp,
     val currentSelectedItem: SnapshotStateMap<Long, AlbumItemRelation>,
     val enterEditState: MutableState<Boolean>,
@@ -107,13 +107,6 @@ class AlbumItemViewStateHolder(
 //        Log.d("jingtian", "initHolder: ${albumItemRelation.fileInfo.fileType.name}, ${albumItemRelation.fileInfo.storageId}")
     }
 
-    suspend fun initImage(scope: CoroutineScope) {
-//        logD("jingtian", "initImage: ${albumItemRelation.fileInfo.fileType.name}, ${albumItemRelation.fileInfo.storageId}")
-        if (imageBitmap == null) {
-            fetchImage(scope)
-        }
-    }
-
     private fun FileInfo.aspectRatio(): Float {
         return (this.intrinsicWidth.toFloat() / this.intrinsicHeight.toFloat()).takeIf {
             this.intrinsicHeight > 0 && this.intrinsicWidth > 0
@@ -128,7 +121,7 @@ class AlbumItemViewStateHolder(
 
     var webViewUri: MultiplatformFile? by mutableStateOf(null)
 
-    suspend fun fetchImage(scope: CoroutineScope) {
+    suspend fun fetchImage(scope: CoroutineScope, density: Density) {
 //        Log.d("jingtian", "fetchImage: ${albumItemRelation.fileInfo.fileType.name}, ${albumItemRelation.fileInfo.storageId}")
         withContext(Dispatchers.IO) {
             val uri = albumItemRelation.fileInfo.getFileUri() ?: return@withContext
@@ -137,7 +130,9 @@ class AlbumItemViewStateHolder(
                 FileType.IMAGE -> {
                     val (_, image) = BitMapCachePool.loadImage(
                         albumItemRelation.fileInfo,
-                        dpSize.toInt(),
+                        with(density) {
+                            size.roundToPx()
+                        },
                     )
                     val bitmap = image
                     withContext(Dispatchers.Main) {
@@ -153,7 +148,9 @@ class AlbumItemViewStateHolder(
                     FileStorageUtils.getThumbnail(
                         albumItemRelation.fileInfo,
                         scope, uri,
-                        maxWidth = dpSize.toInt(),
+                        maxWidth = with(density) {
+                            size.roundToPx()
+                        },
                     ) { bitmap ->
                         imageBitmap = bitmap
                         bitmap?.aspectRatio()?.let {
@@ -168,7 +165,9 @@ class AlbumItemViewStateHolder(
                     FileStorageUtils.getThumbnail(
                         albumItemRelation.fileInfo,
                         scope, uri,
-                        maxWidth = dpSize.toInt(),
+                        maxWidth = with(density) {
+                            size.roundToPx()
+                        },
                     ) { bitmap ->
                         imageBitmap = bitmap
                         bitmap?.aspectRatio()?.let {
@@ -193,7 +192,9 @@ class AlbumItemViewStateHolder(
                     FileStorageUtils.getThumbnail(
                         albumItemRelation.fileInfo,
                         scope, uri,
-                        maxWidth = dpSize.toInt(),
+                        maxWidth = with(density) {
+                            size.roundToPx()
+                        },
                     ) { bitmap ->
                         imageBitmap = bitmap
                         if (bitmap == null && BuildKonfig.isAndroid) {
@@ -219,7 +220,6 @@ fun AlbumItemView(
     showEditDialogState: MutableState<AlbumItemRelation?>
 ) {
     val itemId = Triple(albumItemRelation.albumItem.itemId ?: DataBase.INVALID_ID, albumItemRelation.albumItem.fileId, albumItemRelation.fileInfo.storageId) ?: return
-    val dpSize = size.dpValue()
     val viewModel: AlbumViewModel = albumViewModel()
     val stateHolder = remember(itemId) {
         albumViewMap.getOrPutSoftRef(itemId) {
@@ -228,7 +228,6 @@ fun AlbumItemView(
                 viewModel,
                 albumItemRelation,
                 size,
-                dpSize,
                 padding,
                 currentSelectedItem,
                 enterEditState,
@@ -253,8 +252,9 @@ fun AlbumItemViewStateHolder.AlbumItemView() {
     val scope = rememberCoroutineScope()
     val itemId = albumItemRelation.albumItem.itemId ?: DataBase.INVALID_ID
     val isSelected = currentSelectedItem.containsKey(itemId)
-    LaunchedEffect(this) {
-        initImage(scope)
+    val density = LocalDensity.current
+    LaunchedEffect(this, density) {
+        fetchImage(scope, density)
     }
 
     val fileTypeIcon = when (albumItemRelation.fileInfo.fileType) {
@@ -268,7 +268,7 @@ fun AlbumItemViewStateHolder.AlbumItemView() {
     val albumItemLauncher = rememberAlbumLauncher { result->
         if (result.toInt() == -1) {
             scope.launch {
-                fetchImage(scope)
+                fetchImage(scope, density)
             }
         }
     }
@@ -278,7 +278,7 @@ fun AlbumItemViewStateHolder.AlbumItemView() {
     LaunchedEffect(imageInvalid.value) {
         if (imageInvalid.value == this@AlbumItemView.albumItemRelation.fileInfo.storageId) {
             scope.launch {
-                fetchImage(scope)
+                fetchImage(scope, density)
                 viewModel.imageInvalid.value = DataBase.INVALID_ID
             }
         }
@@ -310,7 +310,7 @@ fun AlbumItemViewStateHolder.AlbumItemView() {
                             albumItemLauncher.launch(albumItemRelation)
                         }
                         scope.launch(Dispatchers.IO) {
-                            fetchImage(scope)
+                            fetchImage(scope, density)
                         }
                     }
                 })
