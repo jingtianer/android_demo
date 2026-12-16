@@ -2,18 +2,25 @@ package com.jingtian.composedemo.utils
 
 import androidx.annotation.FloatRange
 import androidx.compose.foundation.gestures.TransformableState
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
+import com.jingtian.composedemo.BuildKonfig
+import com.jingtian.composedemo.base.screenHeight
+import com.jingtian.composedemo.base.screenWidth
 import com.jingtian.composedemo.dao.model.User
 import com.jingtian.composedemo.multiplatform.getJsonStorage
 import com.jingtian.composedemo.multiplatform.getLongStorage
 import com.jingtian.composedemo.multiplatform.getRawStorage
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
+import kotlin.math.min
 import kotlin.math.roundToLong
 
 @kotlinx.serialization.Serializable
@@ -243,11 +250,25 @@ object UserStorage {
     fun updateScale(scale: Float) {
         _appScaleFactor = scale.coerceIn(MIN_APP_SCALE_FACTOR, MAX_APP_SCALE_FACTOR)
     }
+    const val DESIRED_DEVICE_WIDTH = 380
 
-    fun scaledDensity(currentDensity: Density): Density {
-        return Density(
-            currentDensity.density * appScaleFactor.value,
-            currentDensity.fontScale
-        )
+    @Composable
+    fun scaledDensity(currentDensity: Density): State<Density> {
+        val screenWidth = screenWidth()
+        val screenHeight = screenHeight()
+        val minDim = min(screenWidth, screenHeight)
+        val deviceScale = if (minDim < DESIRED_DEVICE_WIDTH && !BuildKonfig.isDesktop) {
+            minDim / DESIRED_DEVICE_WIDTH
+        } else {
+            1f
+        }
+        return remember {
+            derivedStateOf {
+                Density(
+                    currentDensity.density * appScaleFactor.value * deviceScale,
+                    currentDensity.fontScale
+                )
+            }
+        }
     }
 }

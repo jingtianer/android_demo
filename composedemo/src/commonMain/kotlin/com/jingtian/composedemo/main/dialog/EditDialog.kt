@@ -292,7 +292,7 @@ private fun EditDialogState.EditDialog(albumData: List<Album>, onDismiss: ()->Un
         min(
             screenWidth(),
             screenHeight()
-        ) / 2, 180
+        ) / 2, 180f
     ).dp
     val imageDpSize = imageWidth.dpValue()
 

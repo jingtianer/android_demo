@@ -266,8 +266,9 @@ private object SettingsPageState {
             }
         }
         val deviceRealDensity = LocalDeviceRealDensity.current
+        val scaledDensity by UserStorage.scaledDensity(deviceRealDensity)
         LaunchedEffect(Unit) {
-            currentAppDensity = UserStorage.scaledDensity(deviceRealDensity)
+            currentAppDensity = scaledDensity
         }
         LaunchedEffect(Unit) {
             globalAlphaAnim.animateTo(1f)
@@ -328,10 +329,11 @@ val LocalHazeState: ProvidableCompositionLocal<HazeState?> =
 fun AppScale() {
     val deviceRealDensity = LocalDeviceRealDensity.current
     val appScaleFactor by UserStorage.appScaleFactor
+    val scaledDensity by UserStorage.scaledDensity(deviceRealDensity)
     val appScaleSliderState = rememberSliderState(
         value = UserStorage.appScaleToSlider(appScaleFactor),
         onValueChangeFinished = {
-            currentAppDensity = UserStorage.scaledDensity(deviceRealDensity)
+            currentAppDensity = scaledDensity
         },
         valueRange = 0f..1f
     )
@@ -423,10 +425,11 @@ fun AppClearButtons() {
 fun ResetAllColor() {
     val isDark = LocalAppPalette.current.isDark
     val deviceRealDensity = LocalDeviceRealDensity.current
+    val scaledDensity by UserStorage.scaledDensity(deviceRealDensity)
     Box(modifier = Modifier.fillMaxWidth().globalVisual()) {
         Button(onClick = {
             UserStorage.resetColors(isDark)
-            currentAppDensity = UserStorage.scaledDensity(deviceRealDensity)
+            currentAppDensity = scaledDensity
         }, modifier = Modifier.width(160.dp).height(36.dp).align(Alignment.CenterEnd)) {
             Text("恢复所有设置", modifier = Modifier.align(Alignment.CenterVertically))
         }

@@ -3,7 +3,7 @@ package com.jingtian.composedemo.base
 import androidx.compose.runtime.Composable
 
 @Composable
-expect fun screenWidth(): Int
+expect fun screenWidth(): Float
 
 @Composable
-expect fun screenHeight(): Int
+expect fun screenHeight(): Float

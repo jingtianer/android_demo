@@ -222,7 +222,7 @@ private fun AddItemDialogState.AddItemDialog(totalLabelList: List<String>, album
         min(
             screenWidth(),
             screenHeight()
-        ) / 2, 180
+        ) / 2, 180f
     ).dp
 
     val imageDpSize = imageWidth.dpValue()

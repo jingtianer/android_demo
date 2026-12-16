@@ -30,9 +30,11 @@ import com.jingtian.composedemo.BuildKonfig
 import com.jingtian.composedemo.base.AppThemeBasicDialog
 import com.jingtian.composedemo.base.DialogHook
 import com.jingtian.composedemo.base.platformDialogProperties
+import com.jingtian.composedemo.base.screenWidth
 import com.jingtian.composedemo.main.rememberNativeBackInvoker
 import com.jingtian.composedemo.main.route.LocalRouterController
 import com.jingtian.composedemo.main.widget.AppScrim
+import com.jingtian.composedemo.multiplatform.logD
 import com.jingtian.composedemo.utils.AppTheme
 import com.jingtian.composedemo.utils.BackgroundConfig
 import com.jingtian.composedemo.utils.UserStorage
@@ -326,8 +328,8 @@ fun LocalDemoAppTheme(
                 LocalContentColor provides contentColor,
                 LocalSecondaryTextStyle provides customSecondaryTextStyle,
                 LocalMiddleButtonConfig provides middleButtonConfig,
-                LocalDensity provides UserStorage.scaledDensity(LocalDensity.current),
                 LocalDeviceRealDensity provides LocalDensity.current,
+                LocalDensity provides UserStorage.scaledDensity(LocalDensity.current).value,
                 content = content
             )
         }

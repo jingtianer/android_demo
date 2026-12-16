@@ -24,7 +24,7 @@ const val LOG_LEVEL_WTF = 3
 const val LOG_LEVEL_INFO = 4
 const val LOG_LEVEL_VERBOSE = 5
 
-val LOG_LEVEL: LogLevel = LOG_LEVEL_NONE
+val LOG_LEVEL: LogLevel = LOG_LEVEL_VERBOSE
 
 expect fun printLog(level: LogLevel, tag: String, msg: String)
 expect fun printLog(level: LogLevel, tag: String, msg: String, t: Throwable?)
