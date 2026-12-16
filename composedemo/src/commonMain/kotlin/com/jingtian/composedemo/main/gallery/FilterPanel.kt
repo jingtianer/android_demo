@@ -406,7 +406,7 @@ fun SimpleModalBottomSheet(
 fun ColumnScope.FilterPanelScaffold(
     labelItemHeight: Dp,
     fixedFilters: @Composable () -> Unit,
-    labelFilters: @Composable (Modifier) -> Unit
+    labelFilters: @Composable (Modifier, AdaptiveColumnScrollState?) -> Unit
 ) {
     when(LocalLayoutStyle.current) {
         LayoutStyle.SinglePage -> {
@@ -420,7 +420,7 @@ fun ColumnScope.FilterPanelScaffold(
                     1f,
                     minHeight = labelItemHeight * 3,
                     maxHeight = labelItemHeight * 3
-                ))
+                ), adaptiveColumnScrollState)
             }
         }
         LayoutStyle.MultiPage -> {
@@ -432,7 +432,7 @@ fun ColumnScope.FilterPanelScaffold(
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Spacer(Modifier.height(4.dp))
-                    labelFilters(Modifier.weight(1f))
+                    labelFilters(Modifier.weight(1f), null)
                 }
             }
         }
@@ -498,7 +498,6 @@ fun FilterPanel(
                     )
                 )
             }
-            val adaptiveColumnScrollState = rememberAdaptiveColumnScrollState()
 
             val labelItemHeight =
                 LocalAppUIConstants.current.filterLabelHeight + LocalAppUIConstants.current.filterLabelPaddings[3] * 2
@@ -561,7 +560,7 @@ fun FilterPanel(
                         }
                     }
                 },
-                labelFilters = { modifier ->
+                labelFilters = { modifier, adaptiveColumnScrollState ->
                     Box(
                         modifier = Modifier.fillMaxWidth().padding(
                             horizontal = horizontalPadding + horizontalInnerPadding,
@@ -629,11 +628,13 @@ fun FilterPanel(
                             Row(Modifier.align(Alignment.CenterEnd)) {
                                 if (filterConfig.value.isInSearch.value) {
                                     val focusRequester = remember { FocusRequester() }
-                                    LaunchedEffect(filterConfig.value.isInSearch.value) {
-                                        if (filterConfig.value.isInSearch.value) {
-                                            focusRequester.requestFocus()
-                                            delay(400)
-                                            adaptiveColumnScrollState.scrollTo(adaptiveColumnScrollState.scrollRange.intValue)
+                                    if (adaptiveColumnScrollState != null) {
+                                        LaunchedEffect(filterConfig.value.isInSearch.value) {
+                                            if (filterConfig.value.isInSearch.value) {
+                                                focusRequester.requestFocus()
+                                                delay(400)
+                                                adaptiveColumnScrollState.scrollTo(adaptiveColumnScrollState.scrollRange.intValue)
+                                            }
                                         }
                                     }
                                     DisposableEffect(Unit) {
