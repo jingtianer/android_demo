@@ -26,6 +26,7 @@ import com.jingtian.composedemo.main.dialog.AddHttpServerDialog
 import com.jingtian.composedemo.main.gallery.GalleryFunctionView
 import com.jingtian.composedemo.main.gallery.GalleryFunctions
 import com.jingtian.composedemo.main.widget.AdaptiveFlowRow
+import com.jingtian.composedemo.main.widget.AdaptiveFlowRowMeasurePolicy
 import com.jingtian.composedemo.navigation.rememberDocumentPicker
 import com.jingtian.composedemo.navigation.rememberFileShare
 import com.jingtian.composedemo.utils.share.ShareUtils
@@ -40,7 +41,10 @@ import kotlinx.coroutines.launch
 fun DrawerFunctionArea() {
     var dialogState by remember { mutableStateOf(false) }
     var dialogHttpState by remember { mutableStateOf(false) }
-    AdaptiveFlowRow(modifier = Modifier.fillMaxWidth()) {
+    AdaptiveFlowRow(
+        adaptiveFlowRowMeasurePolicy = AdaptiveFlowRowMeasurePolicy.Grid,
+        modifier = Modifier.fillMaxWidth()
+    ) {
         DrawerFunctionView(
             modifier = Modifier.fillMaxWidth(),
             onClick = {
