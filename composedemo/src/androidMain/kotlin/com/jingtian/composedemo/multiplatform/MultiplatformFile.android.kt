@@ -16,7 +16,7 @@ import java.io.ByteArrayInputStream
 private object MultiplatformFileFactory : IMultiplatformFileFactory {
     override fun fromFile(rawContent: ByteArray, extension: String?): MultiplatformFile? {
         if (BuildKonfig.isRemote) {
-            val uri = ByteArrayInputStream(rawContent).readAsUri() ?: return null
+            val uri = ByteArrayInputStream(rawContent).readAsUri()
             if (uri?.scheme?.startsWith("jingtian") == true) {
                 RemoteUriUtils.parse(uri)?.let {
                     return it
