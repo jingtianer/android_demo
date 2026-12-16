@@ -14,19 +14,24 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyRow
@@ -83,6 +88,9 @@ import com.jingtian.composedemo.ui.theme.physicalWindowInsets
 import com.jingtian.composedemo.ui.theme.physicalWindowInsetsPadding
 import com.jingtian.composedemo.BuildKonfig
 import com.jingtian.composedemo.base.AppThemeConfirmDialog
+import com.jingtian.composedemo.base.add
+import com.jingtian.composedemo.base.copy
+import com.jingtian.composedemo.base.plus
 import com.jingtian.composedemo.base.resources.DrawableIcon
 import com.jingtian.composedemo.dao.DataBase
 import com.jingtian.composedemo.dao.model.Album
@@ -349,6 +357,11 @@ fun GalleryStateHolder.Gallery() {
 
     val focusRequester = FocusRequester()
 
+    val windowInsetsTop = physicalWindowInsets(WindowInsets.safeDrawing).only(WindowInsetsSides.Top)
+    val windowInsetsBottom = physicalWindowInsets(WindowInsets.safeDrawing).only(WindowInsetsSides.Bottom)
+    val windowInsetsStart = physicalWindowInsets(WindowInsets.safeDrawing).only(WindowInsetsSides.Start)
+    val windowInsetsEnd = physicalWindowInsets(WindowInsets.safeDrawing).only(WindowInsetsSides.End)
+
 //    val filterChanged by viewModel.filterCheckChanged.observeAsState()
     LaunchedEffect(
 //        filterChanged,
@@ -386,7 +399,6 @@ fun GalleryStateHolder.Gallery() {
                 .average().toFloat()
         }
         val scaledDensity by scaleState.scaledDensity()
-        val naviBarInsets = physicalWindowInsets(WindowInsets.navigationBars).asPaddingValues()
         LazyVerticalStaggeredGrid(
             columns = StaggeredGridCells.Adaptive((size * scaleState.scaleFactor)),
             verticalItemSpacing = galleryItemPadding * 2 * scaleState.scaleFactor,
@@ -468,7 +480,7 @@ fun GalleryStateHolder.Gallery() {
 //                                    .map { "{${it.index}, ${it.offset.y}, ${it.size.height}}" }
 //                                    .fastJoinToString { it }
                         scrollOffsetY =
-                            getScrollOffset() / galleryScrollState.layoutInfo.totalItemsCount * galleryScrollState.layoutInfo.viewportSize.height.toFloat()
+                            getScrollOffset() / galleryScrollState.layoutInfo.totalItemsCount * scrollContentTotalHeight
                         updateScrollOffset()
 //                            Log.d("jingtian", "onPostScroll: $info")
                         return super.onPostScroll(consumed, available, source)
@@ -476,11 +488,9 @@ fun GalleryStateHolder.Gallery() {
                 })
             ,
             contentPadding = PaddingValues(
-                start = naviBarInsets.calculateStartPadding(LocalLayoutDirection.current),
-                top = headerHeight.dp + naviBarInsets.calculateTopPadding(),
-                end = naviBarInsets.calculateEndPadding(LocalLayoutDirection.current),
-                bottom = naviBarInsets.calculateBottomPadding() + bottomBarHeight
-            ),
+                top = headerHeight.dp,
+                bottom = bottomBarHeight
+            ).add(direction = LocalLayoutDirection.current, (windowInsetsBottom + windowInsetsStart + windowInsetsEnd).asPaddingValues()),
             state = galleryScrollState,
         ) {
             items(
@@ -547,7 +557,8 @@ fun GalleryStateHolder.Gallery() {
             Modifier
                 .width(scrollAreaWidth)
                 .fillMaxHeight()
-                .padding(top = headerHeight.dp, bottom = naviBarInsets.calculateBottomPadding())
+                .padding(top = headerHeight.dp, bottom = bottomBarHeight)
+                .padding((windowInsetsEnd + windowInsetsBottom).asPaddingValues())
                 .align(Alignment.TopEnd)
                 .pointerInput(this@Gallery) {
                     detectDragGestures(
@@ -619,12 +630,13 @@ fun GalleryStateHolder.Gallery() {
         )
         Column(
             modifier = Modifier.fillMaxWidth()
+                .padding((windowInsetsStart + windowInsetsEnd).asPaddingValues())
                 .onSizeChanged { with(density) { headerHeight = it.height.toDp().value } }
         ) {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .physicalWindowInsetsPadding(WindowInsets.statusBars)
+                    .padding(windowInsetsTop.asPaddingValues())
                     .padding(
                         start = galleryItemPadding * 2,
                         end = galleryItemPadding * 2,
@@ -806,7 +818,7 @@ fun GalleryStateHolder.Gallery() {
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .physicalWindowInsetsPadding(WindowInsets.navigationBars)
+                    .padding((windowInsetsStart + windowInsetsEnd + windowInsetsBottom).asPaddingValues())
                     .height(bottomBarHeight)
                     .align(Alignment.BottomCenter)
             ) {

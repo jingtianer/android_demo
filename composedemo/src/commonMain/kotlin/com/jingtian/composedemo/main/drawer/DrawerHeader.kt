@@ -67,7 +67,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.sqrt
 import com.jingtian.composedemo.base.resources.getPainter
+import com.jingtian.composedemo.base.screenHeight
+import com.jingtian.composedemo.base.screenWidth
+import com.jingtian.composedemo.ui.theme.LocalDeviceRealDensity
+import com.jingtian.composedemo.utils.deviceRealDp
 import kotlinx.coroutines.IO
+import kotlin.math.min
 
 @Composable
 fun DrawerHeader() {
@@ -75,7 +80,7 @@ fun DrawerHeader() {
     var userDesc by remember { mutableStateOf(DEFAULT_DESC) }
     var userAvatarImage by remember { mutableStateOf<ImageBitmap?>(null) }
 
-    val avatarSize = DrawerDefaults.MaximumDrawerWidth * (1 - goldenRatio)
+    val avatarSize = (min(screenWidth(), screenHeight()).dp * goldenRatio * goldenRatio).deviceRealDp()
     val borderSize = 2.dp
     val iconSize = avatarSize / 8f
 
@@ -163,8 +168,6 @@ fun DrawerHeader() {
     Column(
         Modifier
             .fillMaxWidth()
-            .drawerBackground()
-            .physicalWindowInsetsPadding(WindowInsets.systemBars)
     ) {
         val currentUserAvatarImage = userAvatarImage
 
@@ -187,12 +190,7 @@ fun DrawerHeader() {
         Box(
             Modifier
                 .fillMaxWidth()
-                .padding(start = 6.dp, top = 6.dp, end = 6.dp)
-                .background(
-                    color = LocalAppPalette.current.cardBg, shape = RoundedCornerShape(4.dp)
-                )
-                .align(Alignment.CenterHorizontally)
-                .padding(vertical = 6.dp, horizontal = 6.dp)
+                .padding(start = 12.dp, end = 12.dp)
         ) {
             Row {
                 Box {

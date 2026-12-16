@@ -6,6 +6,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.util.fastForEach
 import androidx.compose.ui.util.fastMap
 import kotlin.math.max
@@ -78,7 +79,7 @@ fun AdaptiveFlowRow(modifier: Modifier = Modifier, content: @Composable () -> Un
 
                 }
             }
-            val viewportWidth = constraints.constrainHeight(contentWidth)
+            val viewportWidth = constraints.constrainWidth(contentWidth)
             val viewportHeight = constraints.constrainHeight(contentHeight)
             layout(viewportWidth, viewportHeight) {
                 var y = 0

@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -281,6 +282,15 @@ fun PaddingValues.add(
 ): PaddingValues {
     return add(direction, start = addon, end = addon, top = addon, bottom = addon)
 }
+
+fun PaddingValues.add(
+    direction: LayoutDirection,
+    addon: PaddingValues,
+): PaddingValues {
+    return add(direction, start = addon.calculateStartPadding(direction), end = addon.calculateEndPadding(direction), top = addon.calculateTopPadding(), bottom = addon.calculateBottomPadding())
+}
+
+operator fun WindowInsets.plus(other: WindowInsets): WindowInsets = this.add(other)
 
 fun PaddingValues.add(
     direction: LayoutDirection,

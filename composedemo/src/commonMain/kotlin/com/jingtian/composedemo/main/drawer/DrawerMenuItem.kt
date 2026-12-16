@@ -21,6 +21,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxDefaults
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
@@ -28,10 +29,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,6 +59,7 @@ import com.jingtian.composedemo.main.settings.rememberCollapseDrawerState
 import com.jingtian.composedemo.viewmodels.albumViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
@@ -195,20 +202,33 @@ private fun DrawerItem(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        val swipeToDismissBoxState = rememberSwipeToDismissBoxState(confirmValueChange = { value ->
-            when (value) {
-                SwipeToDismissBoxValue.StartToEnd -> {
-                    onDelete()
-                    false
-                }
-
-                else -> false
-            }
-        })
+//        val swipeToDismissBoxState = rememberSwipeToDismissBoxState(confirmValueChange = { value ->
+//            when (value) {
+//                SwipeToDismissBoxValue.StartToEnd -> {
+//                    onDelete()
+//                    false
+//                }
+//
+//                else -> false
+//            }
+//        }
+        val swipeToDismissBoxState = rememberSwipeToDismissBoxState(
+            SwipeToDismissBoxValue.Settled,
+            SwipeToDismissBoxDefaults.positionalThreshold
+        )
+        val scope = rememberCoroutineScope()
         SwipeToDismissBox(
             swipeToDismissBoxState,
             modifier = Modifier.fillMaxHeight(),
             enableDismissFromEndToStart = false,
+            onDismiss = {value ->
+                if (value == SwipeToDismissBoxValue.StartToEnd) {
+                    onDelete()
+                }
+                scope.launch(Dispatchers.Main) {
+                    swipeToDismissBoxState.reset()
+                }
+            },
             backgroundContent = {
                 Row {
                     Image(
@@ -226,7 +246,12 @@ private fun DrawerItem(
             swipeContent {
                 Row(
                     modifier = Modifier.fillMaxWidth()
-                        .background(LocalAppPalette.current.drawerBg)
+                        .drawBehind {
+                            drawRect(
+                                color = Color.Transparent,
+                                blendMode = BlendMode.DstIn,
+                            )
+                        }
                         .wrapContentHeight()
                         .padding(8.dp),
                     verticalAlignment = Alignment.CenterVertically

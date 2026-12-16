@@ -80,6 +80,12 @@ class GalleryStateHolder(val album: IndexedValue<Album>, val currentSelectedAlbu
     val searchGalleryScrollState by lazy { LazyStaggeredGridState(0, 0) }
     val galleryScrollState get() = if (gallerySearchEnabled) searchGalleryScrollState else defaultGalleryScrollState
 
+    val scrollContentTotalHeight by derivedStateOf {
+        galleryScrollState.layoutInfo.let {
+            it.viewportSize.height.toFloat() - it.beforeContentPadding - it.afterContentPadding
+        }
+    }
+
     var showEditDialog by mutableStateOf(false)
     var showConfirmDeleteDialog by mutableStateOf(false)
     var showMoveToDialog by mutableStateOf(false)
@@ -144,7 +150,7 @@ class GalleryStateHolder(val album: IndexedValue<Album>, val currentSelectedAlbu
 
     suspend fun updateScrollItem() {
         val y = scrollOffsetY
-        val totalHeight = galleryScrollState.layoutInfo.viewportSize.height.toFloat()
+        val totalHeight = scrollContentTotalHeight
         val totalItemCount = galleryScrollState.layoutInfo.totalItemsCount
         val scrollPercent = (y / totalHeight) * totalItemCount
         val targetItem = scrollPercent
@@ -158,7 +164,7 @@ class GalleryStateHolder(val album: IndexedValue<Album>, val currentSelectedAlbu
         val y = scrollOffsetY - scrollBarSize[1] / 2
 //        Log.d("jingtian", "updateScrollOffset: $y")
 //        println("updateScrollOffset ${galleryScrollState.layoutInfo.viewportSize.height.toFloat() - scrollBarSize[1]}, ${galleryScrollState.layoutInfo.viewportSize.height.toFloat()}, ${scrollBarSize[1]}")
-        scrollBarOffset[1] = y.coerceIn(0f, max(0f, galleryScrollState.layoutInfo.viewportSize.height.toFloat() - scrollBarSize[1]))
+        scrollBarOffset[1] = y.coerceIn(0f, max(0f, scrollContentTotalHeight - scrollBarSize[1]))
     }
 
     init {

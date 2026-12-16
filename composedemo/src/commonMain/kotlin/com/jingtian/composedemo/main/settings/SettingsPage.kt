@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
@@ -114,7 +115,7 @@ fun SettingsPage(navController: SimpleNavHostController) {
                     .appBackground()
             )
             LazyColumn(
-                modifier = Modifier.fillMaxSize().physicalWindowInsetsPadding(WindowInsets.statusBars.add(WindowInsets.ime))
+                modifier = Modifier.fillMaxSize().physicalWindowInsetsPadding(WindowInsets.safeDrawing)
             ) {
                 item {
                     SettingsCollapsableWrapper(DrawableIcon.DrawableScale, "应用缩放") {
