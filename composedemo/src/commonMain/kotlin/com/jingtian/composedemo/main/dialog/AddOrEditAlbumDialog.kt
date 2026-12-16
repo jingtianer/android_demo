@@ -39,18 +39,18 @@ fun AddOrEditAlbumDialog(album: Album? = null, onDismiss: () -> Unit) {
         title = "添加合集",
         onDismissRequest = onDismiss,
         properties = platformDialogProperties(dismissOnClickOutside = false),
-        onNegative = { true },
+        onNegative = { it.hide() },
         onPositive = onPositive@{
             if (albumName.isNullOrBlank()) {
                 viewModel.sendMessage("添加/编辑失败: 合集名称不能为空")
-                return@onPositive false
+                return@onPositive
             }
             if (album != null) {
                 viewModel.editAlbum(Album(albumName = albumName, albumId = album.albumId))
             } else {
                 viewModel.addAlbum(Album(albumName = albumName))
             }
-            true
+            it.hide()
         }
     ) { paddingValues, actionButtons ->
         Column(Modifier.padding(paddingValues)) {

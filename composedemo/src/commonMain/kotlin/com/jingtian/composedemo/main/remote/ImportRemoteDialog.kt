@@ -171,9 +171,9 @@ fun ImportRemoteDialogStateHolder.ImportRemoteDialog(album: Album, onDismiss: ()
         title = "远程SFTP服务器",
         onDismissRequest = onDismiss,
         properties = platformDialogProperties(usePlatformDefaultWidth = false),
-        onNegative = { true },
+        onNegative = { it.hide() },
         onPositive = {
-            true
+            it.hide()
         }
     ) { paddingValues, actionButtons ->
         val viewModel: AlbumViewModel = albumViewModel()
@@ -278,22 +278,22 @@ fun ImportRemoteDialogStateHolder.SftpServerEditDialog(
         }
         return
     }
-    val state = remember { AppThemeDialogState() }
     AppThemeDialog(
         title = if (isEdit) "编辑服务器" else "添加服务器",
         onDismissRequest = {
             sftpServer.reset()
+            onDismiss()
         },
         properties = platformDialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false),
         onNegative = {
             sftpServer.reset()
-            true
+            it.hide()
         },
         onMiddleClick = if (isEdit) {
             {
                 sftpServer.reset()
                 removeSftpServer(sftpServer)
-                true
+                it.hide()
             }
         } else {
             null
@@ -302,14 +302,13 @@ fun ImportRemoteDialogStateHolder.SftpServerEditDialog(
             if (!isEdit) {
                 addSftpServer(viewModel, sftpServer) {
                     sftpServer.authed = true
-                    state.hide()
+                    it.hide()
                 }
             } else {
                 updateHolder(viewModel, sftpServer) {
-                    state.hide()
+                    it.hide()
                 }
             }
-            false
         }
     ) { paddingValues, actionButtons ->
         LazyColumn(
@@ -461,13 +460,13 @@ fun SftpServerDescView(
             }
     ) {
         OutlinedTextField(sftpServer.serverName, {}, modifier = Modifier
-            .fillMaxWidth(0.9f)
+            .fillMaxWidth()
             .align(Alignment.CenterHorizontally)
             .wrapContentHeight(), enabled = false, readOnly = true, maxLines = 1, label = {
             AppThemeText("${sftpServer.ip}:${sftpServer.port}")
         })
         OutlinedTextField(sftpServer.userName, {}, modifier = Modifier
-            .fillMaxWidth(0.9f)
+            .fillMaxWidth()
             .align(Alignment.CenterHorizontally)
             .wrapContentHeight(), enabled = false, readOnly = true, maxLines = 1, label = {
             AppThemeText(sftpServer.path)

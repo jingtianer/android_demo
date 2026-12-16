@@ -40,11 +40,11 @@ fun MoveToDialog(albumItemRelation: Collection<AlbumItemRelation>, album: Album,
     AppThemeDialog(
         title = "移动到：${currentSelectedAlbum.albumName}",
         onDismissRequest = onDismiss,
-        onNegative = { true }, onPositive = {
+        onNegative = { it.hide() }, onPositive = {
             if (album.albumId != currentSelectedAlbum.albumId) {
                 viewModel.moveItems(currentSelectedAlbum, albumItemRelation)
             }
-            true
+            it.hide()
         }) { paddingValues, actionButtons ->
         Column(Modifier.fillMaxWidth().fillMaxHeight(LocalAppUIConstants.current.dialogPercent).padding(paddingValues)) {
             LazyColumn(Modifier.weight(1f)) {

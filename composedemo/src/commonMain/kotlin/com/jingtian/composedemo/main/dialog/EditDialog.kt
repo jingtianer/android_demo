@@ -332,15 +332,13 @@ private fun EditDialogState.EditDialog(albumData: List<Album>, onDismiss: ()->Un
             ),
         )
     ) {
-        val state = remember { AppThemeDialogState() }
         AppThemeDialog(
-            state = state,
             modifier = Modifier
                 .fillMaxWidth(LocalAppUIConstants.current.dialogPercent)
                 .fillMaxHeight(LocalAppUIConstants.current.dialogPercent)
                 .wrapContentHeight()
             ,
-            onNegative = { true },
+            onNegative = { it.hide() },
 //            onMiddleClick = {
 //                deleteItem()
 //                true
@@ -348,9 +346,8 @@ private fun EditDialogState.EditDialog(albumData: List<Album>, onDismiss: ()->Un
             onMiddleClick = null,
             onPositive = {
                 saveItem(scope) {
-                    state.hide()
+                    it.hide()
                 }
-                false
             },
             onDismissRequest = onDismiss,
             properties = platformDialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)

@@ -229,13 +229,15 @@ fun AppThemeConfirmDialog(
     ),
     properties: DialogProperties = platformDialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = true),
     reversed: Boolean = false,
-    onMiddleClick: (() -> Boolean)? = null,
-    onNegative: (() -> Boolean)? = { true },
-    onPositive: (() -> Boolean)? = { true },
-    onDismissRequest: () -> Unit = { },
+    onMiddleClick: ((AppThemeDialogState) -> Unit)? = null,
+    onNegative: ((AppThemeDialogState) -> Unit)? = { it.hide() },
+    onPositive: ((AppThemeDialogState) -> Unit)? = { it.hide() },
+    onDismissRequest: () -> Unit,
     content: @Composable () -> Unit = {}
 ) {
+    val state: AppThemeDialogState = remember { AppThemeDialogState() }
     AppThemeDialog(
+        state = state,
         modifier = Modifier
             .fillMaxWidth(LocalAppUIConstants.current.dialogPercent)
             .clipDeviceRoundCorner()
@@ -580,10 +582,10 @@ fun AppThemeDialog(
     ),
     reversed: Boolean = false,
     properties: DialogProperties = platformDialogProperties(usePlatformDefaultWidth = false),
-    onNegative: (() -> Boolean)? = { true },
-    onMiddleClick: (() -> Boolean)? = null,
-    onPositive: (() -> Boolean)? = { true },
-    onDismissRequest: () -> Unit =  { onNegative?.invoke() },
+    onNegative: ((AppThemeDialogState) -> Unit)? = { },
+    onMiddleClick: ((AppThemeDialogState) -> Unit)? = null,
+    onPositive: ((AppThemeDialogState) -> Unit)? = { },
+    onDismissRequest: () -> Unit,
     content: @Composable ColumnScope.(
         paddingValues: PaddingValues,
         actionButton: @Composable () -> Unit
@@ -627,9 +629,7 @@ fun AppThemeDialog(
                             if (onPositive != null) {
                                 Button(
                                     onClick = {
-                                        if (onPositive()) {
-                                            state.hide()
-                                        }
+                                        onPositive(state)
                                     },
                                 ) {
                                     AppThemeText("确认")
@@ -642,9 +642,7 @@ fun AppThemeDialog(
                             if (onMiddleClick != null) {
                                 Button(
                                     onClick = {
-                                        if (onMiddleClick()) {
-                                            state.hide()
-                                        }
+                                        onMiddleClick(state)
                                     },
                                     colors = LocalMiddleButtonConfig.current.colors,
                                 ) {
@@ -661,9 +659,7 @@ fun AppThemeDialog(
                             if (onNegative != null) {
                                 Button(
                                     onClick = {
-                                        if (onNegative()) {
-                                            state.hide()
-                                        }
+                                        onNegative(state)
                                     },
                                 ) {
                                     AppThemeText("取消")

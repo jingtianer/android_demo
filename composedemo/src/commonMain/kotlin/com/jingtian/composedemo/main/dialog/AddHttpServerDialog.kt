@@ -56,14 +56,13 @@ fun AddHttpServerDialog(httpServerEntity: HttpServerEntity?, onDismiss: () -> Un
             .wrapContentHeight()
             .clipDeviceRoundCorner()
             .background(LocalAppPalette.current.dialogBg),
-        title = "添加Http服务器",
+        title = if (httpServerEntity != null) "编辑Http服务器" else "添加Http服务器",
         properties = platformDialogProperties(dismissOnClickOutside = false),
         onDismissRequest = onDismiss,
-        onNegative = { true },
+        onNegative = { it.hide() },
         onPositive = onPositive@{
             if (port.toIntOrNull() == null) {
                 viewModel.sendMessage("$port 不是合法的端口")
-                false
             } else {
                 if (httpServerEntity != null) {
                     viewModel.editHttpServer(
@@ -81,7 +80,7 @@ fun AddHttpServerDialog(httpServerEntity: HttpServerEntity?, onDismiss: () -> Un
                         port = port
                     ))
                 }
-                true
+                it.hide()
             }
         }
     ) { paddingValues, actionButtons ->

@@ -106,12 +106,14 @@ public fun RowScope.DeleteRemoteFileFunctionView(platformExtra: GalleryStateHold
                             }
                         }
                         viewModel.deleteItems(currentSelectedItem.values)
+                        it.hide()
                     }, onFailure = { t->
 //                        Log.d("jingtian", "remote err=$t")
+                        viewModel.sendMessage("删除${title}时出错: ${t.message}")
+                        it.hide()
                     })
-                    true
                 }, onNegative = {
-                    true
+                    it.hide()
                 }, onDismissRequest = {
                     showDialog = false
                 })

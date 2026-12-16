@@ -243,8 +243,8 @@ private fun AddItemDialogState.AddItemDialog(totalLabelList: List<String>, album
             .wrapContentHeight(),
         onDismissRequest = onDismiss,
         properties = platformDialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false),
-        onNegative = { true },
-        onPositive = { saveItem(scope) { appThemeDialogState.hide() }; false }
+        onNegative = { it.hide() },
+        onPositive = { saveItem(scope) { appThemeDialogState.hide() } }
     ) { paddingValues, actionButtons ->val labelViewConfig = LocalLabelViewConfig.current
         val direction = LocalLayoutDirection.current
         val startPadding = 4.dp + paddingValues.calculateStartPadding(direction) + labelViewConfig.outerHorizontalPadding
@@ -291,9 +291,9 @@ private fun AddItemDialogState.AddItemDialog(totalLabelList: List<String>, album
                         val item = albumData[index]
                         ImmutableDrawerMenuItem(
                             item = item,
-                            modifier = Modifier
-                                .fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth(),
                             isSelected = currentSelectedAlbum.albumId == item.albumId,
+                            outerModifier = Modifier.padding(start = startPadding, end = endPadding)
                         ) {
                             currentSelectedAlbum = item
                             openAlbumList = false

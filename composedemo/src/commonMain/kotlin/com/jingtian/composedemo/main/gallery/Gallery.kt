@@ -991,10 +991,10 @@ fun GalleryStateHolder.Gallery() {
                 onPositive = null,
                 onMiddleClick = {
                     viewModel.deleteItems(currentSelectedItem.values)
-                    true
+                    it.hide()
                 },
                 onNegative = {
-                    true
+                    it.hide()
                 },
                 onDismissRequest = {
                     showConfirmDeleteDialog = false

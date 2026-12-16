@@ -134,23 +134,20 @@ fun ImportDocumentDialog(dialogState: ImportDocumentDialogState, onDismiss: () -
         dialogState.selectedUri.value = uri
     }
 
-    val state = remember { AppThemeDialogState() }
     AppThemeDialog(
-        state = state,
         title = "上传目录",
         onDismissRequest = onDismiss,
         onNegative = {
             if (isUploadingFile) {
                 dialogState.sendBusyMessage(viewModel)
-                return@AppThemeDialog false
+                return@AppThemeDialog
             }
-            true
+            it.hide()
          },
         onPositive = {
             dialogState.importFile(viewModel) {
-                state.hide()
+                it.hide()
             }
-            false
         }
     ) { paddingValues, actionButtons ->
         var openServerList by remember { mutableStateOf(false) }

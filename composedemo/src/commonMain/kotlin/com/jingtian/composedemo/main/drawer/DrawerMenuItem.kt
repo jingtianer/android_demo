@@ -123,11 +123,11 @@ fun DrawerServerItem(
                 dismissOnClickOutside = true
             ),
             onNegative = {
-                true
+                it.hide()
             },
             onPositive = {
                 viewModel.deleteServer(item)
-                true
+                it.hide()
             },
             onDismissRequest = {
                 deleteConfirmDialogState = false
@@ -164,11 +164,11 @@ fun DrawerMenuItem(
                 dismissOnClickOutside = true
             ),
             onNegative = {
-                true
+                it.hide()
             },
             onPositive = {
                 viewModel.deleteAlbum(item)
-                true
+                it.hide()
             },
             onDismissRequest = {
                 deleteConfirmDialogState = false
