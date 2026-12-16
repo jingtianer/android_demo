@@ -2,7 +2,6 @@ package com.jingtian.composedemo.main.gallery
 
 import AdaptiveColumn
 import AdaptiveColumnScope.weight
-import AdaptiveColumnScrollState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -112,10 +111,8 @@ import com.jingtian.composedemo.ui.theme.deviceRoundCornerShape
 import com.jingtian.composedemo.ui.theme.goldenRatio
 import com.jingtian.composedemo.utils.splitBy
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import rememberAdaptiveColumnScrollState
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.abs
 import kotlin.math.max
@@ -406,13 +403,11 @@ fun SimpleModalBottomSheet(
 fun ColumnScope.FilterPanelScaffold(
     labelItemHeight: Dp,
     fixedFilters: @Composable () -> Unit,
-    labelFilters: @Composable (Modifier, AdaptiveColumnScrollState?) -> Unit
+    labelFilters: @Composable (Modifier) -> Unit
 ) {
     when(LocalLayoutStyle.current) {
         LayoutStyle.SinglePage -> {
-            val adaptiveColumnScrollState = rememberAdaptiveColumnScrollState()
             AdaptiveColumn(
-                scrollState = adaptiveColumnScrollState,
                 modifier = Modifier.fillMaxSize().weight(1f)
             ) {
                 fixedFilters()
@@ -420,7 +415,7 @@ fun ColumnScope.FilterPanelScaffold(
                     1f,
                     minHeight = labelItemHeight * 3,
                     maxHeight = labelItemHeight * 3
-                ), adaptiveColumnScrollState)
+                ))
             }
         }
         LayoutStyle.MultiPage -> {
@@ -432,7 +427,7 @@ fun ColumnScope.FilterPanelScaffold(
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Spacer(Modifier.height(4.dp))
-                    labelFilters(Modifier.weight(1f), null)
+                    labelFilters(Modifier.weight(1f))
                 }
             }
         }
@@ -560,7 +555,7 @@ fun FilterPanel(
                         }
                     }
                 },
-                labelFilters = { modifier, adaptiveColumnScrollState ->
+                labelFilters = { modifier ->
                     Box(
                         modifier = Modifier.fillMaxWidth().padding(
                             horizontal = horizontalPadding + horizontalInnerPadding,
@@ -628,13 +623,9 @@ fun FilterPanel(
                             Row(Modifier.align(Alignment.CenterEnd)) {
                                 if (filterConfig.value.isInSearch.value) {
                                     val focusRequester = remember { FocusRequester() }
-                                    if (adaptiveColumnScrollState != null) {
-                                        LaunchedEffect(filterConfig.value.isInSearch.value) {
-                                            if (filterConfig.value.isInSearch.value) {
-                                                focusRequester.requestFocus()
-                                                delay(400)
-                                                adaptiveColumnScrollState.scrollTo(adaptiveColumnScrollState.scrollRange.intValue)
-                                            }
+                                    LaunchedEffect(filterConfig.value.isInSearch.value) {
+                                        if (filterConfig.value.isInSearch.value) {
+                                            focusRequester.requestFocus()
                                         }
                                     }
                                     DisposableEffect(Unit) {

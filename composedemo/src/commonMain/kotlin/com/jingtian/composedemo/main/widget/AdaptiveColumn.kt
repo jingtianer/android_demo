@@ -3,7 +3,13 @@ import androidx.compose.animation.core.DecayAnimationSpec
 import androidx.compose.animation.core.animateDecay
 import androidx.compose.animation.core.animateTo
 import androidx.compose.animation.rememberSplineBasedDecay
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableFloatState
@@ -72,119 +78,20 @@ object AdaptiveColumnScope {
 }
 
 @Composable
-fun rememberAdaptiveColumnScrollState(): AdaptiveColumnScrollState{
-    val decay: DecayAnimationSpec<Float> = rememberSplineBasedDecay()
-    return remember {
-        AdaptiveColumnScrollState(decay = decay)
-    }
-}
-
-class AdaptiveColumnScrollState(
-    val decay: DecayAnimationSpec<Float>
-) {
-    private val scrollState: MutableFloatState = mutableFloatStateOf(0f)
-    val scrollRange = mutableIntStateOf(0)
-    val yVelocity = mutableFloatStateOf(0f)
-
-    val finalOffset = derivedStateOf {
-        val maxScroll = scrollRange.intValue
-        val offset = scrollState.value
-//        logD("jingtian") {
-//            "finalOffset: ${(offset * maxScroll).fastRoundToInt()}"
-//        }
-        (offset * maxScroll).fastRoundToInt()
-    }
-
-    fun dispatchDragAmount(dragAmount: Float) {
-        if (scrollRange.intValue <= 0) {
-            return
-        }
-        scrollState.value = (scrollState.value + (-dragAmount / scrollRange.intValue)).coerceIn(0f, 1f)
-//        logD("jingtian") {
-//            "dispatchDragAmount: dragAmount=${-dragAmount / scrollRange.value}, value=${scrollState.value}"
-//        }
-    }
-
-    suspend fun scrollTo(targetValue: Int) {
-        if (scrollRange.intValue == 0) {
-            return
-        }
-        val scrollRange = scrollRange.intValue.toFloat()
-        val initialValue = scrollState.value
-        val finalValue = (targetValue / scrollRange).coerceIn(0f, 1f)
-        if (initialValue == finalValue) {
-            return
-        }
-//        logD("jingtian") {
-//            "scrollTo: finalValue=$finalValue, initialValue=${initialValue}"
-//        }
-        AnimationState(initialValue = initialValue).animateTo(finalValue) {
-            scrollState.value = value.coerceIn(0f, 1f)
-//            logD("jingtian") {
-//                "scrollTo: finalValue=$finalValue, value=${scrollState.value}"
-//            }
-        }
-    }
-
-    @Composable
-    fun Install() {
-        val scrollState = this
-        LaunchedEffect(yVelocity.value, scrollState.scrollRange.value) {
-            if (scrollState.scrollRange.intValue == 0) {
-                return@LaunchedEffect
-            }
-            AnimationState(initialValue = scrollState.scrollState.value * scrollState.scrollRange.value, initialVelocity = -yVelocity.value).animateDecay(scrollState.decay) {
-                if (scrollState.scrollRange.intValue == 0) {
-                    return@animateDecay
-                }
-                val boundedValue = (value / scrollState.scrollRange.intValue.toFloat()).coerceIn(
-                    0f,
-                    1f
-                )
-
-                scrollState.scrollState.value = boundedValue
-
-//                if (boundedValue != value) {
-//                    cancelAnimation()
-//                }
-            }
-            yVelocity.value = 0f
-        }
-    }
-}
-
-@Composable
 fun AdaptiveColumn(
     modifier: Modifier = Modifier,
-    scrollState: AdaptiveColumnScrollState = rememberAdaptiveColumnScrollState(),
+    scrollState: ScrollState = rememberScrollState(),
     content: @Composable AdaptiveColumnScope.() -> Unit,
 ) {
-    val velocityTracker = remember { VelocityTracker() }
-    scrollState.Install()
-    Layout(
-        content = {
-            content(AdaptiveColumnScope)
-        },
-        modifier = modifier.clip(RectangleShape).pointerInput(Unit) {
-            detectVerticalDragGestures (
-                onDragStart = {
-                    velocityTracker.resetTracking()
-                },
-                onVerticalDrag = { change, dragAmount ->
-                    scrollState.dispatchDragAmount(dragAmount)
-                    velocityTracker.addPointerInputChange(change)
-                },
-                onDragCancel = {
-                    velocityTracker.resetTracking()
-                },
-                onDragEnd = {
-                    scrollState.yVelocity.value = velocityTracker.calculateVelocity().y
-                    velocityTracker.resetTracking()
-                }
-            )
-        },
-        measurePolicy = adaptiveColumnMeasurePolicy(scrollState),
-    )
+    BoxWithConstraints(modifier = modifier) {
+        Layout(
+            content = {
+                content(AdaptiveColumnScope)
+            },
+            modifier = Modifier.fillMaxSize().clip(RectangleShape).verticalScroll(state = scrollState),
+            measurePolicy = adaptiveColumnMeasurePolicy(this@BoxWithConstraints),
+        )
+    }
 }
 
 private fun MeasureScope.transformConstraint(dp: Dp, unspecifiedValue: Int): Int {
@@ -219,12 +126,16 @@ private inline fun List<Measurable>.fastForEachMeasurableIndexed(weighted: (Int,
 }
 
 @Composable
-private fun adaptiveColumnMeasurePolicy(scrollState: AdaptiveColumnScrollState): MeasurePolicy {
+private fun adaptiveColumnMeasurePolicy(parentConstraints: BoxWithConstraintsScope): MeasurePolicy {
     var placeable = remember { Array<Placeable?>(0) { null } }
     return MeasurePolicy { measurables, constraints ->
         fun AdaptiveColumnParentData.minHeightConstraint() = transformConstraint(this.minHeight, 0)
         fun AdaptiveColumnParentData.maxHeightConstraint() = transformConstraint(this.maxHeight, Constraints.Infinity)
-        val maxHeight = constraints.maxHeight
+        val maxHeight = if (constraints.maxHeight == Constraints.Infinity) {
+            parentConstraints.maxHeight.toPx().toInt()
+        } else {
+            constraints.maxHeight
+        }
         if (placeable.size != measurables.size) {
             placeable = Array(measurables.size) { null }
         }
@@ -292,7 +203,6 @@ private fun adaptiveColumnMeasurePolicy(scrollState: AdaptiveColumnScrollState):
         val viewportWidth = constraints.constrainWidth(contentWidth)
         val viewportHeight = constraints.constrainHeight(contentHeight)
         val maxScroll = (contentHeight - viewportHeight).coerceAtLeast(0)
-        scrollState.scrollRange.value = maxScroll
 //        logD("jingtian") {
 //            "result: viewportWidth=$viewportWidth, viewportHeight = $viewportHeight, contentHeight=$contentHeight, maxScroll=$maxScroll"
 //        }
@@ -300,7 +210,7 @@ private fun adaptiveColumnMeasurePolicy(scrollState: AdaptiveColumnScrollState):
             var y = 0
             placeable.forEach { p ->
                 p ?: return@forEach
-                p.placeRelative(0, y - scrollState.finalOffset.value)
+                p.placeRelative(0, y)
                 y += p.height
             }
         }
