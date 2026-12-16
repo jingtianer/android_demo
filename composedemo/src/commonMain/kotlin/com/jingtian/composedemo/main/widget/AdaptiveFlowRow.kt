@@ -1,13 +1,16 @@
 package com.jingtian.composedemo.main.widget
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
+import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastForEach
 import androidx.compose.ui.util.fastMap
 import androidx.compose.ui.util.fastMaxBy
@@ -15,7 +18,7 @@ import androidx.compose.ui.util.fastMaxOfOrDefault
 import androidx.compose.ui.util.fastRoundToInt
 import kotlin.math.max
 
-private data class MeasureLine(val height: Int, val placeables: List<Placeable>)
+private data class MeasureLine(val width: Int, val height: Int, val placeables: List<Placeable>)
 
 enum class AdaptiveFlowRowMeasurePolicy {
     FullLine, Grid
@@ -57,12 +60,12 @@ private fun gridMeasurePolicy() = MeasurePolicy { measurables, constraints ->
                     contentWidth += it.width
                 }
             }
-            add(MeasureLine(height = contentHeight, placeables = placeables))
+            add(MeasureLine(height = contentHeight, width = contentWidth, placeables = placeables))
         }
     } else {
         contentWidth = maxWidth
-        val itemMaxWidth = measurables.fastMaxOfOrDefault(0) { it.maxIntrinsicWidth(maxHeight) }
-        val spanCount = (maxWidth / itemMaxWidth.toFloat()).fastRoundToInt().takeIf { it > 0 } ?: 1
+        val itemMaxWidth = measurables.fastMaxOfOrDefault(0) { it.minIntrinsicWidth(maxHeight) }
+        val spanCount = (maxWidth / itemMaxWidth.toFloat()).toInt().takeIf { it > 0 } ?: 1
         buildList measureList@{
             var idx = 0
             while (idx < measurables.size) {
@@ -95,18 +98,21 @@ private fun gridMeasurePolicy() = MeasurePolicy { measurables, constraints ->
                     }
                 }
                 contentHeight += lineHeight
-                this@measureList.add(MeasureLine(height = lineHeight, placeables = placeables))
+                this@measureList.add(MeasureLine(height = lineHeight, width = lineWidth, placeables = placeables))
             }
 
         }
     }
     val viewportWidth = constraints.constrainWidth(contentWidth)
     val viewportHeight = constraints.constrainHeight(contentHeight)
+//    val padding = lineList.minOf { viewportWidth - it.width }.fastCoerceIn(0, viewportWidth) / 2
     layout(viewportWidth, viewportHeight) {
         var y = 0
         lineList.fastForEach {
-            var x = 0
-            val (height, placeables) = it
+            val (width, height, placeables) = it
+//            var x = padding
+            var x = (viewportWidth - width).fastCoerceIn(0, viewportWidth) / 2
+
             placeables.fastForEach { placeable ->
                 placeable.place(x = x, y = y)
                 x += placeable.width
@@ -131,7 +137,7 @@ private fun adaptiveMeasurePolicy() = MeasurePolicy { measurables, constraints -
                     contentWidth += it.width
                 }
             }
-            add(MeasureLine(height = contentHeight, placeables = placeables))
+            add(MeasureLine(height = contentHeight, width = contentWidth, placeables = placeables))
         }
     } else {
         contentWidth = maxWidth
@@ -176,7 +182,7 @@ private fun adaptiveMeasurePolicy() = MeasurePolicy { measurables, constraints -
                     }
                 }
                 contentHeight += lineHeight
-                this@measureList.add(MeasureLine(height = lineHeight, placeables = placeables))
+                this@measureList.add(MeasureLine(height = lineHeight, width = lineWidth, placeables = placeables))
             }
 
         }
@@ -187,7 +193,7 @@ private fun adaptiveMeasurePolicy() = MeasurePolicy { measurables, constraints -
         var y = 0
         lineList.fastForEach {
             var x = 0
-            val (height, placeables) = it
+            val (_, height, placeables) = it
             placeables.fastForEach { placeable ->
                 placeable.place(x = x, y = y)
                 x += placeable.width

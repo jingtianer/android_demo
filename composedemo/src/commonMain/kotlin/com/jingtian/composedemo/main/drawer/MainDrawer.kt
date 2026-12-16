@@ -81,15 +81,13 @@ fun MainDrawerScaffold(
                         item {
                             header()
                         }
-                        item {
-                            AppThemeHorizontalDivider(
-                                modifier = Modifier
-                                    .height(1.dp)
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 8.dp)
-                            )
-                        }
                     }
+                    AppThemeHorizontalDivider(
+                        modifier = Modifier
+                            .height(1.dp)
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp)
+                    )
                     footer()
                 }
                 LazyColumn(
