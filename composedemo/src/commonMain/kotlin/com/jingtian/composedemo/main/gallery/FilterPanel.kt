@@ -485,7 +485,7 @@ fun FilterPanel(
                 )
                 .appBackgroundV2(0.2f)
                 .padding(deviceRoundCornerPadding.copy(direction, start = 0.dp, end = 0.dp))
-                .physicalWindowInsetsPadding(WindowInsets.ime.add(WindowInsets.safeDrawing).only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+                .physicalWindowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
         ) {
             Box(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
