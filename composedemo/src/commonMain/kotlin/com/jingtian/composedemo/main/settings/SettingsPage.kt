@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -23,6 +24,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.add
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -35,11 +38,21 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.staggeredgrid.LazyHorizontalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -74,6 +87,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Constraints
@@ -83,27 +97,140 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jingtian.composedemo.ui.theme.physicalWindowInsetsPadding
 import com.jingtian.composedemo.base.AppThemeConfirmDialog
+import com.jingtian.composedemo.base.add
 import com.jingtian.composedemo.base.platformDialogProperties
 import com.jingtian.composedemo.base.resources.DrawableIcon
 import com.jingtian.composedemo.base.resources.getPainter
+import com.jingtian.composedemo.demonstration.gradient.addVerticalEdgeMask
 import com.jingtian.composedemo.main.route.Gallery
 import com.jingtian.composedemo.main.settings.SettingsPageState.SettingsPageHorizontalPadding
 import com.jingtian.composedemo.main.settings.SettingsPageState.currentAppDensity
 import com.jingtian.composedemo.main.settings.SettingsPageState.globalVisual
 import com.jingtian.composedemo.main.widget.SimpleNavHostController
+import com.jingtian.composedemo.ui.theme.LayoutStyle
 import com.jingtian.composedemo.ui.theme.LocalAppColorScheme
 import com.jingtian.composedemo.ui.theme.LocalAppPalette
 import com.jingtian.composedemo.ui.theme.LocalDeviceRealDensity
+import com.jingtian.composedemo.ui.theme.LocalLayoutStyle
 import com.jingtian.composedemo.ui.theme.appBackground
 import com.jingtian.composedemo.ui.theme.appBackgroundSlide
 import com.jingtian.composedemo.ui.theme.clipRouterPageDeviceRoundCorner
+import com.jingtian.composedemo.ui.theme.desiredColumnCount
+import com.jingtian.composedemo.ui.theme.physicalWindowInsets
 import com.jingtian.composedemo.utils.BackgroundColor
 import com.jingtian.composedemo.utils.BackgroundConfig
 import com.jingtian.composedemo.utils.UserStorage
+import com.jingtian.composedemo.utils.UserStorage.DESIRED_DEVICE_WIDTH
 import com.jingtian.composedemo.utils.color
 import com.jingtian.composedemo.utils.colorOf
 import dev.chrisbanes.haze.HazeState
+import kotlin.math.min
 import kotlin.math.roundToInt
+
+@Composable
+fun WindowInsets.rememberPaddingValue(
+    start: Float = 0f,
+    top: Float = 0f,
+    end: Float = 0f,
+    bottom: Float = 0f
+): PaddingValues {
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
+    return this.asPaddingValues(density)
+        .add(direction, start = start.dp, top = top.dp, end = end.dp, bottom = bottom.dp)
+}
+
+
+private object SettingsPageState {
+    const val SettingsPageHorizontalPadding = 12
+    val globalAlphaAnim = AnimationState(initialValue = 1f)
+    val globalAlpha: Float by globalAlphaAnim
+    var currentAppDensity by mutableStateOf(Density(1f))
+
+    val settingsList = listOf<@Composable () -> Unit>(
+        {
+            SettingsCollapsableWrapper(DrawableIcon.DrawableScale, "应用缩放") {
+                AppScale()
+            }
+        },
+        {
+            SettingsCollapsableWrapper(DrawableIcon.DrawableBackgroundPaint, "背景调色盘") {
+                AppBackgroundSlideBar()
+            }
+        },
+        {
+            SettingsCollapsableWrapper(DrawableIcon.DrawablePalette, "调色盘") {
+                Column {
+                    MainColorSlideBar()
+                    Spacer(modifier = Modifier.height(18.dp).globalVisual())
+                    ResetAllColor()
+                }
+            }
+        },
+        {
+            SettingsCollapsableWrapper(
+                DrawableIcon.DrawableClear,
+                "清理功能",
+                initialExpand = false
+            ) {
+                AppClearButtons()
+            }
+        }
+    )
+
+    private var currentPressedSlider by mutableStateOf<SettingsPageSliderToken>(
+        DummySettingsPageSliderToken
+    )
+
+    fun setCurrentPressedToken(token: SettingsPageSliderToken) {
+        currentPressedSlider = token
+    }
+
+    fun resetCurrentPressedSlider(token: SettingsPageSliderToken) {
+        if (currentPressedSlider == token) {
+            currentPressedSlider = DummySettingsPageSliderToken
+        }
+    }
+
+    @Composable
+    fun Modifier.globalVisual(token: SettingsPageSliderToken? = null): Modifier {
+        return if (token == currentPressedSlider) {
+            this
+        } else {
+            this.graphicsLayer { alpha = globalAlpha }
+        }
+    }
+
+    @Composable
+    fun Install(simpleNavHostController: SimpleNavHostController) {
+        LaunchedEffect(currentPressedSlider) {
+            if (currentPressedSlider == DummySettingsPageSliderToken) {
+                globalAlphaAnim.animateTo(1f, animationSpec = tween(durationMillis = 500))
+                withFrameMillis { }
+                simpleNavHostController.extraRenderEntry = null
+            } else {
+                simpleNavHostController.extraRenderEntry = Gallery
+                withFrameMillis { }
+                withFrameMillis { }
+                withFrameMillis { }
+                globalAlphaAnim.animateTo(0f, animationSpec = tween(durationMillis = 500))
+            }
+        }
+        val deviceRealDensity = LocalDeviceRealDensity.current
+        val scaledDensity by UserStorage.scaledDensity(deviceRealDensity)
+        LaunchedEffect(Unit) {
+            currentAppDensity = scaledDensity
+        }
+        LaunchedEffect(Unit) {
+            globalAlphaAnim.animateTo(1f)
+        }
+    }
+}
+
+fun <T> List<T>.chunkToNList(n: Int): List<List<T>> {
+    val chunkSize = (this.size / n) + (if (this.size % n == 0) 0 else 1)
+    return chunked(chunkSize)
+}
 
 @Composable
 fun SettingsPage(navController: SimpleNavHostController) {
@@ -114,42 +241,45 @@ fun SettingsPage(navController: SimpleNavHostController) {
                 modifier = Modifier.fillMaxSize().globalVisual()
                     .appBackground()
             )
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().physicalWindowInsetsPadding(WindowInsets.safeDrawing)
-            ) {
-                item {
-                    SettingsCollapsableWrapper(DrawableIcon.DrawableScale, "应用缩放") {
-                        AppScale()
+
+            val desiredColumnCount = desiredColumnCount()
+            if (desiredColumnCount <= 1) {
+
+                val windowInsets = physicalWindowInsets(WindowInsets.safeDrawing).rememberPaddingValue(
+                    top = 4f,
+                    bottom = 16f
+                )
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize().addVerticalEdgeMask(
+                        leftShadowWidthDp = windowInsets.calculateTopPadding(),
+                        rightShadowWidthDp = windowInsets.calculateBottomPadding()
+                    ),
+                    contentPadding = windowInsets
+                ) {
+                    SettingsPageState.settingsList.forEach {
+                        item { it.invoke() }
                     }
                 }
-                item {
-                    SettingsCollapsableWrapper(DrawableIcon.DrawableBackgroundPaint, "背景调色盘") {
-                        AppBackgroundSlideBar()
-                    }
-                }
-                item {
-                    SettingsCollapsableWrapper(DrawableIcon.DrawablePalette, "调色盘") {
-                        Column {
-                            MainColorSlideBar()
-                            Spacer(modifier = Modifier.height(18.dp).globalVisual())
-                            ResetAllColor()
+            } else {
+                val verticalWindowInsets = physicalWindowInsets(WindowInsets.safeDrawing).only(WindowInsetsSides.Vertical).rememberPaddingValue(top = 4f, bottom = 16f)
+                val horizontalWindowInsets = physicalWindowInsets(WindowInsets.safeDrawing).only(WindowInsetsSides.Horizontal)
+                val chunkedList = SettingsPageState.settingsList.chunkToNList(desiredColumnCount)
+                Row(
+                    modifier = Modifier.fillMaxWidth().addVerticalEdgeMask(
+                        leftShadowWidthDp = verticalWindowInsets.calculateTopPadding(),
+                        rightShadowWidthDp = verticalWindowInsets.calculateBottomPadding()
+                    ).windowInsetsPadding(horizontalWindowInsets),
+                ) {
+                    chunkedList.forEach { chunked->
+                        LazyColumn(
+                            modifier = Modifier.fillMaxHeight().weight(1f),
+                            contentPadding = verticalWindowInsets
+                        ) {
+                            chunked.forEach {
+                                item { it.invoke() }
+                            }
                         }
                     }
-                }
-                item {
-                    SettingsCollapsableWrapper(
-                        DrawableIcon.DrawableClear,
-                        "清理功能",
-                        initialExpand = false
-                    ) {
-                        AppClearButtons()
-                    }
-                }
-
-                item {
-                    Spacer(modifier = Modifier.physicalWindowInsetsPadding(WindowInsets.navigationBars.only(
-                        WindowInsetsSides.Bottom
-                    )))
                 }
             }
         }
@@ -220,62 +350,6 @@ fun CollapseDrawer(
 
 private open class SettingsPageSliderToken
 private object DummySettingsPageSliderToken : SettingsPageSliderToken()
-
-private object SettingsPageState {
-    const val SettingsPageHorizontalPadding = 18
-    const val SettingsPageVerticalPadding = 18
-    val globalAlphaAnim = AnimationState(initialValue = 1f)
-    val globalAlpha: Float by globalAlphaAnim
-    var currentAppDensity by mutableStateOf(Density(1f))
-
-    private var currentPressedSlider by mutableStateOf<SettingsPageSliderToken>(
-        DummySettingsPageSliderToken
-    )
-
-    fun setCurrentPressedToken(token: SettingsPageSliderToken) {
-        currentPressedSlider = token
-    }
-
-    fun resetCurrentPressedSlider(token: SettingsPageSliderToken) {
-        if (currentPressedSlider == token) {
-            currentPressedSlider = DummySettingsPageSliderToken
-        }
-    }
-
-    @Composable
-    fun Modifier.globalVisual(token: SettingsPageSliderToken? = null): Modifier {
-        return if (token == currentPressedSlider) {
-            this
-        } else {
-            this.graphicsLayer { alpha = globalAlpha }
-        }
-    }
-
-    @Composable
-    fun Install(simpleNavHostController: SimpleNavHostController) {
-        LaunchedEffect(currentPressedSlider) {
-            if (currentPressedSlider == DummySettingsPageSliderToken) {
-                globalAlphaAnim.animateTo(1f, animationSpec = tween(durationMillis = 500))
-                withFrameMillis { }
-                simpleNavHostController.extraRenderEntry = null
-            } else {
-                simpleNavHostController.extraRenderEntry = Gallery
-                withFrameMillis { }
-                withFrameMillis { }
-                withFrameMillis { }
-                globalAlphaAnim.animateTo(0f, animationSpec = tween(durationMillis = 500))
-            }
-        }
-        val deviceRealDensity = LocalDeviceRealDensity.current
-        val scaledDensity by UserStorage.scaledDensity(deviceRealDensity)
-        LaunchedEffect(Unit) {
-            currentAppDensity = scaledDensity
-        }
-        LaunchedEffect(Unit) {
-            globalAlphaAnim.animateTo(1f)
-        }
-    }
-}
 
 @Composable
 private fun rememberSliderVisualToken() = remember { SettingsPageSliderToken() }
@@ -531,8 +605,14 @@ fun SettingsCollapsableWrapper(
             SettingsTitle(icon, title, collapseDrawerState)
         },
         content = {
-            Box(modifier = Modifier.padding(horizontal = SettingsPageHorizontalPadding.dp, vertical = 10.dp), content = content)
-        })
+            Box(
+                modifier = Modifier.padding(
+                    horizontal = SettingsPageHorizontalPadding.dp,
+                    vertical = 10.dp
+                ), content = content
+            )
+        }
+    )
 }
 
 @Composable
@@ -623,10 +703,10 @@ fun AppBackgroundSlideBar() {
                     .clickable(indication = null, interactionSource = interactionSource) {
 
                     }.onSizeChanged {
-                    slideBarWidth = with(density) {
-                        it.width.toDp().value
-                    }
-                }.height(slideBarHeight).clip(RoundedCornerShape(100)).appBackgroundSlide()
+                        slideBarWidth = with(density) {
+                            it.width.toDp().value
+                        }
+                    }.height(slideBarHeight).clip(RoundedCornerShape(100)).appBackgroundSlide()
             )
             BackgroundSlideDot(
                 token,

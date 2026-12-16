@@ -4,6 +4,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.*
@@ -19,6 +21,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.Density
@@ -34,12 +37,14 @@ import com.jingtian.composedemo.base.screenHeight
 import com.jingtian.composedemo.base.screenWidth
 import com.jingtian.composedemo.main.rememberNativeBackInvoker
 import com.jingtian.composedemo.main.route.LocalRouterController
+import com.jingtian.composedemo.main.settings.rememberPaddingValue
 import com.jingtian.composedemo.main.widget.AppScrim
 import com.jingtian.composedemo.multiplatform.logD
 import com.jingtian.composedemo.utils.AppTheme
 import com.jingtian.composedemo.utils.BackgroundConfig
 import com.jingtian.composedemo.utils.UserStorage
 import com.jingtian.composedemo.utils.UserStorage.DESIRED_DEVICE_WIDTH
+import com.jingtian.composedemo.utils.deviceRealDp
 import com.jingtian.composedemo.viewmodels.GlobalSnapBar
 import com.jingtian.composedemo.viewmodels.appThemeViewModel
 import kotlin.math.min
@@ -174,6 +179,14 @@ val LocalLayoutStyle = compositionLocalOf(structuralEqualityPolicy()) { LayoutSt
 
 val goldenRatio = 2f / (sqrt(5f) + 1)
 
+@Composable
+fun desiredColumnCount(): Int {
+    val direction = LocalLayoutDirection.current
+    val safeAreaWidth = physicalWindowInsets(WindowInsets.safeDrawing).rememberPaddingValue().let {
+        it.calculateStartPadding(direction) + it.calculateEndPadding(direction)
+    }.deviceRealDp()
+    return ((screenWidth() - safeAreaWidth.value) / (DESIRED_DEVICE_WIDTH - safeAreaWidth.value)).toInt().coerceAtLeast(1)
+}
 
 @Composable
 expect fun deviceRoundCornerShape(

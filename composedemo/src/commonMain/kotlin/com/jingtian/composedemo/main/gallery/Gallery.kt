@@ -122,6 +122,7 @@ import com.jingtian.composedemo.base.resources.getPainter
 import com.jingtian.composedemo.demonstration.gradient.HorizontalShadowWrapper
 import com.jingtian.composedemo.main.dialog.ImportDocumentDialog
 import com.jingtian.composedemo.main.dialog.rememberDocumentDialogState
+import com.jingtian.composedemo.main.settings.rememberPaddingValue
 import com.jingtian.composedemo.main.widget.SimpleNavHostController
 import com.jingtian.composedemo.multiplatform.LowMemorySideEffect
 import com.jingtian.composedemo.multiplatform.SoftRef
@@ -161,7 +162,7 @@ class DensityScalingState(
         return remember {
             derivedStateOf {
                 Density(
-                    currentDensity.density *UserStorage.galleryScaleFactor,
+                    currentDensity.density * UserStorage.galleryScaleFactor,
                     currentDensity.fontScale
                 )
             }
@@ -288,38 +289,42 @@ fun Color.adaptiveTextColor() = when {
 @Composable
 fun Modifier.ovalGlass(hazeState: HazeState?, color: Color? = null): Modifier {
     return this.clip(RoundedCornerShape(100))
-        .then(if (hazeState != null) {
-            Modifier.hazeEffect(state = hazeState) {
-                progressive = HazeProgressive.verticalGradient(
-                    startIntensity = 0.8f, endIntensity = 0.8f
+        .then(
+            if (hazeState != null) {
+                Modifier.hazeEffect(state = hazeState) {
+                    progressive = HazeProgressive.verticalGradient(
+                        startIntensity = 0.8f, endIntensity = 0.8f
+                    )
+                }.background(
+                    color = color ?: LocalAppPalette.current.dialogBg.copy(alpha = 0.4f),
                 )
-            }.background(
-                color = color ?: LocalAppPalette.current.dialogBg.copy(alpha = 0.4f),
-            )
-        } else {
-            Modifier.background(
-                color = (color ?: LocalAppPalette.current.dialogBg).copy(alpha = .8f),
-            )
-        })
+            } else {
+                Modifier.background(
+                    color = (color ?: LocalAppPalette.current.dialogBg).copy(alpha = .8f),
+                )
+            }
+        )
 
 }
 
 @Composable
 fun Modifier.bottomOvalGlass(hazeState: HazeState?, color: Color? = null): Modifier {
     return this.clip(RoundedCornerShape(100))
-        .then(if (hazeState != null) {
-            Modifier.hazeEffect(state = hazeState) {
-                progressive = HazeProgressive.verticalGradient(
-                    startIntensity = 0.8f, endIntensity = 0.8f
+        .then(
+            if (hazeState != null) {
+                Modifier.hazeEffect(state = hazeState) {
+                    progressive = HazeProgressive.verticalGradient(
+                        startIntensity = 0.8f, endIntensity = 0.8f
+                    )
+                }.background(
+                    color = color ?: LocalAppPalette.current.dialogBg.copy(alpha = 0.4f),
                 )
-            }.background(
-                color = color ?: LocalAppPalette.current.dialogBg.copy(alpha = 0.4f),
-            )
-        } else {
-            Modifier.background(
-                color = (color ?: LocalAppPalette.current.dialogBg).copy(alpha = .8f),
-            )
-        })
+            } else {
+                Modifier.background(
+                    color = (color ?: LocalAppPalette.current.dialogBg).copy(alpha = .8f),
+                )
+            }
+        )
 
 }
 
@@ -358,8 +363,10 @@ fun GalleryStateHolder.Gallery() {
     val focusRequester = FocusRequester()
 
     val windowInsetsTop = physicalWindowInsets(WindowInsets.safeDrawing).only(WindowInsetsSides.Top)
-    val windowInsetsBottom = physicalWindowInsets(WindowInsets.safeDrawing).only(WindowInsetsSides.Bottom)
-    val windowInsetsStart = physicalWindowInsets(WindowInsets.safeDrawing).only(WindowInsetsSides.Start)
+    val windowInsetsBottom =
+        physicalWindowInsets(WindowInsets.safeDrawing).only(WindowInsetsSides.Bottom)
+    val windowInsetsStart =
+        physicalWindowInsets(WindowInsets.safeDrawing).only(WindowInsetsSides.Start)
     val windowInsetsEnd = physicalWindowInsets(WindowInsets.safeDrawing).only(WindowInsetsSides.End)
 
 //    val filterChanged by viewModel.filterCheckChanged.observeAsState()
@@ -382,7 +389,8 @@ fun GalleryStateHolder.Gallery() {
         }
     }
     val currentDensity = LocalDensity.current
-    val scaleState = remember(currentDensity) { DensityScalingState(currentDensity = currentDensity) }
+    val scaleState =
+        remember(currentDensity) { DensityScalingState(currentDensity = currentDensity) }
     val hazeState = if (BuildKonfig.isDesktop) {
         null
     } else {
@@ -398,6 +406,7 @@ fun GalleryStateHolder.Gallery() {
             return galleryScrollState.layoutInfo.visibleItemsInfo.map { it.index - it.offset.y.toFloat() / it.size.height }
                 .average().toFloat()
         }
+
         val scaledDensity by scaleState.scaledDensity()
         LazyVerticalStaggeredGrid(
             columns = StaggeredGridCells.Adaptive((size * scaleState.scaleFactor)),
@@ -405,7 +414,12 @@ fun GalleryStateHolder.Gallery() {
             horizontalArrangement = Arrangement.spacedBy(galleryItemPadding * 2 * scaleState.scaleFactor),
             modifier = Modifier
                 .fillMaxSize()
-                .then(if (hazeState != null) Modifier.hazeSource(state = hazeState, zIndex = 2f) else Modifier)
+                .then(
+                    if (hazeState != null) Modifier.hazeSource(
+                        state = hazeState,
+                        zIndex = 2f
+                    ) else Modifier
+                )
                 .galleryBackground()
                 .pointerInput(Unit) {
                     awaitEachGesture {
@@ -435,21 +449,22 @@ fun GalleryStateHolder.Gallery() {
                                     lastDistance = currentDist
                                 } else {
                                     if (secondLastDistance != null) {
-                                        val baseDistance = if (currentDist > lastDistance && lastDistance < secondLastDistance) {
-                                            minDistance = lastDistance
-                                            initialScale = scaleState.scaleFactor
-                                            lastDistance
-                                        } else if (currentDist < lastDistance && lastDistance > secondLastDistance) {
-                                            maxDistance = lastDistance
-                                            initialScale = scaleState.scaleFactor
-                                            lastDistance
-                                        } else if (currentDist > lastDistance && lastDistance > secondLastDistance) {
-                                            minDistance
-                                        } else if (currentDist < lastDistance && lastDistance < secondLastDistance) {
-                                            maxDistance
-                                        } else {
-                                            null
-                                        }
+                                        val baseDistance =
+                                            if (currentDist > lastDistance && lastDistance < secondLastDistance) {
+                                                minDistance = lastDistance
+                                                initialScale = scaleState.scaleFactor
+                                                lastDistance
+                                            } else if (currentDist < lastDistance && lastDistance > secondLastDistance) {
+                                                maxDistance = lastDistance
+                                                initialScale = scaleState.scaleFactor
+                                                lastDistance
+                                            } else if (currentDist > lastDistance && lastDistance > secondLastDistance) {
+                                                minDistance
+                                            } else if (currentDist < lastDistance && lastDistance < secondLastDistance) {
+                                                maxDistance
+                                            } else {
+                                                null
+                                            }
                                         if (baseDistance != null) {
                                             scaleState.updateGalleryScaleFactor(initialScale * currentDist / baseDistance)
                                             secondLastDistance = lastDistance
@@ -485,12 +500,11 @@ fun GalleryStateHolder.Gallery() {
 //                            Log.d("jingtian", "onPostScroll: $info")
                         return super.onPostScroll(consumed, available, source)
                     }
-                })
-            ,
-            contentPadding = PaddingValues(
-                top = headerHeight.dp,
-                bottom = bottomBarHeight
-            ).add(direction = LocalLayoutDirection.current, (windowInsetsBottom + windowInsetsStart + windowInsetsEnd).asPaddingValues()),
+                }),
+            contentPadding = (windowInsetsBottom + windowInsetsStart + windowInsetsEnd).rememberPaddingValue(
+                top = headerHeight,
+                bottom = bottomBarHeight.value
+            ),
             state = galleryScrollState,
         ) {
             items(
@@ -538,7 +552,8 @@ fun GalleryStateHolder.Gallery() {
         if (enterEditMode) {
             Box(
                 modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter)
-                    .height(bottomBarHeight).then(if (hazeState != null) {
+                    .height(bottomBarHeight).then(
+                        if (hazeState != null) {
                         Modifier.hazeEffect(state = hazeState) {
                             progressive = HazeProgressive.verticalGradient(
                                 startIntensity = 0f, endIntensity = 1f
@@ -558,7 +573,7 @@ fun GalleryStateHolder.Gallery() {
                 .width(scrollAreaWidth)
                 .fillMaxHeight()
                 .padding(top = headerHeight.dp, bottom = bottomBarHeight)
-                .padding((windowInsetsEnd + windowInsetsBottom).asPaddingValues())
+                .padding((windowInsetsEnd + windowInsetsBottom).rememberPaddingValue())
                 .align(Alignment.TopEnd)
                 .pointerInput(this@Gallery) {
                     detectDragGestures(
@@ -630,13 +645,13 @@ fun GalleryStateHolder.Gallery() {
         )
         Column(
             modifier = Modifier.fillMaxWidth()
-                .padding((windowInsetsStart + windowInsetsEnd).asPaddingValues())
+                .padding((windowInsetsStart + windowInsetsEnd).rememberPaddingValue())
                 .onSizeChanged { with(density) { headerHeight = it.height.toDp().value } }
         ) {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(windowInsetsTop.asPaddingValues())
+                    .padding(windowInsetsTop.rememberPaddingValue())
                     .padding(
                         start = galleryItemPadding * 2,
                         end = galleryItemPadding * 2,
@@ -785,7 +800,12 @@ fun GalleryStateHolder.Gallery() {
                         val uiConsts = LocalAppUIConstants.current
                         CompositionLocalProvider(
                             LocalAppUIConstants provides uiConsts.copy(
-                                filterLabelPaddings = listOf(uiConsts.filterLabelPaddings[0], 0f.dp, 0f.dp, 0f.dp)
+                                filterLabelPaddings = listOf(
+                                    uiConsts.filterLabelPaddings[0],
+                                    0f.dp,
+                                    0f.dp,
+                                    0f.dp
+                                )
                             )
                         ) {
                             LazyRow(
@@ -818,7 +838,7 @@ fun GalleryStateHolder.Gallery() {
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .padding((windowInsetsStart + windowInsetsEnd + windowInsetsBottom).asPaddingValues())
+                    .padding((windowInsetsStart + windowInsetsEnd + windowInsetsBottom).rememberPaddingValue())
                     .height(bottomBarHeight)
                     .align(Alignment.BottomCenter)
             ) {
