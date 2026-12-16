@@ -18,6 +18,7 @@ dependencies {
     implementation libs.gradle.tools, {
         exclude group: 'org.ow2.asm'
     }
+    implementation libs.android.tools.common
 }
 
 java {

@@ -7,14 +7,14 @@ plugins {
 
 android {
     namespace 'com.jingtian.demoapp'
-    compileSdk 35
+    compileSdk 36
     lintOptions {
         abortOnError false
     }
     defaultConfig {
         applicationId "com.jingtian.demoapp"
         minSdk 24
-        targetSdk 34
+        targetSdk 36
         versionCode 1
         versionName "1.0"
 
@@ -85,5 +85,5 @@ dependencies {
     implementation libs.androidx.room.paging
 
     // 简易数学表达式解析
-    implementation 'com.ezylang:EvalEx:3.6.1'
+    implementation 'com.ezylang:EvalEx:3.8.0'
 }

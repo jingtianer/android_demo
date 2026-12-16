@@ -262,12 +262,12 @@ buildkonfig {
 // ======================== Android 配置 ========================
 android {
     namespace = appAid
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = appAid
         minSdk = 24
-        targetSdk = 34
+        targetSdk = 36
         versionCode = 1
         versionName = appVersion
 
@@ -312,9 +312,6 @@ android {
         viewBinding = true
     }
 
-    composeOptions {
-        kotlinCompilerExtensionVersion = libs.versions.compose.ui.get()
-    }
 }
 
 room {
