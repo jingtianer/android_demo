@@ -42,7 +42,7 @@ fun DrawerFunctionArea() {
     var dialogState by remember { mutableStateOf(false) }
     var dialogHttpState by remember { mutableStateOf(false) }
     AdaptiveFlowRow(
-        adaptiveFlowRowMeasurePolicy = AdaptiveFlowRowMeasurePolicy.Grid,
+        adaptiveFlowRowMeasurePolicy = AdaptiveFlowRowMeasurePolicy.Grid(alignment = AdaptiveFlowRowMeasurePolicy.Grid.Alignment.FillLine),
         modifier = Modifier.fillMaxWidth()
     ) {
         DrawerFunctionView(
