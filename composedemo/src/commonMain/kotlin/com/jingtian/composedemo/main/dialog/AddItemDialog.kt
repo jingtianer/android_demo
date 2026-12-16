@@ -90,6 +90,7 @@ import com.jingtian.composedemo.ui.theme.LocalLayoutStyle
 import com.jingtian.composedemo.ui.theme.appBackgroundV2
 import com.jingtian.composedemo.ui.theme.clipDeviceRoundCorner
 import com.jingtian.composedemo.ui.theme.deviceRoundCornerPaddings
+import com.jingtian.composedemo.utils.deviceRealDp
 import com.jingtian.composedemo.viewmodels.albumViewModel
 import kotlinx.coroutines.CoroutineScope
 
@@ -226,7 +227,7 @@ private fun AddItemDialogState.AddItemDialog(totalLabelList: List<String>, album
             screenWidth(),
             screenHeight()
         ) / 2, 180f
-    ).dp
+    ).dp.deviceRealDp()
 
     val imageDpSize = imageWidth.dpValue()
     val multipleImagePickerLauncher = rememberDocumentPicker(
