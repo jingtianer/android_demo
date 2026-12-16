@@ -30,6 +30,7 @@ import com.jingtian.composedemo.BuildKonfig
 import com.jingtian.composedemo.base.AppThemeBasicDialog
 import com.jingtian.composedemo.base.DialogHook
 import com.jingtian.composedemo.base.platformDialogProperties
+import com.jingtian.composedemo.base.screenHeight
 import com.jingtian.composedemo.base.screenWidth
 import com.jingtian.composedemo.main.rememberNativeBackInvoker
 import com.jingtian.composedemo.main.route.LocalRouterController
@@ -38,6 +39,7 @@ import com.jingtian.composedemo.multiplatform.logD
 import com.jingtian.composedemo.utils.AppTheme
 import com.jingtian.composedemo.utils.BackgroundConfig
 import com.jingtian.composedemo.utils.UserStorage
+import com.jingtian.composedemo.utils.UserStorage.DESIRED_DEVICE_WIDTH
 import com.jingtian.composedemo.viewmodels.GlobalSnapBar
 import com.jingtian.composedemo.viewmodels.appThemeViewModel
 import kotlin.math.min
@@ -156,6 +158,10 @@ private val liteMiddleButtonConfig = MiddleButtonConfig(
     colors = liteButtonColors
 )
 
+enum class LayoutStyle {
+    SinglePage, MultiPage
+}
+
 val LocalAppPalette = compositionLocalOf(structuralEqualityPolicy()) { liteAppPalette }
 val LocalAppUIConstants = compositionLocalOf(structuralEqualityPolicy()) { AppUIConstants() }
 val LocalSecondaryTextStyle = compositionLocalOf(structuralEqualityPolicy()) { TextStyle.Default }
@@ -164,6 +170,7 @@ val LocalAppColorScheme = compositionLocalOf(structuralEqualityPolicy()) { Light
 val LocalDeviceRealDensity = compositionLocalOf(structuralEqualityPolicy()) { Density(1f) }
 val LocalAppTheme = compositionLocalOf(structuralEqualityPolicy()) { AppTheme.AUTO }
 val LocalNativeBackInvoker = compositionLocalOf(structuralEqualityPolicy()) { suspend {} }
+val LocalLayoutStyle = compositionLocalOf(structuralEqualityPolicy()) { LayoutStyle.SinglePage }
 
 val goldenRatio = 2f / (sqrt(5f) + 1)
 
@@ -312,12 +319,19 @@ fun LocalDemoAppTheme(
         Color.White
     }
 
+    val layoutStyle = if (screenWidth() > screenHeight()) {
+        LayoutStyle.MultiPage
+    } else {
+        LayoutStyle.SinglePage
+    }
+
     MaterialTheme(
         colorScheme = colorScheme,
         typography = Typography,
         content = {
             CompositionLocalProvider(
 //                LocalLabelViewConfig provides LabelViewConfig(),
+                LocalLayoutStyle provides layoutStyle,
                 LocalAppColorScheme provides colorScheme,
                 LocalTextStyle provides customTextStyle,
                 LocalAppPalette provides appPalette.copy(

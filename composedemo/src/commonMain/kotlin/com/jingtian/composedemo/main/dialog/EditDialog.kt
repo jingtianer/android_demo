@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -79,7 +80,9 @@ import com.jingtian.composedemo.base.resources.getPainter
 import com.jingtian.composedemo.base.resources.DrawableIcon
 import com.jingtian.composedemo.demonstration.gradient.addHorizontalEdgeMask
 import com.jingtian.composedemo.main.labels.LocalLabelViewConfig
+import com.jingtian.composedemo.ui.theme.LayoutStyle
 import com.jingtian.composedemo.ui.theme.LocalAppUIConstants
+import com.jingtian.composedemo.ui.theme.LocalLayoutStyle
 import com.jingtian.composedemo.ui.theme.appBackgroundV2
 import com.jingtian.composedemo.ui.theme.clipDeviceRoundCorner
 import com.jingtian.composedemo.viewmodels.albumViewModel
@@ -354,18 +357,44 @@ private fun EditDialogState.EditDialog(albumData: List<Album>, onDismiss: ()->Un
         ) { paddingValues, actionButtons ->
             val labelViewConfig = LocalLabelViewConfig.current
             val direction = LocalLayoutDirection.current
-            val startPadding = 4.dp + paddingValues.calculateStartPadding(direction) + labelViewConfig.outerHorizontalPadding
-            val endPadding = 4.dp + paddingValues.calculateStartPadding(direction) + labelViewConfig.outerHorizontalPadding
+            val localLayoutStyle = LocalLayoutStyle.current
+            val startPadding = 4.dp + labelViewConfig.outerHorizontalPadding + when(localLayoutStyle) {
+                LayoutStyle.SinglePage-> {
+                    paddingValues.calculateStartPadding(direction)
+                }
+                LayoutStyle.MultiPage-> {
+                    0.dp
+                }
+            }
+            val endPadding = 4.dp + paddingValues.calculateEndPadding(direction) + labelViewConfig.outerHorizontalPadding
             var openAlbumList by remember { mutableStateOf(false) }
             Box {
                 AdaptiveColumn(
                     modifier = Modifier
-                        .padding(top = imageWidth / 2)
+                        .then(
+                            when(localLayoutStyle) {
+                                LayoutStyle.SinglePage-> {
+                                    Modifier.padding(top = imageWidth / 2)
+                                }
+                                LayoutStyle.MultiPage-> {
+                                    Modifier.padding(start = imageWidth / 2)
+                                }
+                            }
+                        )
                         .fillMaxWidth()
                         .wrapContentHeight()
                         .clipDeviceRoundCorner()
                         .appBackgroundV2(0.2f)
-                        .padding(top = imageWidth / 2)
+                        .then(
+                            when(localLayoutStyle) {
+                                LayoutStyle.SinglePage-> {
+                                    Modifier.padding(top = imageWidth / 2)
+                                }
+                                LayoutStyle.MultiPage-> {
+                                    Modifier.padding(start = imageWidth / 2)
+                                }
+                            }
+                        )
                         .padding(paddingValues.copy(direction, start = 0.dp, end = 0.dp))
                 ) {
                     OutlinedTextField(itemName, { value ->
@@ -508,7 +537,14 @@ private fun EditDialogState.EditDialog(albumData: List<Album>, onDismiss: ()->Un
                     val outlineShape = RoundedCornerShape(12.dp)
                     val strokeOutline = outlineShape.createOutline(size = with(density) { imageWidth.toPx().let { Size(it, it) } }, layoutDirection = LocalLayoutDirection.current, density = density)
                     return Modifier
-                        .align(Alignment.TopCenter)
+                        .align(when(localLayoutStyle) {
+                            LayoutStyle.SinglePage -> {
+                                Alignment.TopCenter
+                            }
+                            LayoutStyle.MultiPage -> {
+                                Alignment.CenterStart
+                            }
+                        })
                         .size(imageWidth)
                         .drawWithContent {
                             drawContent()
