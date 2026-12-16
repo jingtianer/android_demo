@@ -262,7 +262,7 @@ object UserStorage {
         } else {
             1f
         }
-        return remember {
+        return remember(deviceScale) {
             derivedStateOf {
                 Density(
                     currentDensity.density * appScaleFactor.value * deviceScale,

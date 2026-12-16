@@ -1,9 +1,10 @@
 package com.jingtian.composedemo.base
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalWindowInfo
 
 @Composable
-expect fun screenWidth(): Float
+fun screenWidth(): Float = LocalWindowInfo.current.containerDpSize.width.value
 
 @Composable
-expect fun screenHeight(): Float
+fun screenHeight(): Float = LocalWindowInfo.current.containerDpSize.height.value
