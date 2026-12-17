@@ -251,7 +251,7 @@ fun AppThemeConfirmDialog(
     AppThemeDialog(
         state = state,
         modifier = Modifier
-            .fillMaxWidth(LocalAppUIConstants.current.dialogPercent)
+            .fillMaxWidth(LocalAppUIConstants.current.dialogHorizontalPercent)
             .clipDeviceRoundCorner()
             .background(LocalAppColorScheme.current.background),
         title = title,
@@ -602,7 +602,7 @@ class AppThemeDialogState(
 @Composable
 fun AppThemeDialog(
     modifier: Modifier = Modifier
-        .fillMaxWidth(LocalAppUIConstants.current.dialogPercent)
+        .fillMaxWidth(LocalAppUIConstants.current.dialogHorizontalPercent)
         .clipDeviceRoundCorner()
         .background(LocalAppColorScheme.current.background),
     state: AppThemeDialogState = remember { AppThemeDialogState() },

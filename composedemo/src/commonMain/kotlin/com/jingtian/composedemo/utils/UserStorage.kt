@@ -251,17 +251,22 @@ object UserStorage {
         _appScaleFactor = scale.coerceIn(MIN_APP_SCALE_FACTOR, MAX_APP_SCALE_FACTOR)
     }
     const val DESIRED_DEVICE_WIDTH = 380
+    const val DESIRED_DEVICE_SAFE_HEIGHT = 767
 
     @Composable
-    fun scaledDensity(currentDensity: Density): State<Density> {
-        val screenWidth = screenWidth()
-        val screenHeight = screenHeight()
+    fun deviceScale(screenWidth: Float = screenWidth(), screenHeight: Float = screenHeight()): Float {
         val minDim = min(screenWidth, screenHeight)
         val deviceScale = if (minDim < DESIRED_DEVICE_WIDTH && !BuildKonfig.isDesktop) {
             minDim / DESIRED_DEVICE_WIDTH
         } else {
             1f
         }
+        return deviceScale
+    }
+
+    @Composable
+    fun scaledDensity(currentDensity: Density): State<Density> {
+        val deviceScale = deviceScale()
         return remember(deviceScale) {
             derivedStateOf {
                 Density(

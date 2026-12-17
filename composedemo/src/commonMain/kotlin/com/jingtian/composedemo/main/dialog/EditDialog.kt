@@ -87,6 +87,7 @@ import com.jingtian.composedemo.ui.theme.LocalAppUIConstants
 import com.jingtian.composedemo.ui.theme.LocalLayoutStyle
 import com.jingtian.composedemo.ui.theme.appBackgroundV2
 import com.jingtian.composedemo.ui.theme.clipDeviceRoundCorner
+import com.jingtian.composedemo.ui.theme.dialogSize
 import com.jingtian.composedemo.utils.deviceRealDp
 import com.jingtian.composedemo.viewmodels.albumViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -341,8 +342,7 @@ private fun EditDialogState.EditDialog(albumData: List<Album>, onDismiss: ()->Un
     ) {
         AppThemeDialog(
             modifier = Modifier
-                .fillMaxWidth(LocalAppUIConstants.current.dialogPercent)
-                .fillMaxHeight(LocalAppUIConstants.current.dialogPercent)
+                .dialogSize()
                 .wrapContentHeight()
             ,
             onNegative = { it.hide() },

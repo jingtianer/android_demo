@@ -1,13 +1,14 @@
 package com.jingtian.composedemo.ui.theme
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -28,9 +29,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.jingtian.composedemo.BuildKonfig
-import com.jingtian.composedemo.base.AppThemeBasicDialog
 import com.jingtian.composedemo.base.DialogHook
 import com.jingtian.composedemo.base.platformDialogProperties
 import com.jingtian.composedemo.base.screenHeight
@@ -38,14 +37,13 @@ import com.jingtian.composedemo.base.screenWidth
 import com.jingtian.composedemo.main.rememberNativeBackInvoker
 import com.jingtian.composedemo.main.route.LocalRouterController
 import com.jingtian.composedemo.main.settings.rememberPaddingValue
-import com.jingtian.composedemo.main.widget.AppScrim
 import com.jingtian.composedemo.multiplatform.logD
 import com.jingtian.composedemo.utils.AppTheme
 import com.jingtian.composedemo.utils.BackgroundConfig
 import com.jingtian.composedemo.utils.UserStorage
+import com.jingtian.composedemo.utils.UserStorage.DESIRED_DEVICE_SAFE_HEIGHT
 import com.jingtian.composedemo.utils.UserStorage.DESIRED_DEVICE_WIDTH
 import com.jingtian.composedemo.utils.deviceRealDp
-import com.jingtian.composedemo.viewmodels.GlobalSnapBar
 import com.jingtian.composedemo.viewmodels.appThemeViewModel
 import kotlin.math.min
 import kotlin.math.sqrt
@@ -74,10 +72,15 @@ private val LightColorScheme = lightColorScheme(
     onSurface = Color(0xFF1C1B1F),
     */
 )
+val goldenRatio = 2f / (sqrt(5f) + 1)
+
+private const val DIALOG_PERCENT_DEFAULT = 0.9f
+private const val BOTTOM_SHEET_HEIGHT_PERCENT_DEFAULT = 0.818f
 
 data class AppUIConstants(
-    val drawerMaxPercent: Float = 0.8f,
-    val dialogPercent: Float = 0.9f,
+    val bottomSheetHeightPercent: Float = BOTTOM_SHEET_HEIGHT_PERCENT_DEFAULT,
+    val dialogVerticalPercent: Float = DIALOG_PERCENT_DEFAULT,
+    val dialogHorizontalPercent: Float = DIALOG_PERCENT_DEFAULT,
     val filterLabelHeight: Dp = 38.dp,
     val filterLabelAspectRatio: Float = 1 / (1 - goldenRatio),
     val filterLabelPaddings: List<Dp> = listOf(8.dp, 0.dp, 4.dp, 4.dp)
@@ -164,8 +167,6 @@ val LocalDeviceRealDensity = compositionLocalOf(structuralEqualityPolicy()) { De
 val LocalAppTheme = compositionLocalOf(structuralEqualityPolicy()) { AppTheme.AUTO }
 val LocalNativeBackInvoker = compositionLocalOf(structuralEqualityPolicy()) { suspend {} }
 val LocalLayoutStyle = compositionLocalOf(structuralEqualityPolicy()) { LayoutStyle.SinglePage }
-
-val goldenRatio = 2f / (sqrt(5f) + 1)
 
 @Composable
 fun desiredColumnCount(): Int {
@@ -302,12 +303,25 @@ fun LocalDemoAppTheme(
         Color.White
     }
 
-    val layoutStyle = if (screenWidth() > screenHeight()) {
+    val screenWidth = screenWidth()
+    val screenHeight = screenHeight()
+    val layoutStyle = if (screenWidth > screenHeight) {
         LayoutStyle.MultiPage
     } else {
         LayoutStyle.SinglePage
     }
 
+    val safeHeight = (screenHeight / UserStorage.deviceScale(screenWidth, screenHeight)) - WindowInsets.systemBars.asPaddingValues().let {
+        it.calculateTopPadding() + it.calculateBottomPadding()
+    }.value
+    val appUIConstants = AppUIConstants(
+        dialogVerticalPercent = if (safeHeight > 0) (DESIRED_DEVICE_SAFE_HEIGHT * DIALOG_PERCENT_DEFAULT / safeHeight).coerceIn(0.1f, 1f) else DIALOG_PERCENT_DEFAULT,
+        bottomSheetHeightPercent = if (safeHeight > 0) (DESIRED_DEVICE_SAFE_HEIGHT * BOTTOM_SHEET_HEIGHT_PERCENT_DEFAULT / safeHeight).coerceIn(0.1f, 1f) else BOTTOM_SHEET_HEIGHT_PERCENT_DEFAULT
+    )
+
+    logD("jingtian") {
+        "safeHeight=$safeHeight, verticalRatio=${DESIRED_DEVICE_SAFE_HEIGHT / safeHeight}"
+    }
     MaterialTheme(
         colorScheme = colorScheme,
         typography = Typography,
@@ -321,7 +335,7 @@ fun LocalDemoAppTheme(
                     gradientColors = backgroundConfig,
                     labelChecked = Color(mainColor).copy(alpha = 0x66 / 255f)
                 ),
-                LocalAppUIConstants provides AppUIConstants(),
+                LocalAppUIConstants provides appUIConstants,
                 LocalContentColor provides contentColor,
                 LocalSecondaryTextStyle provides customSecondaryTextStyle,
                 LocalMiddleButtonConfig provides middleButtonConfig,
@@ -381,4 +395,10 @@ fun DarkWrapper(content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalAppTheme provides AppTheme.Dark) {
         LocalDemoAppTheme(content)
     }
+}
+
+@Composable
+fun Modifier.dialogSize(): Modifier {
+    val uiConstants = LocalAppUIConstants.current
+    return this.fillMaxWidth(fraction = uiConstants.dialogHorizontalPercent).fillMaxHeight(fraction = uiConstants.dialogVerticalPercent)
 }

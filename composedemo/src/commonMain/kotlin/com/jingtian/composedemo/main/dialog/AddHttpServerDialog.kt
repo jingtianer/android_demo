@@ -53,7 +53,7 @@ fun AddHttpServerDialog(httpServerEntity: HttpServerEntity?, onDismiss: () -> Un
     val focusRequester = remember { FocusRequester() }
     AppThemeDialog(
         Modifier
-            .fillMaxWidth(LocalAppUIConstants.current.dialogPercent)
+            .fillMaxWidth(LocalAppUIConstants.current.dialogHorizontalPercent)
             .wrapContentHeight()
             .clipDeviceRoundCorner()
             .background(LocalAppColorScheme.current.background),
