@@ -176,7 +176,7 @@ private object SettingsPageState {
         },
         {
             SettingsCollapsableWrapper(
-                DrawableIcon.DrawableClear,
+                DrawableIcon.DrawableFeed,
                 "Feed流设置",
                 initialExpand = true
             ) {

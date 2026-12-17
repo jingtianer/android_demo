@@ -8,6 +8,8 @@ import com.jingtian.composedemo.R
 import com.jingtian.composedemo.viewmodels.appThemeViewModel
 import demoapp.composedemo.generated.resources.Res
 
+@Composable
+actual fun getFeedIcon(): Painter = painterResource(R.drawable.feed)
 
 @Composable
 actual fun getGalleryIcon(): Painter = painterResource(R.drawable.gallery)

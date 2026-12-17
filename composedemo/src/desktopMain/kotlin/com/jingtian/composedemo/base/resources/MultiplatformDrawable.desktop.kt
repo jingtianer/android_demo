@@ -8,6 +8,9 @@ import org.jetbrains.compose.resources.painterResource
 import demoapp.composedemo.generated.resources.*
 
 @Composable
+actual fun getFeedIcon(): Painter = painterResource(Res.drawable.feed)
+
+@Composable
 actual fun getGalleryIcon(): Painter = painterResource(Res.drawable.gallery)
 
 @Composable

@@ -47,6 +47,7 @@ enum class DrawableIcon {
     DrawablePlaying,
     DrawableGallery,
     DrawableHttp,
+    DrawableFeed,
 }
 
 @Composable
@@ -95,8 +96,12 @@ fun getPainter(icon: DrawableIcon): Painter {
         DrawableIcon.DrawablePlaying -> getPlayingIcon()
         DrawableIcon.DrawableGallery -> getGalleryIcon()
         DrawableIcon.DrawableHttp -> getHttpIcon()
+        DrawableIcon.DrawableFeed -> getFeedIcon()
     }
 }
+
+@Composable
+expect fun getFeedIcon(): Painter
 
 @Composable
 expect fun getGalleryIcon(): Painter
