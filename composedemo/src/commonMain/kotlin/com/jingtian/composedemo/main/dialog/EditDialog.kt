@@ -17,7 +17,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.staggeredgrid.LazyHorizontalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
@@ -93,6 +95,7 @@ import kotlinx.coroutines.IO
 private class EditDialogState(val albumItemRelation: AlbumItemRelation, relatedAlbum: Album, rawTotalLabelList: List<String>) {
     val album = albumItemRelation.albumItem
     val viewModel : AlbumViewModel = albumViewModel()
+    val labelListState = LazyStaggeredGridState(0, 0)
 
     var pickedImage by mutableStateOf<ImageBitmap?>(null)
     var itemName by mutableStateOf(album.itemName)
@@ -461,7 +464,7 @@ private fun EditDialogState.EditDialog(albumData: List<Album>, onDismiss: ()->Un
                             .weight(1f, minHeight = labelViewConfig.viewHeightWithMargins * 3, maxHeight = labelViewConfig.viewHeightWithMargins * 3)
                             .fillMaxWidth()
                             .fillMaxHeight()
-                            .onSizeChanged { with(density) { maxWidth = it.width.toDp() } },
+                            .onSizeChanged { with(density) { maxWidth = it.width.toDp() - startPadding - endPadding + labelViewConfig.outerHorizontalPadding + labelViewConfig.outerHorizontalPadding } },
                         contentPadding = PaddingValues(start = startPadding - labelViewConfig.outerHorizontalPadding, end = endPadding - labelViewConfig.outerHorizontalPadding)
                     ) {
                         item {
@@ -474,6 +477,9 @@ private fun EditDialogState.EditDialog(albumData: List<Album>, onDismiss: ()->Un
                                     .filter { it !in itemLabelSet.keys }
                                 itemLabelSet.putAll(addLabelList.map { it to it })
                                 itemLabel.addAll(0, addLabelList)
+                                scope.launch {
+                                    labelListState.scrollToItem(0, 0)
+                                }
                                 addItemValue = ""
                             }, onValueChange = { value ->
                                 addItemValue = value
@@ -488,6 +494,9 @@ private fun EditDialogState.EditDialog(albumData: List<Album>, onDismiss: ()->Un
                                 if (it && !itemLabelSet.containsKey(item)) {
                                     itemLabelSet[item] = item
                                     itemLabel.add(0, item)
+                                    scope.launch {
+                                        labelListState.scrollToItem(0, 0)
+                                    }
                                 } else if (!it && itemLabelSet.containsKey(item)) {
                                     itemLabelSet.remove(item)
                                     itemLabel.remove(item)
@@ -502,7 +511,8 @@ private fun EditDialogState.EditDialog(albumData: List<Album>, onDismiss: ()->Un
                     }
                     LazyHorizontalStaggeredGrid(
                         rows = StaggeredGridCells.FixedSize(labelViewConfig.viewHeightWithMargins),
-                        Modifier
+                        state = labelListState,
+                        modifier = Modifier
                             .addHorizontalEdgeMask(leftShadowWidthDp = startPadding, rightShadowWidthDp = endPadding)
                             .height(labelViewConfig.viewHeightWithMargins)
                             .fillMaxWidth(),

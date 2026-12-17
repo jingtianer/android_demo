@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -77,55 +78,78 @@ fun LabelViewImpl(label: String, modifier: Modifier = Modifier, editable: Boolea
             },
         )
     }
-    Row(
-        modifier
-            .padding(horizontal = viewConfig.outerHorizontalPadding, vertical = viewConfig.outerVerticalPadding)
-            .height(viewConfig.viewHeight)
-            .viewBackground()
-            .wrapContentWidth()
-            .onClickListener(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (editable && enableEdit) {
-            AppThemeBasicTextField(
-                label,
-                onValueChange = onValueChange,
-                modifier = Modifier
-                    .padding(horizontal = viewConfig.innerHorizontalPadding, vertical = viewConfig.innerVerticalPadding)
-                    .align(Alignment.CenterVertically)
-                    .weight(1f, fill = false),
-                textStyle = LocalTextStyle.current.copy(
-                    fontSize = viewConfig.fontSize,
-                    color = LocalAppPalette.current.labelTextColor
-                ),
-                maxLines = 1,
-                hint = "新建标签"
-            )
-        } else {
+    @Composable
+    fun RowScope.TailingBox() {
+        Image(
+            painter = if (enableEdit) getPainter(DrawableIcon.DrawableAddGreen)
+            else getPainter(DrawableIcon.DrawableClose),
+            contentDescription = if (enableEdit) "添加标签" else "删除标签",
+            contentScale = ContentScale.Inside,
+            modifier = Modifier
+                .align(Alignment.CenterVertically)
+                .padding(viewConfig.endIconPadding)
+                .size(viewConfig.endIconSize)
+                .clickable(indication = null, interactionSource = null) { onRemove() },
+        )
+    }
+    if (editable && enableEdit) {
+        AppThemeBasicTextField(
+            value = label,
+            onValueChange = onValueChange,
+            modifier = modifier
+                .padding(horizontal = viewConfig.outerHorizontalPadding, vertical = viewConfig.outerVerticalPadding)
+                .height(viewConfig.viewHeight)
+                .viewBackground()
+                .wrapContentWidth()
+                .onClickListener()
+                .padding(horizontal = viewConfig.innerHorizontalPadding, vertical = viewConfig.innerVerticalPadding),
+            textStyle = LocalTextStyle.current.copy(
+                fontSize = viewConfig.fontSize,
+                color = LocalAppPalette.current.labelTextColor
+            ),
+            maxLines = 1,
+            hint = if (enableEdit) "新建标签" else null,
+            tailingBox = {
+                TailingBox()
+            }
+        )
+    } else if (editable && !enableEdit) {
+        Row(
+            modifier
+                .padding(horizontal = viewConfig.outerHorizontalPadding, vertical = viewConfig.outerVerticalPadding)
+                .height(viewConfig.viewHeight)
+                .viewBackground()
+                .wrapContentWidth()
+                .onClickListener()
+                .padding(horizontal = viewConfig.innerHorizontalPadding, vertical = viewConfig.innerVerticalPadding)
+                .wrapContentSize(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Text(
                 text = label,
-                Modifier
-                    .padding(horizontal = viewConfig.innerHorizontalPadding, vertical = viewConfig.innerVerticalPadding)
-                    .align(Alignment.CenterVertically)
-                    .wrapContentSize(),
+                modifier = Modifier.wrapContentWidth(),
                 style = LocalTextStyle.current.copy(
                     fontSize = viewConfig.fontSize,
                     color = LocalAppPalette.current.labelTextColor
                 )
             )
+            TailingBox()
         }
-        if (editable) {
-            Image(
-                painter = if (enableEdit) getPainter(DrawableIcon.DrawableAddGreen)
-                    else getPainter(DrawableIcon.DrawableClose),
-                contentDescription = if (enableEdit) "添加标签" else "删除标签",
-                contentScale = ContentScale.Inside,
-                modifier = Modifier
-                    .padding(viewConfig.endIconPadding)
-                    .size(viewConfig.endIconSize)
-                    .align(Alignment.CenterVertically)
-                    .clickable(indication = null, interactionSource = null) { onRemove() },
+    } else {
+        Text(
+            text = label,
+            modifier
+                .padding(horizontal = viewConfig.outerHorizontalPadding, vertical = viewConfig.outerVerticalPadding)
+                .height(viewConfig.viewHeight)
+                .viewBackground()
+                .wrapContentWidth()
+                .onClickListener()
+                .padding(horizontal = viewConfig.innerHorizontalPadding, vertical = viewConfig.innerVerticalPadding)
+                .wrapContentSize(),
+            style = LocalTextStyle.current.copy(
+                fontSize = viewConfig.fontSize,
+                color = LocalAppPalette.current.labelTextColor
             )
-        }
+        )
     }
 }

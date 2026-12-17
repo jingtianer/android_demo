@@ -16,16 +16,19 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideIn
 import androidx.compose.animation.slideOut
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.add
@@ -37,8 +40,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -62,6 +68,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.backhandler.PredictiveBackHandler
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorProducer
@@ -83,6 +90,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastRoundToInt
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.jingtian.composedemo.base.resources.DrawableIcon
+import com.jingtian.composedemo.base.resources.getPainter
 import com.jingtian.composedemo.ui.theme.physicalWindowInsets
 import com.jingtian.composedemo.ui.theme.physicalWindowInsetsPadding
 import com.jingtian.composedemo.main.MainState.Companion.ENTER_INITIAL_SCALE
@@ -95,6 +104,7 @@ import com.jingtian.composedemo.main.widget.NavHostEnterTransitionCreator
 import com.jingtian.composedemo.main.widget.NavRouter
 import com.jingtian.composedemo.main.widget.SizeTransitionCreator
 import com.jingtian.composedemo.multiplatform.logD
+import com.jingtian.composedemo.ui.theme.LocalAppColorScheme
 import com.jingtian.composedemo.ui.theme.LocalAppPalette
 import com.jingtian.composedemo.ui.theme.LocalAppUIConstants
 import com.jingtian.composedemo.ui.theme.LocalMiddleButtonConfig
@@ -146,7 +156,6 @@ fun AppThemeBasicTextField(
     value: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true,
     readOnly: Boolean = false,
     textStyle: TextStyle = LocalTextStyle.current,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
@@ -156,35 +165,31 @@ fun AppThemeBasicTextField(
     minLines: Int = 1,
     visualTransformation: VisualTransformation = VisualTransformation.None,
     onTextLayout: (TextLayoutResult) -> Unit = {},
+    tailingBox: @Composable RowScope.() -> Unit = {},
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     cursorBrush: Brush = SolidColor(LocalTextStyle.current.color),
     overflow: TextOverflow = TextOverflow.Clip,
     hint: String? = null,
     hintColor: Color = Color.Gray,
 ) {
-    var textLayoutResult: TextLayoutResult? by remember { mutableStateOf(null) }
     val density = LocalDensity.current
     val textMeasure = rememberTextMeasurer()
-    LaunchedEffect(hint) {
-        textLayoutResult = if (!hint.isNullOrBlank()) {
-            textMeasure.measure(hint, maxLines = 1, style = textStyle)
-        } else {
-            textMeasure.measure("")
-        }
-    }
-    val modifier = if (value.isNullOrBlank() && !hint.isNullOrBlank()) {
-        modifier.then(textLayoutResult?.let { Modifier.width(with(density) { it.size.width.toDp() }) }
-            ?: Modifier)
+
+    val textLayoutResult: TextLayoutResult = remember(hint) { if (value.isNullOrBlank() && !hint.isNullOrBlank()) {
+        textMeasure.measure(hint, maxLines = 1, style = textStyle)
     } else {
-        modifier.then(textLayoutResult?.let {
-            Modifier.width(IntrinsicSize.Min).widthIn(min = with(density) { it.size.width.toDp() })
-        } ?: Modifier)
+        textMeasure.measure("")
+    } }
+    val outerModifier = if (value.isNullOrBlank() && !hint.isNullOrBlank()) {
+        Modifier.width(with(density) { textLayoutResult.size.width.toDp() })
+    } else {
+        Modifier.width(IntrinsicSize.Min).widthIn(min = 0.dp)
     }
     BasicTextField(
         value,
         onValueChange,
-        modifier,
-        enabled,
+        Modifier,
+        true,
         readOnly,
         textStyle,
         keyboardOptions,
@@ -197,16 +202,19 @@ fun AppThemeBasicTextField(
         interactionSource = interactionSource,
         cursorBrush = cursorBrush,
         decorationBox = { innerTextField ->
-            Box(contentAlignment = Alignment.CenterStart) {
-                if (value.isNullOrBlank() && !hint.isNullOrBlank()) {
-                    Text(
-                        text = hint,
-                        style = textStyle.copy(color = hintColor),
-                        maxLines = 1,
-                        overflow = overflow,
-                    )
+            Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+                Box(contentAlignment = Alignment.CenterStart, modifier = outerModifier.weight(1f, fill = false)) {
+                    if ((value.isNullOrBlank() && !hint.isNullOrBlank())) {
+                        Text(
+                            text = hint,
+                            style = textStyle.copy(color = hintColor),
+                            maxLines = 1,
+                            overflow = overflow,
+                        )
+                    }
+                    innerTextField()
                 }
-                innerTextField()
+                tailingBox()
             }
         },
     )
@@ -228,7 +236,10 @@ fun AppThemeConfirmDialog(
         fontSize = 18.sp,
         fontWeight = FontWeight(600)
     ),
-    properties: DialogProperties = platformDialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = true),
+    properties: DialogProperties = platformDialogProperties(
+        usePlatformDefaultWidth = false,
+        dismissOnClickOutside = true
+    ),
     reversed: Boolean = false,
     onMiddleClick: ((AppThemeDialogState) -> Unit)? = null,
     onNegative: ((AppThemeDialogState) -> Unit)? = { it.hide() },
@@ -287,7 +298,13 @@ fun PaddingValues.add(
     direction: LayoutDirection,
     addon: PaddingValues,
 ): PaddingValues {
-    return add(direction, start = addon.calculateStartPadding(direction), end = addon.calculateEndPadding(direction), top = addon.calculateTopPadding(), bottom = addon.calculateBottomPadding())
+    return add(
+        direction,
+        start = addon.calculateStartPadding(direction),
+        end = addon.calculateEndPadding(direction),
+        top = addon.calculateTopPadding(),
+        bottom = addon.calculateBottomPadding()
+    )
 }
 
 operator fun WindowInsets.plus(other: WindowInsets): WindowInsets = this.add(other)
@@ -348,7 +365,11 @@ fun AppThemeBasicDialog(
                                     onDismissRequest()
                                 })
                     }
-                    Box(modifier = Modifier.clickable(interactionSource = null, indication = null) {}) {
+                    Box(
+                        modifier = Modifier.clickable(
+                            interactionSource = null,
+                            indication = null
+                        ) {}) {
                         content()
                     }
                 }
@@ -443,7 +464,8 @@ class AppThemeDialogState(
         } else {
             { ExitTransition.None }
         }
-        finalSizeTransition = sizeTransitionCreator?.let { sizeTransition -> { sizeTransition(this, swipeEdge) } }
+        finalSizeTransition =
+            sizeTransitionCreator?.let { sizeTransition -> { sizeTransition(this, swipeEdge) } }
     }
 
     var isExpand by mutableStateOf(false)
@@ -619,7 +641,11 @@ fun AppThemeDialog(
                                 state.hide()
                             })
                 }
-                Column(Modifier.align(Alignment.Center).clickable(interactionSource = null, indication = null) {}.physicalWindowInsetsPadding(windowInsets).then(modifier)) {
+                Column(
+                    Modifier.align(Alignment.Center)
+                        .clickable(interactionSource = null, indication = null) {}
+                        .physicalWindowInsetsPadding(windowInsets).then(modifier)
+                ) {
                     val contentPadding = if (!title.isNullOrBlank()) {
                         AppThemeText(
                             title,
@@ -697,4 +723,48 @@ fun AppThemeDialog(
             }
         }
     }
+}
+
+@Composable
+fun AppThemeSearchBar(
+    value: String,
+    onValueChange: (String) -> Unit,
+    onValueClear: () -> Unit,
+    modifier: Modifier,
+    textStyle: TextStyle = LocalTextStyle.current.copy(
+        fontSize = 16.sp,
+        fontWeight = FontWeight(400),
+        color = LocalTextStyle.current.color
+    )
+) {
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier,
+        singleLine = true,
+        textStyle = textStyle,
+        cursorBrush = SolidColor(LocalAppColorScheme.current.primary),
+        decorationBox = { innerTextField ->
+            Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                Box(modifier = Modifier.padding(start = 12.dp).weight(1f)) { innerTextField() }
+                if (value.isNotEmpty()) {
+                    Spacer(Modifier.padding(3.dp))
+                    Image(
+                        painter = getPainter(DrawableIcon.DrawableClose),
+                        contentDescription = "清空搜索框",
+                        Modifier
+                            .padding(end = 2.dp)
+                            .size(16.dp)
+                            .clickable(
+                                interactionSource = null,
+                                indication = null
+                            ) {
+                                onValueClear()
+                            },
+                    )
+                    Spacer(Modifier.padding(3.dp))
+                }
+            }
+        }
+    )
 }

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.staggeredgrid.LazyHorizontalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.OutlinedTextField
@@ -97,6 +98,7 @@ import kotlinx.coroutines.CoroutineScope
 private class AddItemDialogState(val album: Album) {
 
     var currentSelectedServer by mutableStateOf<SftpServer?>(null)
+    val labelListState = LazyStaggeredGridState(0, 0)
 
     var pickedImage by mutableStateOf<ImageBitmap?>(null)
     var itemName by mutableStateOf("")
@@ -390,12 +392,13 @@ private fun AddItemDialogState.AddItemDialog(totalLabelList: List<String>, album
                 val density = LocalDensity.current
                 LazyHorizontalStaggeredGrid(
                     rows = StaggeredGridCells.FixedSize(labelViewConfig.viewHeightWithMargins),
-                    Modifier
+                    state = labelListState,
+                    modifier = Modifier
                         .addHorizontalEdgeMask(leftShadowWidthDp = startPadding, rightShadowWidthDp = endPadding)
                         .weight(1f, minHeight = labelViewConfig.viewHeightWithMargins * 3, maxHeight = labelViewConfig.viewHeightWithMargins * 3)
                         .fillMaxWidth()
                         .fillMaxHeight()
-                        .onSizeChanged { with(density) { maxWidth = it.width.toDp() } },
+                        .onSizeChanged { with(density) { maxWidth = it.width.toDp() - startPadding - endPadding + labelViewConfig.outerHorizontalPadding + labelViewConfig.outerHorizontalPadding } },
                     contentPadding = PaddingValues(start = startPadding - labelViewConfig.outerHorizontalPadding, end = endPadding - labelViewConfig.outerHorizontalPadding)
                 ) {
                     item {
@@ -407,6 +410,9 @@ private fun AddItemDialogState.AddItemDialog(totalLabelList: List<String>, album
                                 .filter { it !in itemLabelSet.keys }
                             itemLabelSet.putAll(addLabelList.map { it to it })
                             itemLabel.addAll(0, addLabelList)
+                            scope.launch {
+                                labelListState.scrollToItem(0, 0)
+                            }
                             addItemValue = ""
                         }, onValueChange = { value ->
                             addItemValue = value
@@ -421,6 +427,9 @@ private fun AddItemDialogState.AddItemDialog(totalLabelList: List<String>, album
                             if (it && !itemLabelSet.containsKey(item)) {
                                 itemLabelSet[item] = item
                                 itemLabel.add(0, item)
+                                scope.launch {
+                                    labelListState.scrollToItem(0, 0)
+                                }
                             } else if (!it && itemLabelSet.containsKey(item)) {
                                 itemLabelSet.remove(item)
                                 itemLabel.remove(item)

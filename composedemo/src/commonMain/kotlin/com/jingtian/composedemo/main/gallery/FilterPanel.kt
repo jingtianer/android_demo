@@ -90,6 +90,7 @@ import androidx.compose.ui.util.fastRoundToInt
 import com.jingtian.composedemo.ui.theme.physicalWindowInsetsPadding
 import com.jingtian.composedemo.base.AppThemeBasicDialog
 import com.jingtian.composedemo.base.AppThemeDialog
+import com.jingtian.composedemo.base.AppThemeSearchBar
 import com.jingtian.composedemo.base.AppThemeText
 import com.jingtian.composedemo.base.copy
 import com.jingtian.composedemo.base.platformDialogProperties
@@ -633,7 +634,16 @@ fun FilterPanel(
                                             filterConfig.value.isInSearch.value = false
                                         }
                                     }
-                                    Row(
+                                    AppThemeSearchBar(
+                                        value = filterConfig.value.searchWord.value,
+                                        onValueChange = {
+                                            scope.launch {
+                                                filterConfig.value.updateSearchWord(
+                                                    it,
+                                                    labelList
+                                                )
+                                            }
+                                        },
                                         modifier = Modifier
                                             .align(Alignment.CenterVertically)
                                             .fillMaxWidth()
@@ -643,55 +653,22 @@ fun FilterPanel(
                                                 color = LocalAppPalette.current.labelUnChecked,
                                                 shape = RoundedCornerShape(100)
                                             )
-                                            .padding(start = 12.dp, bottom = 4.dp, top = 4.dp)
-                                            .weight(1f),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        BasicTextField(
-                                            value = filterConfig.value.searchWord.value,
-                                            onValueChange = {
-                                                scope.launch {
-                                                    filterConfig.value.updateSearchWord(
-                                                        it,
-                                                        labelList
-                                                    )
-                                                }
-                                            },
-                                            modifier = Modifier.fillMaxWidth().align(Alignment.CenterVertically)
-                                                .padding(vertical = 3.dp).weight(1f)
-                                                .focusRequester(focusRequester = focusRequester),
-                                            singleLine = true,
-                                            textStyle = LocalTextStyle.current.copy(
-                                                fontSize = 16.sp,
-                                                fontWeight = FontWeight(400),
-                                                color = LocalTextStyle.current.color
-                                            ),
-                                            cursorBrush = SolidColor(LocalAppColorScheme.current.primary)
-                                        )
-                                        if (filterConfig.value.searchWord.value.isNotEmpty()) {
-                                            Spacer(Modifier.padding(3.dp))
-                                            Image(
-                                                painter = getPainter(DrawableIcon.DrawableClose),
-                                                contentDescription = "清空搜索框",
-                                                Modifier
-                                                    .padding(end = 2.dp)
-                                                    .size(16.dp)
-                                                    .clickable(
-                                                        interactionSource = null,
-                                                        indication = null
-                                                    ) {
-                                                        scope.launch {
-                                                            filterConfig.value.updateSearchWord(
-                                                                "",
-                                                                labelList
-                                                            )
-                                                        }
-                                                    },
-                                            )
-                                            Spacer(Modifier.padding(3.dp))
+                                            .weight(1f)
+                                            .focusRequester(focusRequester = focusRequester),
+                                        textStyle = LocalTextStyle.current.copy(
+                                            fontSize = 16.sp,
+                                            fontWeight = FontWeight(400),
+                                            color = LocalTextStyle.current.color
+                                        ),
+                                        onValueClear = {
+                                            scope.launch {
+                                                filterConfig.value.updateSearchWord(
+                                                    "",
+                                                    labelList
+                                                )
+                                            }
                                         }
-                                    }
-
+                                    )
                                 }
                                 Icon(
                                     painter = getPainter(DrawableIcon.DrawableSearch),

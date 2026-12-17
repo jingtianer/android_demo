@@ -88,6 +88,7 @@ import com.jingtian.composedemo.ui.theme.physicalWindowInsets
 import com.jingtian.composedemo.ui.theme.physicalWindowInsetsPadding
 import com.jingtian.composedemo.BuildKonfig
 import com.jingtian.composedemo.base.AppThemeConfirmDialog
+import com.jingtian.composedemo.base.AppThemeSearchBar
 import com.jingtian.composedemo.base.add
 import com.jingtian.composedemo.base.copy
 import com.jingtian.composedemo.base.plus
@@ -679,52 +680,30 @@ fun GalleryStateHolder.Gallery() {
                     Spacer(Modifier.width(6.dp))
                 }
                 if (gallerySearchEnabled) {
-                    Row(
+                    AppThemeSearchBar(
+                        value = gallerySearchWord,
+                        onValueChange = {
+                            scope.launch {
+                                updateScrollOffset()
+                                updateGallerySearchWord(it)
+                            }
+                        },
                         modifier = Modifier
                             .fillMaxWidth()
                             .align(Alignment.CenterVertically)
                             .ovalGlass(hazeState)
-                            .padding(start = 4.dp, end = 6.dp)
                             .weight(1f)
-                            .height(height = LocalAppUIConstants.current.filterLabelHeight),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        BasicTextField(
-                            value = gallerySearchWord,
-                            onValueChange = {
-                                scope.launch {
-                                    updateScrollOffset()
-                                    updateGallerySearchWord(it)
-                                }
-                            },
-                            modifier = Modifier
-                                .padding(start = 12.dp)
-                                .fillMaxWidth()
-                                .weight(1f)
-                                .focusRequester(focusRequester = focusRequester),
-                            singleLine = true,
-                            textStyle = LocalTextStyle.current.copy(
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight(400),
-                                color = LocalTextStyle.current.color,
-                            ),
-                            cursorBrush = SolidColor(LocalAppColorScheme.current.primary)
+                            .height(height = LocalAppUIConstants.current.filterLabelHeight)
+                            .focusRequester(focusRequester),
+                        onValueClear = {
+                            gallerySearchWord = ""
+                        },
+                        textStyle = LocalTextStyle.current.copy(
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight(400),
+                            color = LocalTextStyle.current.color,
                         )
-                        if (gallerySearchWord.isNotEmpty()) {
-                            Spacer(Modifier.padding(2.dp))
-                            Image(
-                                painter = getPainter(DrawableIcon.DrawableClose),
-                                contentDescription = "清空搜索框",
-                                Modifier
-                                    .padding(end = 4.dp)
-                                    .size(16.dp)
-                                    .align(Alignment.CenterVertically)
-                                    .clickable(indication = null, interactionSource = null) {
-                                        gallerySearchWord = ""
-                                    },
-                            )
-                        }
-                    }
+                    )
                     Spacer(Modifier.width(6.dp))
                 }
                 Icon(
