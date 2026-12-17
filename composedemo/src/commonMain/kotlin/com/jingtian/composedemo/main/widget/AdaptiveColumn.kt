@@ -88,7 +88,7 @@ fun AdaptiveColumn(
             content = {
                 content(AdaptiveColumnScope)
             },
-            modifier = Modifier.fillMaxSize().clip(RectangleShape).verticalScroll(state = scrollState),
+            modifier = Modifier.fillMaxSize().clip(RectangleShape).verticalScroll(state = scrollState, overscrollEffect = null),
             measurePolicy = adaptiveColumnMeasurePolicy(this@BoxWithConstraints),
         )
     }

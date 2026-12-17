@@ -72,8 +72,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
@@ -84,6 +88,7 @@ import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastRoundToInt
@@ -245,11 +250,37 @@ class SimpleModalBottomSheetState(initialExpand: Boolean = false, private val an
         isExpand = false
     }
 
+    private fun consumeDragDelta(deltaY: Float): Float {
+        val height = containerHeight.value.toFloat()
+        if (height <= 0f || !isExpand || inPredictiveBack) return 0f
+        val oldOffset = if (isDraging.value) dragAmountState.value else height * (1f - anim.value)
+        val newOffset = (oldOffset + deltaY).coerceIn(0f, height)
+        val consumed = newOffset - oldOffset
+        if (consumed != 0f) {
+            dragAmountState.value = newOffset
+            isDraging.value = true
+        }
+        return consumed
+    }
+
+    private suspend fun finishDrag(velocityY: Float, minimumFlingVelocity: Float, cancelled: Boolean = false) {
+        val height = containerHeight.value.toFloat()
+        val progress = if (height > 0f) (dragAmountState.value / height).coerceIn(0f, 1f) else 0f
+        anim.snapTo(1f - progress)
+        if (!cancelled && (progress >= 0.6f || velocityY > abs(minimumFlingVelocity))) {
+            hide()
+        }
+        isDraging.value = false
+        dragAmountState.value = 0f
+        velocityTracker.resetTracking()
+    }
+
     @OptIn(ExperimentalComposeUiApi::class)
     @Composable
     fun Install(onDismissRequest: () -> Unit) {
         if (isDraging.value) {
             LaunchedEffect(dragAmountState.value) {
+                if (containerHeight.value <= 0) return@LaunchedEffect
                 anim.snapTo(
                     1 - (dragAmountState.value / containerHeight.value).coerceIn(
                         0f,
@@ -321,6 +352,37 @@ class SimpleModalBottomSheetState(initialExpand: Boolean = false, private val an
             sheetState.Install(onDismissRequest)
             val scope = rememberCoroutineScope()
             val viewConfig = LocalViewConfiguration.current
+            val nestedScrollConnection = remember(sheetState, viewConfig.minimumFlingVelocity) {
+                object : NestedScrollConnection {
+                    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                        return if (source == NestedScrollSource.UserInput && isDraging.value && available.y < 0f) {
+                            Offset(0f, consumeDragDelta(available.y))
+                        } else {
+                            Offset.Zero
+                        }
+                    }
+
+                    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                        return if (source == NestedScrollSource.UserInput) {
+                            Offset(0f, consumeDragDelta(available.y))
+                        } else {
+                            Offset.Zero
+                        }
+                    }
+
+                    override suspend fun onPreFling(available: Velocity): Velocity {
+                        if (!isDraging.value || dragAmountState.value <= 0f) return Velocity.Zero
+                        finishDrag(available.y, viewConfig.minimumFlingVelocity)
+                        return Velocity(0f, available.y)
+                    }
+
+                    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                        if (!isDraging.value) return Velocity.Zero
+                        finishDrag(available.y, viewConfig.minimumFlingVelocity)
+                        return Velocity(0f, available.y)
+                    }
+                }
+            }
             LaunchedEffect(Unit) {
                 velocityTracker.resetTracking()
                 isDraging.value = false
@@ -335,46 +397,28 @@ class SimpleModalBottomSheetState(initialExpand: Boolean = false, private val an
                         detectVerticalDragGestures(
                             onDragStart = {
                                 velocityTracker.resetTracking()
-                                dragAmountState.value = 0f
+                                dragAmountState.value = containerHeight.value * (1f - anim.value)
                                 isDraging.value = true
                             },
                             onVerticalDrag = { change, dragAmount ->
-                                dragAmountState.value += dragAmount
+                                consumeDragDelta(dragAmount)
                                 velocityTracker.addPointerInputChange(change)
                             },
                             onDragCancel = {
-                                isDraging.value = false
-                                velocityTracker.resetTracking()
-                                dragAmountState.value = 0f
                                 scope.launch {
-                                    sheetState.anim.animateTo(1f)
+                                    finishDrag(0f, viewConfig.minimumFlingVelocity, cancelled = true)
                                 }
                             },
                             onDragEnd = {
-//                                logD("jingtian") {
-//                                    "yVelocity=${velocityTracker.calculateVelocity().y}, fling=${viewConfig.minimumFlingVelocity}"
-//                                }
-                                isDraging.value = false
-                                if (sheetState.anim.value <= 0.4) {
-                                    sheetState.hide()
-                                } else {
-                                    val yVelocity = velocityTracker.calculateVelocity().y
-                                    if (yVelocity > abs(viewConfig.minimumFlingVelocity)) {
-                                        sheetState.hide()
-                                    } else {
-                                        scope.launch {
-                                            anim.animateTo(1f)
-                                        }
-                                    }
-                                }
-                                velocityTracker.resetTracking()
+                                val velocityY = velocityTracker.calculateVelocity().y
                                 scope.launch {
-                                    dragAmountState.value = 0f
+                                    finishDrag(velocityY, viewConfig.minimumFlingVelocity)
                                 }
                             }
                         )
                     })
                 Box(modifier = modifier
+                    .nestedScroll(nestedScrollConnection)
                     .onSizeChanged { containerHeight.value = it.height }
                     .offset {
                         IntOffset(
@@ -421,7 +465,7 @@ fun ColumnScope.FilterPanelScaffold(
         }
         LayoutStyle.MultiPage -> {
             Row(Modifier.fillMaxSize().weight(1f).clipToBounds()) {
-                Column(modifier = Modifier.weight(1f).addVerticalEdgeMask(leftShadowWidthDp = 4.dp, rightShadowWidthDp = 16.dp).verticalScroll(state = rememberScrollState())) {
+                Column(modifier = Modifier.weight(1f).addVerticalEdgeMask(leftShadowWidthDp = 4.dp, rightShadowWidthDp = 16.dp).verticalScroll(state = rememberScrollState(), overscrollEffect = null)) {
                     Spacer(Modifier.height(4.dp))
                     fixedFilters()
                     Spacer(Modifier.height(16.dp))
