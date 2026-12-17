@@ -818,7 +818,7 @@ fun RadioGroup(
     modifier: Modifier = Modifier,
     radioButtonModifier: Modifier = Modifier,
     textString: List<String>,
-    checked: Int,
+    checked: Int = -1,
     onCheckChange: (Int) -> Unit
 ) {
     Box(modifier) {
@@ -848,6 +848,42 @@ fun RadioGroup(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+fun FlowRadioGroup(
+    radioButtonModifier: (Int) -> Modifier = { _-> Modifier },
+    buttonSpace: Dp = 12.dp,
+    textString: List<String>,
+    checked: Int = -1,
+    onCheckChange: (Int) -> Unit
+) {
+    // 记录当前选中项 ID
+    var selectedId by remember(checked) { mutableStateOf(checked) }
+
+    // 选项列表
+    val options = textString.withIndex()
+
+    options.forEach { option ->
+        Row(
+            modifier = radioButtonModifier(option.index).clickable(interactionSource = null, indication = null) {
+                selectedId = option.index
+                onCheckChange(option.index)
+            },
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                painter = getPainter(DrawableIcon.DrawableCheck),
+                contentDescription = null,
+                modifier = Modifier.size(32.dp).background(color = if (selectedId == option.index) { LocalAppPalette.current.labelChecked } else { LocalAppPalette.current.labelUnChecked }, shape = CircleShape)
+            )
+            Spacer(modifier = Modifier.width(buttonSpace))
+            Text(
+                text = option.value,
+                modifier = Modifier
+            )
         }
     }
 }

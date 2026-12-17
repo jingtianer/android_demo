@@ -13,6 +13,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -22,6 +23,7 @@ import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.keepScreenOn
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -35,6 +37,7 @@ import com.jingtian.composedemo.main.http.file.HttpMultiplatformFile
 import com.jingtian.composedemo.multiplatform.MultiplatformFile
 import com.jingtian.composedemo.ui.theme.DarkWrapper
 import com.jingtian.composedemo.ui.theme.clipRouterPageDeviceRoundCorner
+import com.jingtian.composedemo.utils.UserStorage
 import com.jingtian.composedemo.viewmodels.authViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -48,6 +51,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlin.math.min
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
 
 private const val PARALLEL_DOWNLOAD_COUNT = 4
 
@@ -58,6 +63,12 @@ abstract class FeedState {
     abstract val pagerState: PagerState
     abstract val album: Album
     abstract val totalLabelList: State<List<String>>
+
+    private var recordedStayTime: Long by mutableLongStateOf(0)
+    val isStayTimeOverflow get() = recordedStayTime > UserStorage.feedKeepScreenOnTimeOutMinute
+    fun tick() {
+        recordedStayTime++
+    }
 }
 
 class FlowFeedState(
@@ -446,9 +457,27 @@ private fun FlowFeed(
             }
             return
         }
+        fun Modifier.keepScreenOnSettings(): Modifier {
+            if (!UserStorage.alwaysKeepScreenOn) {
+                if (isStayTimeOverflow || UserStorage.doNotKeepScreenOn) {
+                    return this
+                }
+            }
+            return this.keepScreenOn()
+        }
+        if (UserStorage.alwaysKeepScreenOn || UserStorage.doNotKeepScreenOn || isStayTimeOverflow) {
+
+        } else {
+            LaunchedEffect(Unit) {
+                while (true) {
+                    delay(1000 * 60)
+                    tick()
+                }
+            }
+        }
         VerticalPager(
             state = pagerState,
-            modifier = Modifier.fillMaxSize().clipRouterPageDeviceRoundCorner().background(Color.Black),
+            modifier = Modifier.keepScreenOnSettings().fillMaxSize().clipRouterPageDeviceRoundCorner().background(Color.Black),
             beyondViewportPageCount = 10,
             key = { index -> fileList[index].key }
         ) { index ->

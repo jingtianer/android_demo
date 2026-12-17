@@ -271,4 +271,19 @@ object UserStorage {
             }
         }
     }
+
+
+    private val _feedKeepScreenOnTimeOutMinuteState = SharedPreferenceUtils.StateFullStorageJson(
+        getJsonStorage("user_config"),
+        "feedKeepScreenOnTimeOutMinute",
+        defaultValue = 0,
+        serializer = Int.serializer(),
+    )
+
+    var feedKeepScreenOnTimeOutMinute by _feedKeepScreenOnTimeOutMinuteState
+
+    val doNotKeepScreenOn:Boolean get() = feedKeepScreenOnTimeOutMinute == 0
+    val alwaysKeepScreenOn:Boolean get() = feedKeepScreenOnTimeOutMinute < 0
+
+    val feedKeepScreenOnTimeOutMinuteState: State<Int> = _feedKeepScreenOnTimeOutMinuteState.state
 }

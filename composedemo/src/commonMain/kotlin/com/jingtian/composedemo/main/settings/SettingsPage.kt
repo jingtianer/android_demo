@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -37,6 +38,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -102,10 +104,15 @@ import com.jingtian.composedemo.base.platformDialogProperties
 import com.jingtian.composedemo.base.resources.DrawableIcon
 import com.jingtian.composedemo.base.resources.getPainter
 import com.jingtian.composedemo.demonstration.gradient.addVerticalEdgeMask
+import com.jingtian.composedemo.main.gallery.FlowRadioGroup
+import com.jingtian.composedemo.main.gallery.RadioGroup
 import com.jingtian.composedemo.main.route.Gallery
 import com.jingtian.composedemo.main.settings.SettingsPageState.SettingsPageHorizontalPadding
 import com.jingtian.composedemo.main.settings.SettingsPageState.currentAppDensity
 import com.jingtian.composedemo.main.settings.SettingsPageState.globalVisual
+import com.jingtian.composedemo.main.settings.SettingsPageState.minuteToString
+import com.jingtian.composedemo.main.widget.AdaptiveFlowRow
+import com.jingtian.composedemo.main.widget.AdaptiveFlowRowMeasurePolicy
 import com.jingtian.composedemo.main.widget.SimpleNavHostController
 import com.jingtian.composedemo.ui.theme.LayoutStyle
 import com.jingtian.composedemo.ui.theme.LocalAppColorScheme
@@ -170,6 +177,15 @@ private object SettingsPageState {
         {
             SettingsCollapsableWrapper(
                 DrawableIcon.DrawableClear,
+                "Feed流设置",
+                initialExpand = true
+            ) {
+                FeedSettings()
+            }
+        },
+        {
+            SettingsCollapsableWrapper(
+                DrawableIcon.DrawableClear,
                 "清理功能",
                 initialExpand = false
             ) {
@@ -177,6 +193,32 @@ private object SettingsPageState {
             }
         }
     )
+
+    enum class FeedScreenOnOptions(val value: Int, val text: String) {
+        FollowSystem(0, "跟随系统"), MINUTE_15(15, "15分钟"), MINUTE_30(30, "30分钟"), MINUTE_60(60, "60分钟"), INF(-1, "保持常亮")
+    }
+    val feedScreenOnOptions = FeedScreenOnOptions.entries
+    val feedScreenOnOptionsText = feedScreenOnOptions.map { it.text }
+
+    fun minuteToString(minute: Int): String {
+        val m = minute % 60
+        val h = (minute / 60) % 24
+        val d = (minute / 60) / 24
+        return buildString {
+            if (d > 0) {
+                append(d)
+                append("天")
+            }
+            if (h > 0) {
+                append(h)
+                append("小时")
+            }
+            if (m > 0) {
+                append(m)
+                append("分")
+            }
+        }
+    }
 
     private var currentPressedSlider by mutableStateOf<SettingsPageSliderToken>(
         DummySettingsPageSliderToken
@@ -236,7 +278,7 @@ fun <T> List<T>.chunkToNList(n: Int): List<List<T>> {
 fun SettingsPage(navController: SimpleNavHostController) {
     SettingsPageState.Install(navController)
     CompositionLocalProvider(LocalDensity provides currentAppDensity) {
-        Box(modifier = Modifier.fillMaxSize().clipRouterPageDeviceRoundCorner()) {
+        Box(modifier = Modifier.fillMaxSize().clipRouterPageDeviceRoundCorner().physicalWindowInsetsPadding(WindowInsets.ime)) {
             Box(
                 modifier = Modifier.fillMaxSize().globalVisual()
                     .appBackground()
@@ -245,7 +287,7 @@ fun SettingsPage(navController: SimpleNavHostController) {
             val desiredColumnCount = desiredColumnCount()
             if (desiredColumnCount <= 1) {
 
-                val windowInsets = physicalWindowInsets(WindowInsets.safeDrawing).rememberPaddingValue(
+                val windowInsets = physicalWindowInsets(WindowInsets.systemBars).rememberPaddingValue(
                     top = 4f,
                     bottom = 16f
                 )
@@ -261,8 +303,8 @@ fun SettingsPage(navController: SimpleNavHostController) {
                     }
                 }
             } else {
-                val verticalWindowInsets = physicalWindowInsets(WindowInsets.safeDrawing).only(WindowInsetsSides.Vertical).rememberPaddingValue(top = 4f, bottom = 16f)
-                val horizontalWindowInsets = physicalWindowInsets(WindowInsets.safeDrawing).only(WindowInsetsSides.Horizontal)
+                val verticalWindowInsets = physicalWindowInsets(WindowInsets.systemBars).only(WindowInsetsSides.Vertical).rememberPaddingValue(top = 4f, bottom = 16f)
+                val horizontalWindowInsets = physicalWindowInsets(WindowInsets.systemBars).only(WindowInsetsSides.Horizontal)
                 val chunkedList = SettingsPageState.settingsList.chunkToNList(desiredColumnCount)
                 Row(
                     modifier = Modifier.fillMaxWidth().addVerticalEdgeMask(
@@ -283,6 +325,46 @@ fun SettingsPage(navController: SimpleNavHostController) {
                 }
             }
         }
+    }
+}
+
+@Composable
+fun FeedSettings() {
+    Column(modifier = Modifier.fillMaxSize().globalVisual()) {
+        val feedSettings by UserStorage.feedKeepScreenOnTimeOutMinuteState
+        val checkedSettings = remember(feedSettings) {
+            SettingsPageState.feedScreenOnOptions.indexOfFirst { it.value == feedSettings }
+        }
+        AdaptiveFlowRow(
+            adaptiveFlowRowMeasurePolicy = AdaptiveFlowRowMeasurePolicy.Grid(AdaptiveFlowRowMeasurePolicy.Grid.Alignment.FillLine),
+            modifier = Modifier.fillMaxWidth()) {
+            FlowRadioGroup(radioButtonModifier = {
+                Modifier.padding(end = 10.dp, bottom = 10.dp)
+            },
+                textString = SettingsPageState.feedScreenOnOptionsText, checked = checkedSettings) { idx->
+                UserStorage.feedKeepScreenOnTimeOutMinute = SettingsPageState.feedScreenOnOptions[idx].value
+            }
+        }
+        var inputText by remember(feedSettings) { mutableStateOf(feedSettings.toString()) }
+        OutlinedTextField(
+            modifier = Modifier.fillMaxWidth(),
+            value = inputText,
+            onValueChange = {
+                inputText = it
+                UserStorage.feedKeepScreenOnTimeOutMinute = it.toIntOrNull()?.coerceIn(0, 24 * 60 * 7) ?: return@OutlinedTextField
+            },
+            keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number),
+            label = {
+                val hint = if (UserStorage.doNotKeepScreenOn) {
+                    "feed不会保持常亮"
+                } else if (UserStorage.alwaysKeepScreenOn) {
+                    "feed保持常亮"
+                } else {
+                    "feed将在${minuteToString(feedSettings)}后取消屏幕常亮"
+                }
+                Text(hint)
+            }
+        )
     }
 }
 
@@ -395,9 +477,6 @@ fun SliderWrapper(state: SliderState, modifier: Modifier) {
         )
     }
 }
-
-val LocalHazeState: ProvidableCompositionLocal<HazeState?> =
-    compositionLocalOf { null }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
