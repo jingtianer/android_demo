@@ -53,7 +53,6 @@ import com.jingtian.composedemo.navigation.rememberAlbumLauncher
 import com.jingtian.composedemo.navigation.rememberImagePicker
 import com.jingtian.composedemo.ui.theme.LocalAppPalette
 import com.jingtian.composedemo.ui.theme.LocalSecondaryTextStyle
-import com.jingtian.composedemo.ui.theme.drawerBackground
 import com.jingtian.composedemo.ui.theme.goldenRatio
 import com.jingtian.composedemo.utils.BitMapCachePool
 import com.jingtian.composedemo.utils.CoroutineUtils

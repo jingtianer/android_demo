@@ -84,56 +84,44 @@ data class AppUIConstants(
 )
 
 data class AppPalette(
-    val drawerBg: Color,
-    val dialogBg: Color,
     val labelChecked: Color,
     val labelUnChecked: Color,
     val dividerColor: Color,
-    val cardBg: Color,
     val galleryCardBg: Color,
+    val galleryBg: Color,
     val strokeColor: Color,
-    val bottomSheetBackgroundColor: Color,
     val labelTextColor: Color,
     val deleteButtonColor: Color,
-    val galleryHeaderColor: Color,
     val gradientColors: BackgroundConfig,
     val isDark: Boolean,
 )
 
 private val darkAppPalette = AppPalette(
-    drawerBg = Color(red = 28, green = 28, blue = 28),
-    dialogBg = Color(red = 28, green = 28, blue = 28),
     labelChecked = colorD8D8D8_2f,
     labelUnChecked = colorD8D8D8_2f,
     dividerColor = colorA8A8A8,
 //    cardBg = colorA8A8A8_7f,
-    cardBg = Color.Transparent,
     galleryCardBg = Color(0x301f1f1f),
+    galleryBg = Color(0xff4f4f4f),
     strokeColor = Color(0x3fffffff),
-    bottomSheetBackgroundColor = Color(red = 28, green = 28, blue = 28),
     labelTextColor = colorA8A8A8,
     deleteButtonColor = Color(0xffFF5959),
-    galleryHeaderColor = colorF8f8f8,
     gradientColors = BackgroundConfig.defaultDarkBackgroundColor,
     isDark = true,
 )
 private val liteAppPalette = AppPalette(
-    drawerBg = Color(red = 255, green = 255, blue = 255),
-    dialogBg = Color(red = 255, green = 255, blue = 255),
     labelChecked = Color(0x10505050),
 //    labelChecked = Color(0x4f90CCE5),
     labelUnChecked = Color(0x10505050),
 //    labelUnChecked = colorA8A8A8_7f,
     dividerColor = color282828,
 //    cardBg = colorA8A8A8_7f,
-    cardBg = Color.Transparent,
 //    galleryCardBg = colorA8A8A8_7f,
     galleryCardBg = Color(0x60ffffff),
+    galleryBg = Color(0xffe9e9e9),
     strokeColor = Color(0x7fffffff),
-    bottomSheetBackgroundColor = Color(red = 255, green = 255, blue = 255),
     labelTextColor = color686868,
     deleteButtonColor = Color(0xffFF5959),
-    galleryHeaderColor = Color(0xFF272727),
     gradientColors = BackgroundConfig.defaultLiteBackgroundColor,
     isDark = false
 )
@@ -215,28 +203,14 @@ fun Modifier.clipRouterPageDeviceRoundCorner(): Modifier {
 }
 
 @Composable
-fun Modifier.galleryBackgroundV2(): Modifier {
+fun Modifier.appBackgroundV2(heightScale: Float = 1 - goldenRatio, backgroundColor: Color = LocalAppColorScheme.current.background): Modifier {
     val localHorizontalGradient = LocalAppPalette.current
-    val backgroundColor = LocalAppColorScheme.current.background
-
-    return this.drawWithCache {
-        val horizontalBrush = localHorizontalGradient.gradientColors.horizontalGradient()
-        onDrawBehind {
-            drawRect(color = backgroundColor)
-            drawRect(brush = horizontalBrush)
-        }
-    }
-}
-
-@Composable
-fun Modifier.appBackgroundV2(heightScale: Float = 1 - goldenRatio): Modifier {
-    val backgroundColor = LocalAppColorScheme.current.background
-    val localHorizontalGradient = LocalAppPalette.current
+    val startColor = LocalAppColorScheme.current.background
     return this.drawWithCache {
         val height = min(size.height * heightScale, size.height)
         val verticalBrush = Brush.verticalGradient(
             colors = listOf(
-                backgroundColor.copy(alpha = 0f),
+                startColor.copy(alpha = 0f),
                 backgroundColor.copy(alpha = 1f),
             ),
             endY = height
@@ -245,7 +219,7 @@ fun Modifier.appBackgroundV2(heightScale: Float = 1 - goldenRatio): Modifier {
         val horizontalBrush = localHorizontalGradient.gradientColors.horizontalGradient()
 
         onDrawBehind {
-            drawRect(color = backgroundColor)
+            drawRect(color = startColor)
             drawRect(brush = horizontalBrush)
             drawRect(brush = verticalBrush)
         }
@@ -253,13 +227,9 @@ fun Modifier.appBackgroundV2(heightScale: Float = 1 - goldenRatio): Modifier {
 }
 
 @Composable
-fun Modifier.galleryBackground() = this.galleryBackgroundV2()
+fun Modifier.galleryBackground() = this.appBackgroundV2(heightScale = 0.78f, backgroundColor = LocalAppPalette.current.galleryBg)
 @Composable
 fun Modifier.appBackground() = this.appBackgroundV2(heightScale = goldenRatio)
-@Composable
-fun Modifier.drawerBackground() = this.appBackgroundV2(heightScale = 1f)
-@Composable
-fun Modifier.dialogBackground() = appBackgroundV2(heightScale = 1f)
 
 @Composable
 fun DemoAppTheme(

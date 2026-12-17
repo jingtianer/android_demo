@@ -56,6 +56,7 @@ import com.jingtian.composedemo.main.http.api.api
 import com.jingtian.composedemo.main.http.dao.HttpServerEntity
 import com.jingtian.composedemo.main.settings.CollapseDrawer
 import com.jingtian.composedemo.main.settings.rememberCollapseDrawerState
+import com.jingtian.composedemo.ui.theme.LocalAppColorScheme
 import com.jingtian.composedemo.viewmodels.albumViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -110,7 +111,7 @@ fun DrawerServerItem(
                         style = LocalTextStyle.current.copy(fontSize = 18.sp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(LocalAppPalette.current.drawerBg)
+                            .background(LocalAppColorScheme.current.background)
                             .clickable { onItemClick(album) }
                             .padding(horizontal = 8.dp, vertical = 8.dp)
                             .height(26.dp),

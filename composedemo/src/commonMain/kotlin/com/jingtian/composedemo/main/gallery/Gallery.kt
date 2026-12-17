@@ -297,11 +297,11 @@ fun Modifier.ovalGlass(hazeState: HazeState?, color: Color? = null): Modifier {
                         startIntensity = 0.8f, endIntensity = 0.8f
                     )
                 }.background(
-                    color = color ?: LocalAppPalette.current.dialogBg.copy(alpha = 0.4f),
+                    color = color ?: LocalAppColorScheme.current.background.copy(alpha = 0.4f),
                 )
             } else {
                 Modifier.background(
-                    color = (color ?: LocalAppPalette.current.dialogBg).copy(alpha = .8f),
+                    color = (color ?: LocalAppColorScheme.current.background).copy(alpha = .8f),
                 )
             }
         )
@@ -318,11 +318,11 @@ fun Modifier.bottomOvalGlass(hazeState: HazeState?, color: Color? = null): Modif
                         startIntensity = 0.8f, endIntensity = 0.8f
                     )
                 }.background(
-                    color = color ?: LocalAppPalette.current.dialogBg.copy(alpha = 0.4f),
+                    color = color ?: LocalAppColorScheme.current.background.copy(alpha = 0.4f),
                 )
             } else {
                 Modifier.background(
-                    color = (color ?: LocalAppPalette.current.dialogBg).copy(alpha = .8f),
+                    color = (color ?: LocalAppColorScheme.current.background).copy(alpha = .8f),
                 )
             }
         )

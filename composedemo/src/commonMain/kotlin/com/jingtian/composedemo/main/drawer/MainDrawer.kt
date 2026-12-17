@@ -31,10 +31,8 @@ import com.jingtian.composedemo.demonstration.gradient.addVerticalEdgeMask
 import com.jingtian.composedemo.main.http.dao.HttpServerEntity
 import com.jingtian.composedemo.main.route.LocalRouterController
 import com.jingtian.composedemo.ui.theme.LayoutStyle
-import com.jingtian.composedemo.ui.theme.LocalAppPalette
 import com.jingtian.composedemo.ui.theme.LocalLayoutStyle
 import com.jingtian.composedemo.ui.theme.appBackground
-import com.jingtian.composedemo.ui.theme.dialogBackground
 import com.jingtian.composedemo.ui.theme.physicalWindowInsetsPadding
 import kotlinx.coroutines.launch
 

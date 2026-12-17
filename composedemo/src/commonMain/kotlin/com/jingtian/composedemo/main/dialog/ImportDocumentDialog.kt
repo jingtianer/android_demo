@@ -54,6 +54,7 @@ import com.jingtian.composedemo.multiplatform.MultiplatformFile
 import com.jingtian.composedemo.multiplatform.logD
 import com.jingtian.composedemo.navigation.IDocumentTreePicker
 import com.jingtian.composedemo.navigation.rememberDocumentTreePicker
+import com.jingtian.composedemo.ui.theme.LocalAppColorScheme
 import com.jingtian.composedemo.ui.theme.LocalAppPalette
 import com.jingtian.composedemo.ui.theme.LocalAppUIConstants
 import com.jingtian.composedemo.ui.theme.clipDeviceRoundCorner
@@ -156,7 +157,7 @@ fun ImportDocumentDialog(dialogState: ImportDocumentDialogState, onDismiss: () -
                 Modifier
                     .fillMaxWidth()
                     .wrapContentHeight()
-                    .background(LocalAppPalette.current.dialogBg)
+                    .background(LocalAppColorScheme.current.background)
                     .padding(paddingValues)
             ) {
                 item {

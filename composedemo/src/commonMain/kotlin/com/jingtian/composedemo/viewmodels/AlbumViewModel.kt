@@ -52,6 +52,7 @@ import com.jingtian.composedemo.main.remote.SftpServer
 import com.jingtian.composedemo.multiplatform.MultiplatformFile
 import com.jingtian.composedemo.multiplatform.logD
 import com.jingtian.composedemo.multiplatform.logE
+import com.jingtian.composedemo.ui.theme.LocalAppColorScheme
 import com.jingtian.composedemo.ui.theme.LocalAppPalette
 import com.jingtian.composedemo.utils.BitMapCachePool
 import com.jingtian.composedemo.utils.CoroutineUtils
@@ -581,7 +582,7 @@ fun GlobalSnapBar() {
         ) {
             AppThemeText(
                 snackBarMessage ?: "",
-                style = LocalTextStyle.current.copy(color = LocalAppPalette.current.dialogBg),
+                style = LocalTextStyle.current.copy(color = LocalAppColorScheme.current.background),
                 maxLines = 1
             )
         }

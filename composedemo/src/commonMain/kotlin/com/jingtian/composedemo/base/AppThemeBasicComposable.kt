@@ -108,9 +108,9 @@ import com.jingtian.composedemo.ui.theme.LocalAppColorScheme
 import com.jingtian.composedemo.ui.theme.LocalAppPalette
 import com.jingtian.composedemo.ui.theme.LocalAppUIConstants
 import com.jingtian.composedemo.ui.theme.LocalMiddleButtonConfig
+import com.jingtian.composedemo.ui.theme.appBackgroundV2
 import com.jingtian.composedemo.ui.theme.clipDeviceRoundCorner
 import com.jingtian.composedemo.ui.theme.deviceRoundCornerPaddings
-import com.jingtian.composedemo.ui.theme.dialogBackground
 import com.jingtian.composedemo.viewmodels.GlobalSnapBar
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -253,7 +253,7 @@ fun AppThemeConfirmDialog(
         modifier = Modifier
             .fillMaxWidth(LocalAppUIConstants.current.dialogPercent)
             .clipDeviceRoundCorner()
-            .background(LocalAppPalette.current.dialogBg),
+            .background(LocalAppColorScheme.current.background),
         title = title,
         reversed = reversed,
         titleTextStyle = titleTextStyle,
@@ -604,7 +604,7 @@ fun AppThemeDialog(
     modifier: Modifier = Modifier
         .fillMaxWidth(LocalAppUIConstants.current.dialogPercent)
         .clipDeviceRoundCorner()
-        .background(LocalAppPalette.current.dialogBg),
+        .background(LocalAppColorScheme.current.background),
     state: AppThemeDialogState = remember { AppThemeDialogState() },
     title: String? = null,
     windowInsets: WindowInsets = WindowInsets.safeDrawing,
@@ -651,7 +651,7 @@ fun AppThemeDialog(
                             title,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .dialogBackground()
+                                .appBackgroundV2(1f)
                                 .padding(deviceCorner),
                             style = titleTextStyle,
                         )

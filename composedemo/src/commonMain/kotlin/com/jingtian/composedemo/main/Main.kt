@@ -106,6 +106,7 @@ import com.jingtian.composedemo.main.widget.rememberSimpleNavHostController
 import com.jingtian.composedemo.multiplatform.LowMemorySideEffect
 import com.jingtian.composedemo.multiplatform.MultiplatformFile
 import com.jingtian.composedemo.multiplatform.SoftRef
+import com.jingtian.composedemo.ui.theme.LocalAppColorScheme
 import com.jingtian.composedemo.ui.theme.LocalAppPalette
 import com.jingtian.composedemo.ui.theme.LocalNativeBackInvoker
 import com.jingtian.composedemo.ui.theme.appBackground
@@ -640,7 +641,7 @@ private fun MainState.Drawer() {
             .fillMaxHeight()
             .fillMaxWidth()
             .clipRouterPageDeviceRoundCorner()
-            .background(LocalAppPalette.current.drawerBg)
+            .background(LocalAppColorScheme.current.background)
             .physicalWindowInsetsPadding(
                 WindowInsets.navigationBars.only(
                     WindowInsetsSides.Vertical + WindowInsetsSides.Start

@@ -28,6 +28,7 @@ import com.jingtian.composedemo.base.AppThemeText
 import com.jingtian.composedemo.base.platformDialogProperties
 import com.jingtian.composedemo.dao.model.Album
 import com.jingtian.composedemo.main.http.dao.HttpServerEntity
+import com.jingtian.composedemo.ui.theme.LocalAppColorScheme
 import com.jingtian.composedemo.ui.theme.LocalAppPalette
 import com.jingtian.composedemo.ui.theme.LocalAppUIConstants
 import com.jingtian.composedemo.ui.theme.clipDeviceRoundCorner
@@ -55,7 +56,7 @@ fun AddHttpServerDialog(httpServerEntity: HttpServerEntity?, onDismiss: () -> Un
             .fillMaxWidth(LocalAppUIConstants.current.dialogPercent)
             .wrapContentHeight()
             .clipDeviceRoundCorner()
-            .background(LocalAppPalette.current.dialogBg),
+            .background(LocalAppColorScheme.current.background),
         title = if (httpServerEntity != null) "编辑Http服务器" else "添加Http服务器",
         properties = platformDialogProperties(dismissOnClickOutside = false),
         onDismissRequest = onDismiss,
