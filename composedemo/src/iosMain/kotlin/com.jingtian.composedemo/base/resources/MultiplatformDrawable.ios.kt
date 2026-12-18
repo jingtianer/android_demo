@@ -7,6 +7,9 @@ import org.jetbrains.compose.resources.painterResource
 import demoapp.composedemo.generated.resources.*
 
 @Composable
+actual fun getThemeSwitchIcon(): Painter = painterResource(Res.drawable.theme_switch)
+
+@Composable
 actual fun getCheckUnfocusedIcon(): Painter = painterResource(Res.drawable.check_unfocused)
 
 @Composable

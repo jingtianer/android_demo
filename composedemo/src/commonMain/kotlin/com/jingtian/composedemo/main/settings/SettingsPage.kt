@@ -170,7 +170,7 @@ private object SettingsPageState {
         val collapseDrawerState: CollapseDrawerState = CollapseDrawerState(initialExpand),
     ) {
         Theme(
-            drawableIcon = DrawableIcon.DrawableScale,
+            drawableIcon = DrawableIcon.DrawableThemeSwitch,
             title = "主题配置",
             content = {
                 AppThemeSwitchView(modifier = Modifier.globalVisual())

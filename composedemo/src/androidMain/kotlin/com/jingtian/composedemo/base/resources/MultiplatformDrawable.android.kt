@@ -9,6 +9,9 @@ import com.jingtian.composedemo.viewmodels.rememberIsDark
 import demoapp.composedemo.generated.resources.Res
 
 @Composable
+actual fun getThemeSwitchIcon(): Painter = painterResource(R.drawable.theme_switch)
+
+@Composable
 actual fun getCheckUnfocusedIcon(): Painter = painterResource(R.drawable.check_unfocused)
 
 @Composable

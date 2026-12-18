@@ -49,6 +49,7 @@ enum class DrawableIcon {
     DrawableHttp,
     DrawableFeed,
     DrawableCheckUnfocused,
+    DrawableThemeSwitch,
 }
 
 @Composable
@@ -99,8 +100,12 @@ fun getPainter(icon: DrawableIcon): Painter {
         DrawableIcon.DrawableHttp -> getHttpIcon()
         DrawableIcon.DrawableFeed -> getFeedIcon()
         DrawableIcon.DrawableCheckUnfocused -> getCheckUnfocusedIcon()
+        DrawableIcon.DrawableThemeSwitch -> getThemeSwitchIcon()
     }
 }
+
+@Composable
+expect fun getThemeSwitchIcon(): Painter
 
 @Composable
 fun getAppCheckIcon(isChecked: Boolean): Painter {
