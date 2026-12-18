@@ -81,6 +81,8 @@ data class AppUIConstants(
     val bottomSheetHeightPercent: Float = BOTTOM_SHEET_HEIGHT_PERCENT_DEFAULT,
     val dialogVerticalPercent: Float = DIALOG_PERCENT_DEFAULT,
     val dialogHorizontalPercent: Float = DIALOG_PERCENT_DEFAULT,
+    val editDialogHorizontalPercent: Float = DIALOG_PERCENT_DEFAULT,
+    val editDialogVerticalPercent: Float = DIALOG_PERCENT_DEFAULT,
     val filterLabelHeight: Dp = 38.dp,
     val filterLabelAspectRatio: Float = 1 / (1 - goldenRatio),
     val filterLabelPaddings: List<Dp> = listOf(8.dp, 0.dp, 4.dp, 4.dp)
@@ -307,8 +309,34 @@ fun LocalDemoAppTheme(
         it.calculateTopPadding() + it.calculateBottomPadding()
     }.value
 
+    val layoutDirection = LocalLayoutDirection.current
+    val safeWidth = (screenWidth / deviceScale) - WindowInsets.safeDrawing.asPaddingValues().let {
+        it.calculateStartPadding(layoutDirection) + it.calculateEndPadding(layoutDirection)
+    }.value
+
+    val dialogVerticalPercent = if (safeHeight > 0) (DESIRED_DEVICE_SAFE_HEIGHT * DIALOG_PERCENT_DEFAULT / safeHeight).coerceIn(0.1f, 1f) else DIALOG_PERCENT_DEFAULT
+    val editDialogHorizontalPercent = if (safeWidth > 0) (when(layoutStyle) {
+        LayoutStyle.SinglePage -> {
+            if (screenWidth > screenHeight) {
+                DESIRED_DEVICE_WIDTH * 1f
+            } else {
+                DESIRED_DEVICE_WIDTH * 1f
+            }
+        }
+        LayoutStyle.MultiPage -> {
+            if (screenWidth > screenHeight) {
+                DESIRED_DEVICE_WIDTH * 2.5f
+            } else {
+                DESIRED_DEVICE_WIDTH * 1.7f
+            } + 150
+        }
+    } * DIALOG_PERCENT_DEFAULT / safeWidth).coerceIn(0.1f, 1f) else DIALOG_PERCENT_DEFAULT
+
     val appUIConstants = AppUIConstants(
-        dialogVerticalPercent = if (safeHeight > 0) (DESIRED_DEVICE_SAFE_HEIGHT * DIALOG_PERCENT_DEFAULT / safeHeight).coerceIn(0.1f, 1f) else DIALOG_PERCENT_DEFAULT,
+        editDialogHorizontalPercent = editDialogHorizontalPercent,
+        editDialogVerticalPercent = dialogVerticalPercent,
+        dialogHorizontalPercent = if (safeWidth > 0) (DESIRED_DEVICE_WIDTH * DIALOG_PERCENT_DEFAULT / safeWidth).coerceIn(0.1f, 1f) else DIALOG_PERCENT_DEFAULT,
+        dialogVerticalPercent = dialogVerticalPercent,
         bottomSheetHeightPercent = if (safeHeight > 0) (DESIRED_DEVICE_SAFE_HEIGHT * BOTTOM_SHEET_HEIGHT_PERCENT_DEFAULT / safeHeight).coerceIn(0.1f, 1f) else BOTTOM_SHEET_HEIGHT_PERCENT_DEFAULT
     )
 
@@ -395,6 +423,13 @@ fun Modifier.dialogSize(): Modifier {
     val uiConstants = LocalAppUIConstants.current
     return this.fillMaxWidth(fraction = uiConstants.dialogHorizontalPercent).fillMaxHeight(fraction = uiConstants.dialogVerticalPercent)
 }
+
+@Composable
+fun Modifier.editDialogSize(): Modifier {
+    val uiConstants = LocalAppUIConstants.current
+    return this.fillMaxWidth(fraction = uiConstants.editDialogHorizontalPercent).fillMaxHeight(fraction = uiConstants.editDialogVerticalPercent)
+}
+
 
 
 @Composable

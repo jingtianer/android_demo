@@ -92,6 +92,7 @@ import com.jingtian.composedemo.ui.theme.appBackgroundV2
 import com.jingtian.composedemo.ui.theme.clipDeviceRoundCorner
 import com.jingtian.composedemo.ui.theme.deviceRoundCornerPaddings
 import com.jingtian.composedemo.ui.theme.dialogSize
+import com.jingtian.composedemo.ui.theme.editDialogSize
 import com.jingtian.composedemo.utils.deviceRealDp
 import com.jingtian.composedemo.viewmodels.albumViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -239,7 +240,7 @@ private fun AddItemDialogState.AddItemDialog(totalLabelList: List<String>, album
     AppThemeDialog(
         state = appThemeDialogState,
         modifier = Modifier
-            .dialogSize()
+            .editDialogSize()
             .wrapContentHeight(),
         onDismissRequest = onDismiss,
         properties = platformDialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false),

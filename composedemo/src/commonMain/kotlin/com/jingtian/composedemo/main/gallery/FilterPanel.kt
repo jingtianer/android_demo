@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.staggeredgrid.LazyHorizontalStaggeredGrid
@@ -105,6 +106,7 @@ import com.jingtian.composedemo.ui.theme.LocalLayoutStyle
 import com.jingtian.composedemo.ui.theme.appBackgroundV2
 import com.jingtian.composedemo.ui.theme.deviceRoundCornerPaddings
 import com.jingtian.composedemo.ui.theme.deviceRoundCornerShape
+import com.jingtian.composedemo.utils.UserStorage
 import com.jingtian.composedemo.utils.splitBy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -486,7 +488,8 @@ fun ColumnScope.FilterPanelScaffold(
         LayoutStyle.MultiPage -> {
             Row(Modifier.fillMaxSize().weight(1f).clipToBounds()) {
                 Column(
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .width(UserStorage.DESIRED_DEVICE_WIDTH.dp)
                         .addVerticalEdgeMask(leftShadowWidthDp = 4.dp, rightShadowWidthDp = 16.dp)
                         .verticalScroll(state = rememberScrollState(), overscrollEffect = null)
                 ) {

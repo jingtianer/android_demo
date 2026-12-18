@@ -670,7 +670,7 @@ fun SettingsSubTitle(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().globalVisual()
-            .padding(vertical = 10.dp, horizontal = SettingsPageHorizontalPadding.dp)
+            .padding(bottom = 10.dp)
     ) {
         Text(
             text,

@@ -69,6 +69,8 @@ import com.jingtian.composedemo.base.resources.getPainter
 import com.jingtian.composedemo.base.screenHeight
 import com.jingtian.composedemo.base.screenWidth
 import com.jingtian.composedemo.main.route.LocalRouterController
+import com.jingtian.composedemo.ui.theme.LayoutStyle
+import com.jingtian.composedemo.ui.theme.LocalLayoutStyle
 import com.jingtian.composedemo.utils.deviceRealDp
 import kotlinx.coroutines.IO
 import kotlin.math.min
@@ -79,7 +81,14 @@ fun DrawerHeader() {
     var userDesc by remember { mutableStateOf(DEFAULT_DESC) }
     var userAvatarImage by remember { mutableStateOf<ImageBitmap?>(null) }
 
-    val avatarSize = (min(screenWidth(), screenHeight()).dp * goldenRatio * goldenRatio).deviceRealDp()
+    val avatarSize = when (LocalLayoutStyle.current) {
+        LayoutStyle.SinglePage -> {
+            (min(screenWidth(), screenHeight()).dp * goldenRatio * goldenRatio).deviceRealDp()
+        }
+        LayoutStyle.MultiPage -> {
+            (min(screenWidth(), screenHeight()).dp * goldenRatio * goldenRatio).deviceRealDp() / 2
+        }
+    }
     val borderSize = 2.dp
     val iconSize = avatarSize / 8f
 
