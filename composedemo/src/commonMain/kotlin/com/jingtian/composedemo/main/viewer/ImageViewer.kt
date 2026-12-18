@@ -103,7 +103,7 @@ fun ImagePlayer(
     modifier: Modifier,
     uri: MultiplatformFile,
     onEditRequest: () -> Unit = {},
-    maskContent: @Composable () -> Unit = {},
+    maskContent: (@Composable () -> Unit)? = null,
 ) {
     var bytes by remember {  mutableStateOf<ByteArray?>(null) }
 
@@ -138,7 +138,7 @@ fun ImagePlayer(
     modifier: Modifier,
     bytes: ByteArray,
     onEditRequest: () -> Unit = {},
-    maskContent: @Composable () -> Unit = {},
+    maskContent: (@Composable () -> Unit)? = null,
 ) {
     with(state) {
         ToggleMask()
@@ -168,7 +168,7 @@ fun ImagePlayer(
                     )
                 )
 
-                if (maskVisible) {
+                if (maskVisible && maskContent != null) {
                     Box(Modifier.fillMaxSize().graphicsLayer { alpha = showMaskAnim.value }
                         .pointerInput(Unit) {
                             detectTapGestures(onLongPress = {

@@ -77,11 +77,13 @@ class MainRouterController(private val naviHost: SimpleNavHostController, val ma
 
     override suspend fun toImageViewer(file: AlbumItemRelation) {
         mainState.currentImageViewer = file
+        mainState.currentImageViewerFile = null
         naviHost.navigateTo(ImageViewer)
     }
 
     override suspend fun toImageViewer(file: MultiplatformFile) {
         mainState.currentImageViewerFile = file
+        mainState.currentImageViewer = null
         naviHost.navigateTo(ImageViewer)
     }
 

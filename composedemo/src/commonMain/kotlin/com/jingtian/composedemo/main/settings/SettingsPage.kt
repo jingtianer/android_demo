@@ -165,8 +165,9 @@ private object SettingsPageState {
     enum class SettingsInfo(
         val drawableIcon: DrawableIcon,
         val title: String,
-        val initialExpand: Boolean = true,
-        val content: @Composable () -> Unit
+        initialExpand: Boolean = true,
+        val content: @Composable () -> Unit,
+        val collapseDrawerState: CollapseDrawerState = CollapseDrawerState(initialExpand),
     ) {
         Theme(
             drawableIcon = DrawableIcon.DrawableScale,
@@ -362,7 +363,7 @@ fun SettingsPage(navController: SimpleNavHostController) {
                                 SettingsCollapsableWrapper(
                                     icon = settings.drawableIcon,
                                     title = settings.title,
-                                    initialExpand = settings.initialExpand,
+                                    collapseDrawerState = settings.collapseDrawerState,
                                     content = { settings.content() }
                                 )
                             }
@@ -506,10 +507,20 @@ fun FeedSettings() {
     }
 }
 
-class CollapseDrawerState(
-    val anim: AnimationState<Float, AnimationVector1D>,
+class CollapseDrawerState {
+    val anim: AnimationState<Float, AnimationVector1D>
     val expand: MutableState<Boolean>
-)
+
+    constructor(anim: AnimationState<Float, AnimationVector1D>, expand: MutableState<Boolean>) {
+        this.anim = anim
+        this.expand = expand
+    }
+
+    constructor(initialExpand: Boolean) {
+        anim = AnimationState(if (initialExpand) 0f else 1f)
+        expand = mutableStateOf(initialExpand)
+    }
+}
 
 @Composable
 fun rememberCollapseDrawerState(initialExpand: Boolean): CollapseDrawerState {
@@ -845,10 +856,9 @@ fun ColorSlideBar(mainColor: Color, showDemo: Boolean = true, updateColor: (Colo
 fun SettingsCollapsableWrapper(
     icon: DrawableIcon?,
     title: String,
-    initialExpand: Boolean = true,
+    collapseDrawerState:CollapseDrawerState = rememberCollapseDrawerState(initialExpand = true),
     content: @Composable BoxScope.() -> Unit
 ) {
-    val collapseDrawerState = rememberCollapseDrawerState(initialExpand = initialExpand)
     CollapseDrawer(
         modifier = Modifier.fillMaxWidth(),
         collapseDrawerState = collapseDrawerState,
