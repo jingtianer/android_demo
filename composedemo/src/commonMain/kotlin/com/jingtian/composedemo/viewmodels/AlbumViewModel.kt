@@ -548,7 +548,7 @@ object AlbumViewModel : SingletonViewModel() {
         }
         CoroutineUtils.runIOTask({
             for (sftpServer in ServerStorage.getStorage<SftpServer>(ServerType.SFTP).allServer()) {
-                sftpServer.pullMetadata(this)
+                sftpServer.value.pullMetadata(this)
             }
         }) {
             sendMessage("更新完成")

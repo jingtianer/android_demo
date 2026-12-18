@@ -1,31 +1,26 @@
 package com.jingtian.composedemo.utils
 
 import androidx.annotation.FloatRange
-import androidx.compose.foundation.gestures.TransformableState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
-import com.jingtian.composedemo.BuildKonfig
-import com.jingtian.composedemo.base.screenHeight
-import com.jingtian.composedemo.base.screenWidth
 import com.jingtian.composedemo.dao.model.User
 import com.jingtian.composedemo.multiplatform.getJsonStorage
-import com.jingtian.composedemo.multiplatform.getLongStorage
-import com.jingtian.composedemo.multiplatform.getRawStorage
 import com.jingtian.composedemo.ui.theme.deviceScale
-import com.jingtian.composedemo.viewmodels.appThemeViewModel
-import kotlinx.serialization.builtins.serializer
+import com.jingtian.composedemo.utils.UserStorage.DEFAULT_MAIN_COLOR_DARK
+import com.jingtian.composedemo.utils.UserStorage.DEFAULT_MAIN_COLOR_LITE
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import kotlin.math.min
 import kotlin.math.roundToLong
 
-@kotlinx.serialization.Serializable
+@Serializable
 data class BackgroundColor(
     @FloatRange(0.0, 1.0)
     val startX: Float = 0f,
@@ -132,101 +127,92 @@ private fun Color.add(other: Color): Color {
     )
 }
 
+@Serializable
+data class UserStorageSettings(
+    val theme: Long = AppTheme.AUTO.value,
+    val liteBackgroundConfig: BackgroundConfig = BackgroundConfig.defaultLiteBackgroundColor,
+    val darkBackgroundConfig: BackgroundConfig = BackgroundConfig.defaultDarkBackgroundColor,
+    val liteMainColor: Long = DEFAULT_MAIN_COLOR_LITE,
+    val darkMainColor: Long = DEFAULT_MAIN_COLOR_DARK,
+    val galleryScale: Float = 1f,
+    val appScale: Float = 1f,
+    val feedKeepScreenOnTimeOutMinute: Long = 60,
+)
 
 object UserStorage {
     const val DEFAULT_MAIN_COLOR_LITE = 0x8becabc4L
     const val DEFAULT_MAIN_COLOR_DARK = 0x73bb95cbL
-    var userInstance: User by SharedPreferenceUtils.StorageJson(
-        getJsonStorage("user_info"),
-        "user",
+    var userInstance: User by getJsonStorage(
+        "user_info",
         User(),
         serializer = User.serializer(),
         jsonFormat = Json { ignoreUnknownKeys = true },
+    ).asMutableState()
+
+    private val userConfigState = getJsonStorage(
+        "user_config",
+        UserStorageSettings(),
+        serializer = UserStorageSettings.serializer(),
+        jsonFormat = Json { ignoreUnknownKeys = true },
     )
 
-    private var _userAppThemeConfig = SharedPreferenceUtils.StateFullStorageLong(
-        getLongStorage("user_config"),
-        "theme_config",
-        AppTheme.AUTO.value,
-    )
-
-    private var _userAppThemeConfigValue by _userAppThemeConfig
+    private var userConfig by userConfigState.asMutableState()
 
     var userAppThemeConfig: AppTheme
-        get() = AppTheme.parse(_userAppThemeConfigValue)
+        get() = AppTheme.parse(userConfig.theme)
         set(value) {
-            _userAppThemeConfigValue = value.value
+            userConfig = userConfig.copy(theme = value.value)
         }
 
-    val liteBackgroundConfig = SharedPreferenceUtils.StateFullStorageJson(
-        getJsonStorage("user_config"),
-        "lite_background_config",
-        defaultValue = BackgroundConfig.defaultLiteBackgroundColor,
-        serializer = BackgroundConfig.serializer(),
-    )
+    var liteBackgroundConfig: BackgroundConfig
+        get() = userConfig.liteBackgroundConfig
+        set(value) {
+            userConfig = userConfig.copy(liteBackgroundConfig = value)
+        }
 
-    val darkBackgroundConfig = SharedPreferenceUtils.StateFullStorageJson(
-        getJsonStorage("user_config"),
-        "dark_background_config",
-        defaultValue = BackgroundConfig.defaultDarkBackgroundColor,
-        serializer = BackgroundConfig.serializer(),
-    )
+    var darkBackgroundConfig: BackgroundConfig
+        get() = userConfig.darkBackgroundConfig
+        set(value) {
+            userConfig = userConfig.copy(darkBackgroundConfig = value)
+        }
 
-    val liteMainColor = SharedPreferenceUtils.StateFullStorageLong(
-        getLongStorage("user_config"),
-        "lite_main_color_config",
-        DEFAULT_MAIN_COLOR_LITE
-    )
+    var liteMainColor: Long
+        get() = userConfig.liteMainColor
+        set(value) {
+            userConfig = userConfig.copy(liteMainColor = value)
+        }
 
-    val darkMainColor = SharedPreferenceUtils.StateFullStorageLong(
-        getLongStorage("user_config"),
-        "dark_main_color_config",
-        DEFAULT_MAIN_COLOR_DARK
-    )
-
-    val liteBackgroundConfigState: State<BackgroundConfig> get() = liteBackgroundConfig.state
-    val darkBackgroundConfigState: State<BackgroundConfig> get() = darkBackgroundConfig.state
-
-    val liteMainColorState: State<Long> get() = liteMainColor.state
-    val darkMainColorState: State<Long> get() = darkMainColor.state
+    var darkMainColor: Long
+        get() = userConfig.darkMainColor
+        set(value) {
+            userConfig = userConfig.copy(darkMainColor = value)
+        }
 
     fun resetColors(isDark: Boolean) {
-        if (isDark) {
-            var mainColor by darkMainColor
-            var backgroundConfig by darkBackgroundConfig
-            mainColor = DEFAULT_MAIN_COLOR_DARK
-            backgroundConfig = BackgroundConfig.defaultDarkBackgroundColor
+        userConfig = if (isDark) {
+            UserStorageSettings().copy(
+                liteMainColor = userConfig.liteMainColor,
+                liteBackgroundConfig = userConfig.liteBackgroundConfig
+            )
         } else {
-            var mainColor by liteMainColor
-            var backgroundConfig by liteBackgroundConfig
-            mainColor = DEFAULT_MAIN_COLOR_LITE
-            backgroundConfig = BackgroundConfig.defaultLiteBackgroundColor
+            UserStorageSettings().copy(
+                darkMainColor = userConfig.darkMainColor,
+                darkBackgroundConfig = userConfig.darkBackgroundConfig
+            )
         }
-        _appScaleFactor = 1f
-        galleryScaleFactor = 1f
-        appThemeViewModel().setCurrentTheme(AppTheme.AUTO)
-        feedKeepScreenOnTimeOutMinute = 60
     }
 
-    private val scaleFactorConfig = SharedPreferenceUtils.StateFullStorageJson(
-        getJsonStorage("user_config"),
-        "appScale",
-        defaultValue = 1f,
-        serializer = Float.serializer(),
-    )
+    var appScaleFactor
+        get() = userConfig.appScale
+        set(value) {
+            userConfig = userConfig.copy(appScale = value.coerceIn(MIN_APP_SCALE_FACTOR, MAX_APP_SCALE_FACTOR))
+        }
 
-    private var _appScaleFactor by scaleFactorConfig
-
-    val appScaleFactor: State<Float> = scaleFactorConfig.state
-
-    private val galleryScaleFactorConfig = SharedPreferenceUtils.StateFullStorageJson(
-        getJsonStorage("user_config"),
-        "galleryScale",
-        defaultValue = 1f,
-        serializer = Float.serializer(),
-    )
-
-    var galleryScaleFactor: Float by galleryScaleFactorConfig
+    var galleryScaleFactor
+        get() = userConfig.galleryScale
+        set(value) {
+            userConfig = userConfig.copy(galleryScale = value)
+        }
 
     const val MIN_APP_SCALE_FACTOR = 0.5f
     const val MAX_APP_SCALE_FACTOR = 4f
@@ -253,9 +239,6 @@ object UserStorage {
         }
     }
 
-    fun updateScale(scale: Float) {
-        _appScaleFactor = scale.coerceIn(MIN_APP_SCALE_FACTOR, MAX_APP_SCALE_FACTOR)
-    }
     const val DESIRED_DEVICE_WIDTH = 380
     const val DESIRED_DEVICE_SAFE_HEIGHT = 767
 
@@ -264,7 +247,7 @@ object UserStorage {
         return remember(deviceScale) {
             derivedStateOf {
                 Density(
-                    currentDensity.density * appScaleFactor.value * deviceScale,
+                    currentDensity.density * appScaleFactor * deviceScale,
                     currentDensity.fontScale
                 )
             }
@@ -272,17 +255,13 @@ object UserStorage {
     }
 
 
-    private val _feedKeepScreenOnTimeOutMinuteState = SharedPreferenceUtils.StateFullStorageJson(
-        getJsonStorage("user_config"),
-        "feedKeepScreenOnTimeOutMinute",
-        defaultValue = 60,
-        serializer = Int.serializer(),
-    )
+    var feedKeepScreenOnTimeOutMinute
+        get() = userConfig.feedKeepScreenOnTimeOutMinute
+        set(value) {
+            userConfig = userConfig.copy(feedKeepScreenOnTimeOutMinute = value)
+        }
 
-    var feedKeepScreenOnTimeOutMinute by _feedKeepScreenOnTimeOutMinuteState
+    val doNotKeepScreenOn:Boolean get() = feedKeepScreenOnTimeOutMinute == 0L
+    val alwaysKeepScreenOn:Boolean get() = feedKeepScreenOnTimeOutMinute < 0L
 
-    val doNotKeepScreenOn:Boolean get() = feedKeepScreenOnTimeOutMinute == 0
-    val alwaysKeepScreenOn:Boolean get() = feedKeepScreenOnTimeOutMinute < 0
-
-    val feedKeepScreenOnTimeOutMinuteState: State<Int> = _feedKeepScreenOnTimeOutMinuteState.state
 }

@@ -12,7 +12,7 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import com.jingtian.composedemo.R
 import com.jingtian.composedemo.utils.AppTheme
-import com.jingtian.composedemo.viewmodels.appThemeViewModel
+import com.jingtian.composedemo.utils.UserStorage
 
 actual fun platformDialogProperties(
     dismissOnBackPress: Boolean,
@@ -29,8 +29,7 @@ actual fun platformDialogProperties(
 
 @Composable
 actual fun DialogHook() {
-    val appThemeViewModel = appThemeViewModel()
-    val isDark = AppTheme.isDark(appThemeViewModel.currentAppTheme.value, isSystemInDarkTheme())
+    val isDark = AppTheme.isDark(UserStorage.userAppThemeConfig, isSystemInDarkTheme())
     (LocalView.current.parent as? DialogWindowProvider)?.apply{
         window.setDimAmount(0f)
         window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)

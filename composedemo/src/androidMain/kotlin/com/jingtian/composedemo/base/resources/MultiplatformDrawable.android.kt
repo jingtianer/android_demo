@@ -5,7 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import com.jingtian.composedemo.R
-import com.jingtian.composedemo.viewmodels.appThemeViewModel
+import com.jingtian.composedemo.viewmodels.rememberIsDark
 import demoapp.composedemo.generated.resources.Res
 
 @Composable
@@ -43,8 +43,7 @@ actual fun getArrowDownIcon(): Painter = painterResource(R.drawable.arrow_down)
 
 @Composable
 actual fun getLockIcon(): Painter {
-    val appThemeViewModel = appThemeViewModel()
-    val isDark = appThemeViewModel.rememberIsDark()
+    val isDark = rememberIsDark()
     return if (isDark) {
         painterResource(R.drawable.lock_night)
     } else {

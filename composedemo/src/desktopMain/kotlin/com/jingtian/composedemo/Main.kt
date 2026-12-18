@@ -20,10 +20,7 @@ import com.jingtian.composedemo.main.Main
 import com.jingtian.composedemo.main.PasswordGuardedMain
 import com.jingtian.composedemo.ui.theme.DemoAppTheme
 import com.jingtian.composedemo.ui.theme.LocalDesktopConst
-import com.jingtian.composedemo.utils.AppTheme
 import com.jingtian.composedemo.utils.DesktopStorage
-import com.jingtian.composedemo.viewmodels.AppThemeViewModel
-import com.jingtian.composedemo.viewmodels.appThemeViewModel
 import startServer
 
 fun main(args: Array<String>) {

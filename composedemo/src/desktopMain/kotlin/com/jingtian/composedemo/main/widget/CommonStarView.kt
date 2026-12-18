@@ -2,32 +2,17 @@ package com.jingtian.composedemo.main.widget
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.jingtian.composedemo.ui.theme.LocalDeviceRealDensity
-import com.jingtian.composedemo.utils.AppTheme
-import com.jingtian.composedemo.viewmodels.AppThemeViewModel
-import com.jingtian.composedemo.viewmodels.appThemeViewModel
+import com.jingtian.composedemo.viewmodels.rememberIsDark
 import demoapp.composedemo.generated.resources.*
-import kotlinx.datetime.format.Padding
 import org.jetbrains.compose.resources.painterResource
 import kotlin.math.max
 
@@ -38,8 +23,7 @@ fun DesktopStarRateView(
     initialScore: Float = 0f,
     onScoreChange: (Float) -> Unit = {}
 ) {
-    val appThemeViewModel: AppThemeViewModel = appThemeViewModel()
-    val isNight = appThemeViewModel.rememberIsDark()
+    val isNight = rememberIsDark()
 
     @Composable
     fun RowScope.StarView(score: Int, currentSore: Int, onClick: (Int) -> Unit) {

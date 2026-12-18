@@ -134,6 +134,8 @@ import com.jingtian.composedemo.utils.BackgroundColor
 import com.jingtian.composedemo.utils.BackgroundConfig
 import com.jingtian.composedemo.utils.UserStorage
 import com.jingtian.composedemo.utils.UserStorage.DESIRED_DEVICE_WIDTH
+import com.jingtian.composedemo.utils.UserStorage.MAX_APP_SCALE_FACTOR
+import com.jingtian.composedemo.utils.UserStorage.MIN_APP_SCALE_FACTOR
 import com.jingtian.composedemo.utils.color
 import com.jingtian.composedemo.utils.colorOf
 import dev.chrisbanes.haze.HazeState
@@ -221,7 +223,7 @@ private object SettingsPageState {
 
     val settingsList = SettingsInfo.entries
 
-    enum class FeedScreenOnOptions(val value: Int, val text: String) {
+    enum class FeedScreenOnOptions(val value: Long, val text: String) {
         FollowSystem(0, "跟随系统"), MINUTE_15(15, "15分钟"), MINUTE_30(30, "30分钟"), MINUTE_60(
             60,
             "60分钟"
@@ -232,7 +234,7 @@ private object SettingsPageState {
     val feedScreenOnOptions = FeedScreenOnOptions.entries
     val feedScreenOnOptionsText = feedScreenOnOptions.map { it.text }
 
-    fun minuteToString(minute: Int): String {
+    fun minuteToString(minute: Long): String {
         val m = minute % 60
         val h = (minute / 60) % 24
         val d = (minute / 60) / 24
@@ -460,7 +462,7 @@ fun SettingsPage(navController: SimpleNavHostController) {
 @Composable
 fun FeedSettings() {
     Column(modifier = Modifier.fillMaxSize().globalVisual()) {
-        val feedSettings by UserStorage.feedKeepScreenOnTimeOutMinuteState
+        val feedSettings = UserStorage.feedKeepScreenOnTimeOutMinute
         val checkedSettings = remember(feedSettings) {
             SettingsPageState.feedScreenOnOptions.indexOfFirst { it.value == feedSettings }
         }
@@ -487,7 +489,7 @@ fun FeedSettings() {
             onValueChange = {
                 inputText = it
                 UserStorage.feedKeepScreenOnTimeOutMinute =
-                    it.toIntOrNull()?.coerceIn(0, 24 * 60 * 7) ?: return@OutlinedTextField
+                    it.toLongOrNull()?.coerceIn(0, 24 * 60 * 7) ?: return@OutlinedTextField
             },
             keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number),
             label = {
@@ -618,7 +620,7 @@ fun SliderWrapper(state: SliderState, modifier: Modifier) {
 @Composable
 fun AppScale() {
     val deviceRealDensity = LocalDeviceRealDensity.current
-    val appScaleFactor by UserStorage.appScaleFactor
+    val appScaleFactor = UserStorage.appScaleFactor
     val scaledDensity by UserStorage.scaledDensity(deviceRealDensity)
     val appScaleSliderState = rememberSliderState(
         value = UserStorage.appScaleToSlider(appScaleFactor),
@@ -631,7 +633,7 @@ fun AppScale() {
         appScaleSliderState.value = UserStorage.appScaleToSlider(appScaleFactor)
     }
     LaunchedEffect(appScaleSliderState.value) {
-        UserStorage.updateScale(UserStorage.transformSliderToAppScale(appScaleSliderState.value))
+        UserStorage.appScaleFactor = UserStorage.transformSliderToAppScale(appScaleSliderState.value)
     }
     SliderWrapper(state = appScaleSliderState, modifier = Modifier.fillMaxWidth())
 }
@@ -768,19 +770,18 @@ private enum class AppBackgroundSlideBarSelectedType {
 @Composable
 fun MainColorSlideBar() {
     val isDark = LocalAppPalette.current.isDark
-    val mainColorRaw by if (isDark) {
-        UserStorage.darkMainColorState
+    val mainColorRaw = if (isDark) {
+        UserStorage.darkMainColor
     } else {
-        UserStorage.liteMainColorState
+        UserStorage.liteMainColor
     }
 
     fun updateColor(color: Color) {
-        var mainColorStore by if (isDark) {
-            UserStorage.darkMainColor
+        if (isDark) {
+            UserStorage.darkMainColor = color.toArgb().toLong()
         } else {
-            UserStorage.liteMainColor
+            UserStorage.liteMainColor = color.toArgb().toLong()
         }
-        mainColorStore = color.toArgb().toLong()
     }
 
     val mainColor = remember(mainColorRaw) {
@@ -868,10 +869,10 @@ fun SettingsCollapsableWrapper(
 @Composable
 fun AppBackgroundSlideBar() {
     val isDark = LocalAppPalette.current.isDark
-    val backgroundConfigState by if (isDark) {
-        UserStorage.darkBackgroundConfigState
+    val backgroundConfigState = if (isDark) {
+        UserStorage.darkBackgroundConfig
     } else {
-        UserStorage.liteBackgroundConfigState
+        UserStorage.liteBackgroundConfig
     }
     var selectedType by remember { mutableStateOf<AppBackgroundSlideBarSelectedType?>(null) }
     val slideBarHeight: Dp = 36.dp
@@ -888,15 +889,11 @@ fun AppBackgroundSlideBar() {
     }
 
     fun updateBackgroundConfig(onUpdate: BackgroundConfig.() -> BackgroundConfig) {
-        var backgroundConfig by if (isDark) {
-            UserStorage.darkBackgroundConfig
+        if (isDark) {
+            UserStorage.darkBackgroundConfig = UserStorage.darkBackgroundConfig.onUpdate()
         } else {
-            UserStorage.liteBackgroundConfig
+            UserStorage.liteBackgroundConfig = UserStorage.liteBackgroundConfig.onUpdate()
         }
-//        logD("AppBackgroundSlideBar") {
-//            "updateBackgroundConfig: isDark=$isDark"
-//        }
-        backgroundConfig = backgroundConfig.onUpdate()
     }
 
 
@@ -1061,14 +1058,14 @@ fun AppBackgroundSlideBar() {
         }?.color
 
         fun updateColor(color: Color) {
-            var backgroundConfig by if (isDark) {
+            val backgroundConfig = if (isDark) {
                 UserStorage.darkBackgroundConfig
             } else {
                 UserStorage.liteBackgroundConfig
             }
-            when (selectedType) {
+            val updateColor = when (selectedType) {
                 AppBackgroundSlideBarSelectedType.Middle -> {
-                    backgroundConfig = backgroundConfig.let {
+                    backgroundConfig.let {
                         it.copy(
                             middleColor = it.middleColor?.withColor(color)
                         )
@@ -1076,7 +1073,7 @@ fun AppBackgroundSlideBar() {
                 }
 
                 AppBackgroundSlideBarSelectedType.Start -> {
-                    backgroundConfig = backgroundConfig.let {
+                    backgroundConfig.let {
                         it.copy(
                             startColor = it.startColor.withColor(color)
                         )
@@ -1084,14 +1081,23 @@ fun AppBackgroundSlideBar() {
                 }
 
                 AppBackgroundSlideBarSelectedType.End -> {
-                    backgroundConfig = backgroundConfig.let {
+                    backgroundConfig.let {
                         it.copy(
                             endColor = it.endColor.withColor(color)
                         )
                     }
                 }
 
-                else -> {}
+                else -> {
+                    null
+                }
+            }
+            if (updateColor != null) {
+                if (isDark) {
+                    UserStorage.darkBackgroundConfig = updateColor
+                } else {
+                    UserStorage.liteBackgroundConfig = updateColor
+                }
             }
         }
         color?.let { color ->

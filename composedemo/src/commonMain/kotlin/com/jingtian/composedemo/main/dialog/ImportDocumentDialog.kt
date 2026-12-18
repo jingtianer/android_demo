@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.staggeredgrid.LazyHorizontalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -182,22 +183,23 @@ fun ImportDocumentDialog(dialogState: ImportDocumentDialogState, onDismiss: () -
                 }
 
                 if (openServerList) {
-                    items(count = serverList.size) { serverIdx->
-                        val server = serverList[serverIdx]
-                        SftpServerDescView(
-                            sftpServer = server.toHolder(),
-                            onClick = {
-                                if (!isUploadingFile) {
-                                    currentSelectedServer = server
-                                    openServerList = false
-                                } else {
-                                    dialogState.sendBusyMessage(viewModel)
-                                }
-                            },
-                            onLongPress = {
+                    serverList.forEach { (_, server)->
+                        item {
+                            SftpServerDescView(
+                                sftpServer = server.toHolder(),
+                                onClick = {
+                                    if (!isUploadingFile) {
+                                        currentSelectedServer = server
+                                        openServerList = false
+                                    } else {
+                                        dialogState.sendBusyMessage(viewModel)
+                                    }
+                                },
+                                onLongPress = {
 
-                            }
-                        )
+                                }
+                            )
+                        }
                     }
                 }
 

@@ -11,6 +11,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -27,6 +28,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import com.jingtian.composedemo.base.AppThemeConfirmDialog
 import com.jingtian.composedemo.base.AppThemeDialog
 import com.jingtian.composedemo.base.AppThemeDialogState
 import com.jingtian.composedemo.base.AppThemeText
@@ -45,12 +47,13 @@ import com.jingtian.composedemo.viewmodels.AuthSuccess
 import com.jingtian.composedemo.viewmodels.AuthViewModel
 import com.jingtian.composedemo.viewmodels.albumViewModel
 import com.jingtian.composedemo.viewmodels.authViewModel
+import kotlinx.coroutines.launch
 
 class ImportRemoteDialogStateHolder {
-    val sftpServerHolderList = mutableStateListOf(
-        *(ServerStorage.getStorage<SftpServer>(ServerType.SFTP).allServer().map { it.toHolder() }
-            .toTypedArray())
-    )
+    val sftpServerHolderList by derivedStateOf {
+        ServerStorage.getStorage<SftpServer>(ServerType.SFTP).allServer().map { it.value.toHolder() }
+            .toTypedArray()
+    }
     var addServerDialog by mutableStateOf(false)
     var sftpEditServerDialog by mutableStateOf<SftpServerStateHolder?>(null)
 
@@ -60,7 +63,6 @@ class ImportRemoteDialogStateHolder {
         serverHolder: SftpServerStateHolder,
         onSuccess: () -> Unit
     ) {
-        sftpServerHolderList.add(0, serverHolder)
         val storage = ServerStorage.getStorage<SftpServer>(ServerType.SFTP)
         val server = serverHolder.get()
         storage.allocateServerId(server)
@@ -96,7 +98,6 @@ class ImportRemoteDialogStateHolder {
     }
 
     fun removeSftpServer(serverStateHolder: ServerStateHolder) {
-        sftpServerHolderList.remove(serverStateHolder)
         ServerStorage.getStorage<SftpServer>(serverStateHolder.serverType)
             .deleteServer(serverStateHolder.serverId)
     }
@@ -278,22 +279,48 @@ fun ImportRemoteDialogStateHolder.SftpServerEditDialog(
         }
         return
     }
+    val dialogState = remember { AppThemeDialogState() }
+    var confirmDeleteDialog by remember { mutableStateOf(false) }
+
+    if (confirmDeleteDialog) {
+        AppThemeConfirmDialog(
+            title = "确认删除",
+            onDismissRequest = {
+                confirmDeleteDialog = false
+            },
+            onNegative = {
+                it.hide()
+            },
+            onPositive = null,
+            onMiddleClick = {
+                scope.launch {
+                    it.animateHide(scope) {
+                        confirmDeleteDialog = false
+                    }
+                    removeSftpServer(sftpServer)
+                    dialogState.animateHide(scope, onDismiss)
+                    sftpServer.reset()
+                }
+            }
+        )
+    }
+
     AppThemeDialog(
+        state = dialogState,
         title = if (isEdit) "编辑服务器" else "添加服务器",
         onDismissRequest = {
-            sftpServer.reset()
             onDismiss()
         },
         properties = platformDialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false),
         onNegative = {
-            sftpServer.reset()
-            it.hide()
+            scope.launch {
+                it.animateHide(scope, onDismiss)
+                sftpServer.reset()
+            }
         },
         onMiddleClick = if (isEdit) {
             {
-                sftpServer.reset()
-                removeSftpServer(sftpServer)
-                it.hide()
+                confirmDeleteDialog = true
             }
         } else {
             null

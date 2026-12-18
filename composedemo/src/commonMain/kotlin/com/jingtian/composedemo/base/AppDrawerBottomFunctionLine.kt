@@ -22,13 +22,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jingtian.composedemo.ui.theme.LocalAppPalette
 import com.jingtian.composedemo.utils.AppTheme
-import com.jingtian.composedemo.viewmodels.AppThemeViewModel
 import com.jingtian.composedemo.base.resources.getPainter
 import com.jingtian.composedemo.base.resources.DrawableIcon
-import com.jingtian.composedemo.viewmodels.appThemeViewModel
+import com.jingtian.composedemo.utils.UserStorage
 import com.jingtian.composedemo.viewmodels.authViewModel
 
 
@@ -85,8 +83,7 @@ fun AppDrawerBottomFunctionLine() {
 
 @Composable
 fun AppThemeSwitchView(modifier: Modifier = Modifier, size: Dp = 42.dp) {
-    val viewModel: AppThemeViewModel = appThemeViewModel()
-    val currentTheme by viewModel.currentAppTheme
+    val currentTheme = UserStorage.userAppThemeConfig
     val autoWidth = size * 1.6464f
 
     fun Modifier.buttonModifier(onClick: ()->Unit): Modifier {
@@ -109,7 +106,7 @@ fun AppThemeSwitchView(modifier: Modifier = Modifier, size: Dp = 42.dp) {
                 shape = RoundedCornerShape(100)
             )
         }.buttonModifier {
-            viewModel.setCurrentTheme(appTheme)
+            UserStorage.userAppThemeConfig = appTheme
         }
     }
     Row(

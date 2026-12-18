@@ -20,7 +20,6 @@ import com.jingtian.composedemo.demonstration.gradient.addHorizontalEdgeMask
 import com.jingtian.composedemo.main.labels.LabelView
 import com.jingtian.composedemo.main.labels.LocalLabelViewConfig
 import com.jingtian.composedemo.main.widget.ScoreStar
-import com.jingtian.composedemo.viewmodels.appThemeViewModel
 
 @Composable
 fun FileExtraInfoView(albumItemRelation: AlbumItemRelation, modifier: Modifier = Modifier.fillMaxWidth()) {

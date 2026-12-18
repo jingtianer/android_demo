@@ -41,7 +41,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jingtian.composedemo.dao.model.ItemRank
-import com.jingtian.composedemo.viewmodels.appThemeViewModel
+import com.jingtian.composedemo.viewmodels.rememberIsDark
 
 @Composable
 fun Modifier.textStroke(
@@ -88,7 +88,7 @@ fun RankLabel(
             .background(color = if (isSelected) itemRank.color() else Color.Transparent)
             .padding(padding),
     ) {
-        val isNight = appThemeViewModel().rememberIsDark()
+        val isNight = rememberIsDark()
         val textStyle = LocalTextStyle.current.copy(fontWeight = FontWeight.ExtraBold)
         Text(
             text = itemRank.name,

@@ -24,8 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jingtian.composedemo.ui.theme.LocalDeviceRealDensity
 import com.jingtian.composedemo.utils.AppTheme
-import com.jingtian.composedemo.viewmodels.AppThemeViewModel
-import com.jingtian.composedemo.viewmodels.appThemeViewModel
+import com.jingtian.composedemo.viewmodels.rememberIsDark
 import demoapp.composedemo.generated.resources.*
 import kotlinx.datetime.format.Padding
 import org.jetbrains.compose.resources.painterResource
@@ -38,8 +37,7 @@ fun DesktopStarRateView(
     initialScore: Float = 0f,
     onScoreChange: (Float) -> Unit = {}
 ) {
-    val appThemeViewModel: AppThemeViewModel = appThemeViewModel()
-    val isNight = appThemeViewModel.rememberIsDark()
+    val isNight = rememberIsDark()
 
     @Composable
     fun RowScope.StarView(score: Int, currentSore: Int, onClick: (Int) -> Unit) {

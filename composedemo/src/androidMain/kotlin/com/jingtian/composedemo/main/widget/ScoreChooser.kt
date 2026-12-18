@@ -16,13 +16,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jingtian.composedemo.ui.widget.StarRateView
 import com.jingtian.composedemo.utils.AppTheme
 import com.jingtian.composedemo.utils.ViewUtils.commonEditableConfig
-import com.jingtian.composedemo.viewmodels.AppThemeViewModel
-import com.jingtian.composedemo.viewmodels.appThemeViewModel
+import com.jingtian.composedemo.viewmodels.rememberIsDark
 
 @Composable
 actual fun ColumnScope.ScoreChooser(itemScore: Float, onScoreUpdate: (Float)->Unit) {
-    val viewModel: AppThemeViewModel = appThemeViewModel()
-    val isDark = viewModel.rememberIsDark()
+    val isDark = rememberIsDark()
     AndroidView({ context ->
         StarRateView(context).commonEditableConfig(isDark).apply {
             onScoreChange = StarRateView.Companion.OnScoreChange { score: Float ->

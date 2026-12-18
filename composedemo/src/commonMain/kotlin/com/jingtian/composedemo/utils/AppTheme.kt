@@ -29,10 +29,8 @@ enum class AppTheme(val value: Long) {
            return UserStorage.userAppThemeConfig
        }
 
-       suspend fun setAppTheme(appTheme: AppTheme) {
-           withContext(Dispatchers.IO) {
-               UserStorage.userAppThemeConfig = appTheme
-           }
+       fun setAppTheme(appTheme: AppTheme) {
+           UserStorage.userAppThemeConfig = appTheme
        }
    }
 }

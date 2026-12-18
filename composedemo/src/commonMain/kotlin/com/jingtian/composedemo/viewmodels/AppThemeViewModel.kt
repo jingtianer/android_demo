@@ -21,21 +21,14 @@ import kotlin.reflect.KProperty
 fun appThemeViewModel() = AppThemeViewModel
 
 object AppThemeViewModel : SingletonViewModel() {
-
-    private val currentAppThemeState = mutableStateOf(AppTheme.currentAppTheme())
-    val currentAppTheme:State<AppTheme> = currentAppThemeState
-
-    @Composable
-    fun rememberIsDark(): Boolean {
-        val theme = LocalAppTheme.current
-        val isSystemDark = isSystemInDarkTheme()
-        return AppTheme.isDark(theme, isSystemDark)
-    }
-
     fun setCurrentTheme(appTheme: AppTheme) {
-        currentAppThemeState.value = appTheme
-        viewModelScope.launch {
-            AppTheme.setAppTheme(appTheme)
-        }
+        AppTheme.setAppTheme(appTheme)
     }
+}
+
+@Composable
+fun rememberIsDark(): Boolean {
+    val theme = LocalAppTheme.current
+    val isSystemDark = isSystemInDarkTheme()
+    return AppTheme.isDark(theme, isSystemDark)
 }

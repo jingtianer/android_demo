@@ -110,7 +110,7 @@ private class AddItemDialogState(val album: Album) {
     val itemLabel = mutableStateListOf<String>()
     val itemLabelSet = mutableStateMapOf<String, String>()
     var webSnapShotTaker: (suspend ()-> ImageBitmap)? by mutableStateOf(null)
-    var serverList by mutableStateOf(emptyList<SftpServer>())
+    var serverList = ServerStorage.getStorage<SftpServer>(ServerType.SFTP).allServer()
 
     var selectedUri by mutableStateOf<MultiplatformFile?>(null)
     var imageResource by mutableStateOf(DrawableIcon.DrawableUploadToCloud)
@@ -219,12 +219,6 @@ fun AddItemDialog(album: Album, totalLabelList: List<String>, albumData: List<Al
 @Composable
 private fun AddItemDialogState.AddItemDialog(totalLabelList: List<String>, albumData: List<Album>, onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
-
-    if (BuildKonfig.isRemote) {
-        LaunchedEffect(Unit) {
-            serverList = ServerStorage.getStorage<SftpServer>(ServerType.SFTP).allServer()
-        }
-    }
     val imageWidth = min(
         min(
             screenWidth(),
@@ -344,13 +338,12 @@ private fun AddItemDialogState.AddItemDialog(totalLabelList: List<String>, album
                 }
 
                 if (BuildKonfig.isRemote && openServerList) {
-                    serverList.indices.forEach { serverIdx->
-                        val server = serverList[serverIdx]
+                    serverList.forEach { (_, server)->
                         Box(
                             modifier = Modifier
                                 .clipDeviceRoundCorner()
                                 .background(
-                                    color = if (serverList[serverIdx].serverId == currentSelectedServer?.serverId) {
+                                    color = if (server.serverId == currentSelectedServer?.serverId) {
                                         LocalAppPalette.current.labelChecked
                                     } else {
                                         Color.Transparent

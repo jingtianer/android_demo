@@ -112,6 +112,7 @@ import com.jingtian.composedemo.ui.theme.appBackgroundV2
 import com.jingtian.composedemo.ui.theme.clipDeviceRoundCorner
 import com.jingtian.composedemo.ui.theme.deviceRoundCornerPaddings
 import com.jingtian.composedemo.viewmodels.GlobalSnapBar
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
@@ -501,6 +502,17 @@ class AppThemeDialogState(
         isExpand = false
     }
 
+    suspend fun animateHide(scope: CoroutineScope, onDismissRequest: () -> Unit) {
+        updateTransition(isPop = true)
+        anim.animateTo(0f, animationSpec = animSpec(0f)) {
+            scope.launch {
+                transitionState.seekTo(1 - value, false)
+            }
+        }
+        isExpand = false
+        onDismissRequest()
+    }
+
     @OptIn(ExperimentalComposeUiApi::class)
     @Composable
     internal fun Install(onDismissRequest: () -> Unit, content: @Composable () -> Unit) {
@@ -522,13 +534,7 @@ class AppThemeDialogState(
                     }
                 }
             } else {
-                updateTransition(isPop = true)
-                anim.animateTo(0f, animationSpec = animSpec(0f)) {
-                    this@LaunchedEffect.launch {
-                        transitionState.seekTo(1 - value, false)
-                    }
-                }
-                onDismissRequest()
+                animateHide(this@LaunchedEffect, onDismissRequest)
             }
         }
 
@@ -554,7 +560,7 @@ class AppThemeDialogState(
             }
         }
 
-        PredictiveBackHandler(enabled = true) { backFlow ->
+        PredictiveBackHandler(enabled = isExpand) { backFlow ->
             try {
                 runCatching {
                     updateTransition()

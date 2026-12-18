@@ -44,7 +44,7 @@ import com.jingtian.composedemo.utils.UserStorage
 import com.jingtian.composedemo.utils.UserStorage.DESIRED_DEVICE_SAFE_HEIGHT
 import com.jingtian.composedemo.utils.UserStorage.DESIRED_DEVICE_WIDTH
 import com.jingtian.composedemo.utils.deviceRealDp
-import com.jingtian.composedemo.viewmodels.appThemeViewModel
+import com.jingtian.composedemo.viewmodels.rememberIsDark
 import kotlin.math.min
 import kotlin.math.sqrt
 
@@ -228,8 +228,7 @@ fun DemoAppTheme(
     content: @Composable () -> Unit
 ) {
     AppThemeWrapper {
-        val appThemeViewModel = appThemeViewModel()
-        val realTheme by appThemeViewModel.currentAppTheme
+        val realTheme = UserStorage.userAppThemeConfig
         CompositionLocalProvider(LocalAppTheme provides realTheme) {
             LocalDemoAppTheme(content)
         }
@@ -257,15 +256,14 @@ private fun AppThemeWrapper(
 fun LocalDemoAppTheme(
     content: @Composable () -> Unit
 ) {
-    val appThemeViewModel = appThemeViewModel()
-    val isDark = appThemeViewModel.rememberIsDark()
-    val backgroundConfig by when {
-        isDark -> UserStorage.darkBackgroundConfigState
-        else -> UserStorage.liteBackgroundConfigState
+    val isDark = rememberIsDark()
+    val backgroundConfig = when {
+        isDark -> UserStorage.darkBackgroundConfig
+        else -> UserStorage.liteBackgroundConfig
     }
-    val mainColor by when {
-        isDark -> UserStorage.darkMainColorState
-        else -> UserStorage.liteMainColorState
+    val mainColor = when {
+        isDark -> UserStorage.darkMainColor
+        else -> UserStorage.liteMainColor
     }
     val colorScheme = when {
         isDark -> DarkColorScheme

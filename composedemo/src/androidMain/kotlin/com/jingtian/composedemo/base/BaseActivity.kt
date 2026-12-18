@@ -17,7 +17,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import com.jingtian.composedemo.ui.theme.DemoAppTheme
 import com.jingtian.composedemo.utils.AppTheme
-import com.jingtian.composedemo.viewmodels.appThemeViewModel
+import com.jingtian.composedemo.viewmodels.rememberIsDark
 
 abstract class BaseActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -27,8 +27,7 @@ abstract class BaseActivity : AppCompatActivity() {
         setContent {
             DemoAppTheme {
                 Content()
-                val appThemeViewModel = appThemeViewModel()
-                val isNight = appThemeViewModel.rememberIsDark()
+                val isNight = rememberIsDark()
                 LaunchedEffect(isNight) {
                     updateSystemBarColor(isNight)
                 }

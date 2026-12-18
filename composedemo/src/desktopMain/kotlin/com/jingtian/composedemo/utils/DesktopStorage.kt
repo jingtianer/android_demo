@@ -6,10 +6,7 @@ import com.jingtian.composedemo.utils.model.DesktopConfig
 import kotlinx.serialization.json.Json
 
 object DesktopStorage {
-
-
-    var desktopConfig by SharedPreferenceUtils.StorageJson(
-        getJsonStorage("desktop_config"),
+    var desktopConfig by getJsonStorage(
         "desktop_config",
         DesktopConfig(),
         serializer = DesktopConfig.serializer(),

@@ -23,8 +23,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jingtian.composedemo.ui.widget.StarRateView
 import com.jingtian.composedemo.utils.AppTheme
 import com.jingtian.composedemo.utils.ViewUtils.commonConfig
-import com.jingtian.composedemo.viewmodels.AppThemeViewModel
-import com.jingtian.composedemo.viewmodels.appThemeViewModel
+import com.jingtian.composedemo.viewmodels.rememberIsDark
 
 @Composable
 actual fun ColumnScope.ScoreStar(itemScore: Float, modifier: Modifier) {
@@ -34,8 +33,7 @@ actual fun ColumnScope.ScoreStar(itemScore: Float, modifier: Modifier) {
             .wrapContentHeight()
             .align(Alignment.CenterHorizontally)
     ) {
-        val viewModel: AppThemeViewModel = appThemeViewModel()
-        val isDark = viewModel.rememberIsDark()
+        val isDark = rememberIsDark()
         val density = LocalDensity.current
         AndroidView(
             factory = { context ->
