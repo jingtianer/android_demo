@@ -68,7 +68,7 @@ import kotlin.math.sqrt
 import com.jingtian.composedemo.base.resources.getPainter
 import com.jingtian.composedemo.base.screenHeight
 import com.jingtian.composedemo.base.screenWidth
-import com.jingtian.composedemo.ui.theme.LocalDeviceRealDensity
+import com.jingtian.composedemo.main.route.LocalRouterController
 import com.jingtian.composedemo.utils.deviceRealDp
 import kotlinx.coroutines.IO
 import kotlin.math.min
@@ -163,15 +163,13 @@ fun DrawerHeader() {
     fun circleOffset(Res: Dp, r: Dp, halfBorder: Dp): Dp {
         return Res * (1 - sqrt(.5f)) - r + halfBorder * sqrt(0.5f)
     }
+    val mainNavController = LocalRouterController.current
 
     Column(
         Modifier
             .fillMaxWidth()
     ) {
         val currentUserAvatarImage = userAvatarImage
-
-        val albumItemLauncher = rememberAlbumLauncher { result->
-        }
         val imageModifier = Modifier
             .size(avatarSize, avatarSize)
             .clip(CircleShape)
@@ -181,7 +179,7 @@ fun DrawerHeader() {
                     pickImage()
                 } else {
                     scope.launch {
-                        albumItemLauncher.launch(UserStorage.userInstance.userName, UserStorage.userInstance.userAvatar)
+                        mainNavController.toImageViewer(UserStorage.userInstance.userAvatar.getFileUri() ?: return@launch)
                     }
                 }
             }
@@ -223,7 +221,7 @@ fun DrawerHeader() {
                                         pickImage()
                                     } else {
                                         scope.launch {
-                                            albumItemLauncher.launch(UserStorage.userInstance.userName, UserStorage.userInstance.userAvatar)
+                                            mainNavController.toImageViewer(UserStorage.userInstance.userAvatar.getFileUri() ?: return@launch)
                                         }
                                     }
                                 }

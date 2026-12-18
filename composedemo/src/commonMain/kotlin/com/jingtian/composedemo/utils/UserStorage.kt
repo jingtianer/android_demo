@@ -18,6 +18,8 @@ import com.jingtian.composedemo.dao.model.User
 import com.jingtian.composedemo.multiplatform.getJsonStorage
 import com.jingtian.composedemo.multiplatform.getLongStorage
 import com.jingtian.composedemo.multiplatform.getRawStorage
+import com.jingtian.composedemo.ui.theme.deviceScale
+import com.jingtian.composedemo.viewmodels.appThemeViewModel
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import kotlin.math.min
@@ -200,6 +202,8 @@ object UserStorage {
         }
         _appScaleFactor = 1f
         galleryScaleFactor = 1f
+        appThemeViewModel().setCurrentTheme(AppTheme.AUTO)
+        feedKeepScreenOnTimeOutMinute = 60
     }
 
     private val scaleFactorConfig = SharedPreferenceUtils.StateFullStorageJson(
@@ -254,19 +258,7 @@ object UserStorage {
     const val DESIRED_DEVICE_SAFE_HEIGHT = 767
 
     @Composable
-    fun deviceScale(screenWidth: Float = screenWidth(), screenHeight: Float = screenHeight()): Float {
-        val minDim = min(screenWidth, screenHeight)
-        val deviceScale = if (minDim < DESIRED_DEVICE_WIDTH && !BuildKonfig.isDesktop) {
-            minDim / DESIRED_DEVICE_WIDTH
-        } else {
-            1f
-        }
-        return deviceScale
-    }
-
-    @Composable
-    fun scaledDensity(currentDensity: Density): State<Density> {
-        val deviceScale = deviceScale()
+    fun scaledDensity(currentDensity: Density, deviceScale: Float = deviceScale()): State<Density> {
         return remember(deviceScale) {
             derivedStateOf {
                 Density(
@@ -281,7 +273,7 @@ object UserStorage {
     private val _feedKeepScreenOnTimeOutMinuteState = SharedPreferenceUtils.StateFullStorageJson(
         getJsonStorage("user_config"),
         "feedKeepScreenOnTimeOutMinute",
-        defaultValue = 0,
+        defaultValue = 60,
         serializer = Int.serializer(),
     )
 

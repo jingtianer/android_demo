@@ -44,6 +44,8 @@ interface IRouterController {
 
     suspend fun toImageViewer(file: AlbumItemRelation) = Unit
 
+    suspend fun toImageViewer(file: MultiplatformFile) = Unit
+
     suspend fun toVideoPlayer(file: AlbumItemRelation) = Unit
 
     suspend fun toHttpServerFeed(serverEntity: HttpServerEntity, album: Album) = Unit
@@ -75,6 +77,11 @@ class MainRouterController(private val naviHost: SimpleNavHostController, val ma
 
     override suspend fun toImageViewer(file: AlbumItemRelation) {
         mainState.currentImageViewer = file
+        naviHost.navigateTo(ImageViewer)
+    }
+
+    override suspend fun toImageViewer(file: MultiplatformFile) {
+        mainState.currentImageViewerFile = file
         naviHost.navigateTo(ImageViewer)
     }
 

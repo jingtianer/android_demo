@@ -169,15 +169,6 @@ val LocalNativeBackInvoker = compositionLocalOf(structuralEqualityPolicy()) { su
 val LocalLayoutStyle = compositionLocalOf(structuralEqualityPolicy()) { LayoutStyle.SinglePage }
 
 @Composable
-fun desiredColumnCount(): Int {
-    val direction = LocalLayoutDirection.current
-    val safeAreaWidth = physicalWindowInsets(WindowInsets.safeDrawing).rememberPaddingValue().let {
-        it.calculateStartPadding(direction) + it.calculateEndPadding(direction)
-    }.deviceRealDp()
-    return ((screenWidth() - safeAreaWidth.value) / (DESIRED_DEVICE_WIDTH - safeAreaWidth.value)).toInt().coerceAtLeast(1)
-}
-
-@Composable
 expect fun deviceRoundCornerShape(
     topStart: Boolean = true,
     topEnd: Boolean = true,
@@ -305,23 +296,27 @@ fun LocalDemoAppTheme(
 
     val screenWidth = screenWidth()
     val screenHeight = screenHeight()
-    val layoutStyle = if (screenWidth > screenHeight) {
+    val deviceScale = deviceScale(screenWidth, screenHeight)
+
+    val layoutStyle = if (screenWidth >= DESIRED_DEVICE_WIDTH * 2) {
         LayoutStyle.MultiPage
     } else {
         LayoutStyle.SinglePage
     }
 
-    val safeHeight = (screenHeight / UserStorage.deviceScale(screenWidth, screenHeight)) - WindowInsets.systemBars.asPaddingValues().let {
+
+    val safeHeight = (screenHeight / deviceScale) - WindowInsets.systemBars.asPaddingValues().let {
         it.calculateTopPadding() + it.calculateBottomPadding()
     }.value
+
     val appUIConstants = AppUIConstants(
         dialogVerticalPercent = if (safeHeight > 0) (DESIRED_DEVICE_SAFE_HEIGHT * DIALOG_PERCENT_DEFAULT / safeHeight).coerceIn(0.1f, 1f) else DIALOG_PERCENT_DEFAULT,
         bottomSheetHeightPercent = if (safeHeight > 0) (DESIRED_DEVICE_SAFE_HEIGHT * BOTTOM_SHEET_HEIGHT_PERCENT_DEFAULT / safeHeight).coerceIn(0.1f, 1f) else BOTTOM_SHEET_HEIGHT_PERCENT_DEFAULT
     )
 
-    logD("jingtian") {
-        "safeHeight=$safeHeight, verticalRatio=${DESIRED_DEVICE_SAFE_HEIGHT / safeHeight}"
-    }
+//    logD("jingtian") {
+//        "safeHeight=$safeHeight, verticalRatio=${DESIRED_DEVICE_SAFE_HEIGHT / safeHeight}"
+//    }
     MaterialTheme(
         colorScheme = colorScheme,
         typography = Typography,
@@ -340,7 +335,7 @@ fun LocalDemoAppTheme(
                 LocalSecondaryTextStyle provides customSecondaryTextStyle,
                 LocalMiddleButtonConfig provides middleButtonConfig,
                 LocalDeviceRealDensity provides LocalDensity.current,
-                LocalDensity provides UserStorage.scaledDensity(LocalDensity.current).value,
+                LocalDensity provides UserStorage.scaledDensity(LocalDensity.current, deviceScale).value,
                 content = content
             )
         }
@@ -401,4 +396,16 @@ fun DarkWrapper(content: @Composable () -> Unit) {
 fun Modifier.dialogSize(): Modifier {
     val uiConstants = LocalAppUIConstants.current
     return this.fillMaxWidth(fraction = uiConstants.dialogHorizontalPercent).fillMaxHeight(fraction = uiConstants.dialogVerticalPercent)
+}
+
+
+@Composable
+fun deviceScale(screenWidth: Float = screenWidth(), screenHeight: Float = screenHeight()): Float {
+    val minDim = min(screenWidth, screenHeight)
+    val deviceScale = if (minDim < DESIRED_DEVICE_WIDTH && !BuildKonfig.isDesktop) {
+        minDim / DESIRED_DEVICE_WIDTH
+    } else {
+        1f
+    }
+    return deviceScale
 }

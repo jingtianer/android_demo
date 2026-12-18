@@ -397,6 +397,7 @@ class MainState(
 
     var currentWebViewFile by mutableStateOf<Pair<FileInfo?, MultiplatformFile?>>(null to null)
     var currentImageViewer by mutableStateOf<AlbumItemRelation?>(null)
+    var currentImageViewerFile by mutableStateOf<MultiplatformFile?>(null)
     var currentVideoPlayer by mutableStateOf<AlbumItemRelation?>(null)
     var currentHttpFeed by mutableStateOf<Pair<HttpServerEntity, Album>?>(null)
 
@@ -588,6 +589,16 @@ private fun MainState.Main(
                                             .clipRouterPageDeviceRoundCorner(),
                                         uri = currentImageViewer
                                     )
+                                } else {
+                                    val currentImageViewerFile = currentImageViewerFile
+                                    if (currentImageViewerFile != null) {
+                                        ImagePlayer(
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .clipRouterPageDeviceRoundCorner(),
+                                            uri = currentImageViewerFile
+                                        )
+                                    }
                                 }
                             }
 

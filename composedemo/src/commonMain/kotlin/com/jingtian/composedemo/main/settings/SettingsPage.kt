@@ -47,6 +47,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyHorizontalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
@@ -70,8 +71,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -97,8 +100,11 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.fastForEach
+import androidx.compose.ui.util.fastForEachIndexed
 import com.jingtian.composedemo.ui.theme.physicalWindowInsetsPadding
 import com.jingtian.composedemo.base.AppThemeConfirmDialog
+import com.jingtian.composedemo.base.AppThemeSwitchView
 import com.jingtian.composedemo.base.add
 import com.jingtian.composedemo.base.platformDialogProperties
 import com.jingtian.composedemo.base.resources.DrawableIcon
@@ -122,7 +128,7 @@ import com.jingtian.composedemo.ui.theme.LocalLayoutStyle
 import com.jingtian.composedemo.ui.theme.appBackground
 import com.jingtian.composedemo.ui.theme.appBackgroundSlide
 import com.jingtian.composedemo.ui.theme.clipRouterPageDeviceRoundCorner
-import com.jingtian.composedemo.ui.theme.desiredColumnCount
+import com.jingtian.composedemo.ui.theme.goldenRatio
 import com.jingtian.composedemo.ui.theme.physicalWindowInsets
 import com.jingtian.composedemo.utils.BackgroundColor
 import com.jingtian.composedemo.utils.BackgroundConfig
@@ -154,49 +160,75 @@ private object SettingsPageState {
     val globalAlpha: Float by globalAlphaAnim
     var currentAppDensity by mutableStateOf(Density(1f))
 
-    val settingsList = listOf<@Composable () -> Unit>(
-        {
-            SettingsCollapsableWrapper(DrawableIcon.DrawableScale, "应用缩放") {
+    enum class SettingsInfo(
+        val drawableIcon: DrawableIcon,
+        val title: String,
+        val initialExpand: Boolean = true,
+        val content: @Composable () -> Unit
+    ) {
+        Theme(
+            drawableIcon = DrawableIcon.DrawableScale,
+            title = "主题配置",
+            content = {
+                AppThemeSwitchView(modifier = Modifier.globalVisual())
+            }
+        ),
+        AppScale(
+            drawableIcon = DrawableIcon.DrawableScale,
+            title = "应用缩放",
+            content = {
                 AppScale()
             }
-        },
-        {
-            SettingsCollapsableWrapper(DrawableIcon.DrawableBackgroundPaint, "背景调色盘") {
+        ),
+        BackgroundPalette(
+            drawableIcon = DrawableIcon.DrawableBackgroundPaint,
+            title = "背景调色盘",
+            content = {
                 AppBackgroundSlideBar()
             }
-        },
-        {
-            SettingsCollapsableWrapper(DrawableIcon.DrawablePalette, "调色盘") {
+        ),
+        Palette(
+            drawableIcon = DrawableIcon.DrawablePalette,
+            title = "调色盘",
+            content = {
                 Column {
                     MainColorSlideBar()
-                    Spacer(modifier = Modifier.height(18.dp).globalVisual())
+                    Spacer(
+                        modifier = Modifier.height(
+                            18.dp
+                        ).globalVisual()
+                    )
                     ResetAllColor()
                 }
             }
-        },
-        {
-            SettingsCollapsableWrapper(
-                DrawableIcon.DrawableFeed,
-                "Feed流设置",
-                initialExpand = true
-            ) {
+        ),
+        Feed(
+            drawableIcon = DrawableIcon.DrawableFeed,
+            title = "Feed流设置",
+            content = {
                 FeedSettings()
             }
-        },
-        {
-            SettingsCollapsableWrapper(
-                DrawableIcon.DrawableClear,
-                "清理功能",
-                initialExpand = false
-            ) {
+        ),
+        Clean(
+            drawableIcon = DrawableIcon.DrawableClear,
+            title = "清理功能",
+            initialExpand = false,
+            content = {
                 AppClearButtons()
             }
-        }
-    )
+        )
+    }
+
+    val settingsList = SettingsInfo.entries
 
     enum class FeedScreenOnOptions(val value: Int, val text: String) {
-        FollowSystem(0, "跟随系统"), MINUTE_15(15, "15分钟"), MINUTE_30(30, "30分钟"), MINUTE_60(60, "60分钟"), INF(-1, "保持常亮")
+        FollowSystem(0, "跟随系统"), MINUTE_15(15, "15分钟"), MINUTE_30(30, "30分钟"), MINUTE_60(
+            60,
+            "60分钟"
+        ),
+        INF(-1, "保持常亮")
     }
+
     val feedScreenOnOptions = FeedScreenOnOptions.entries
     val feedScreenOnOptionsText = feedScreenOnOptions.map { it.text }
 
@@ -278,49 +310,146 @@ fun <T> List<T>.chunkToNList(n: Int): List<List<T>> {
 fun SettingsPage(navController: SimpleNavHostController) {
     SettingsPageState.Install(navController)
     CompositionLocalProvider(LocalDensity provides currentAppDensity) {
-        Box(modifier = Modifier.fillMaxSize().clipRouterPageDeviceRoundCorner().physicalWindowInsetsPadding(WindowInsets.ime)) {
+        Box(
+            modifier = Modifier.fillMaxSize().clipRouterPageDeviceRoundCorner()
+                .physicalWindowInsetsPadding(WindowInsets.ime)
+        ) {
             Box(
                 modifier = Modifier.fillMaxSize().globalVisual()
                     .appBackground()
             )
+            var currentSelectedSettings by remember { mutableIntStateOf(0) }
+            val layoutStyle = LocalLayoutStyle.current
+            val settingsList = SettingsPageState.settingsList
+            when(layoutStyle) {
+                LayoutStyle.SinglePage -> {
+                    val windowInsets =
+                        physicalWindowInsets(WindowInsets.systemBars).rememberPaddingValue(
+                            top = 4f,
+                            bottom = 16f
+                        )
+                    var singlePageCurrentSelectedSettings by remember {
+                        mutableIntStateOf(
+                            currentSelectedSettings
+                        )
+                    }
 
-            val desiredColumnCount = desiredColumnCount()
-            if (desiredColumnCount <= 1) {
-
-                val windowInsets = physicalWindowInsets(WindowInsets.systemBars).rememberPaddingValue(
-                    top = 4f,
-                    bottom = 16f
-                )
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize().addVerticalEdgeMask(
-                        leftShadowWidthDp = windowInsets.calculateTopPadding(),
-                        rightShadowWidthDp = windowInsets.calculateBottomPadding()
-                    ),
-                    contentPadding = windowInsets
-                ) {
-                    SettingsPageState.settingsList.forEach {
-                        item { it.invoke() }
+                    val listState = rememberLazyListState()
+                    LaunchedEffect(Unit) { // 旋转屏幕后 恢复滚动状态
+                        if (currentSelectedSettings < 0 || currentSelectedSettings >= settingsList.size) {
+                            return@LaunchedEffect
+                        }
+                        listState.scrollToItem(currentSelectedSettings, 0)
+                    }
+                    LaunchedEffect(listState.firstVisibleItemIndex) {
+                        singlePageCurrentSelectedSettings = listState.firstVisibleItemIndex
+                        currentSelectedSettings = listState.firstVisibleItemIndex
+                    }
+                    val viewPortHeight =
+                        listState.layoutInfo.viewportSize.height - listState.layoutInfo.afterContentPadding - listState.layoutInfo.beforeContentPadding
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize().addVerticalEdgeMask(
+                            leftShadowWidthDp = windowInsets.calculateTopPadding(),
+                            rightShadowWidthDp = windowInsets.calculateBottomPadding()
+                        ),
+                        contentPadding = windowInsets
+                    ) {
+                        settingsList.fastForEach { settings ->
+                            item {
+                                SettingsCollapsableWrapper(
+                                    icon = settings.drawableIcon,
+                                    title = settings.title,
+                                    initialExpand = settings.initialExpand,
+                                    content = { settings.content() }
+                                )
+                            }
+                        }
+                        item {
+                            val lastSettingsHeight =
+                                listState.layoutInfo.visibleItemsInfo.lastOrNull { it.index == settingsList.size - 1 }?.size
+                                    ?: 0
+                            Spacer(Modifier.height(with(LocalDensity.current) {
+                                (viewPortHeight - lastSettingsHeight).coerceIn(0, viewPortHeight).toDp()
+                            }))
+                        }
                     }
                 }
-            } else {
-                val verticalWindowInsets = physicalWindowInsets(WindowInsets.systemBars).only(WindowInsetsSides.Vertical).rememberPaddingValue(top = 4f, bottom = 16f)
-                val horizontalWindowInsets = physicalWindowInsets(WindowInsets.systemBars).only(WindowInsetsSides.Horizontal)
-                val chunkedList = SettingsPageState.settingsList.chunkToNList(desiredColumnCount)
-                Row(
-                    modifier = Modifier.fillMaxWidth().addVerticalEdgeMask(
-                        leftShadowWidthDp = verticalWindowInsets.calculateTopPadding(),
-                        rightShadowWidthDp = verticalWindowInsets.calculateBottomPadding()
-                    ).windowInsetsPadding(horizontalWindowInsets),
-                ) {
-                    chunkedList.forEach { chunked->
+                LayoutStyle.MultiPage -> {
+                    val verticalWindowInsets =
+                        physicalWindowInsets(WindowInsets.systemBars).only(WindowInsetsSides.Vertical)
+                            .rememberPaddingValue(top = 4f, bottom = 16f)
+                    val horizontalWindowInsets =
+                        physicalWindowInsets(WindowInsets.systemBars).only(WindowInsetsSides.Horizontal)
+                    Row(
+                        modifier = Modifier.fillMaxWidth().addVerticalEdgeMask(
+                            leftShadowWidthDp = verticalWindowInsets.calculateTopPadding(),
+                            rightShadowWidthDp = verticalWindowInsets.calculateBottomPadding()
+                        ).windowInsetsPadding(horizontalWindowInsets),
+                    ) {
+                        var targetSettings by remember { mutableIntStateOf(currentSelectedSettings) } // currentSelectedSettings不在 remember key里面，旋转屏幕后 恢复滚动状态
+                        val listState = rememberLazyListState()
+                        val titleListState = rememberLazyListState()
+                        LaunchedEffect(targetSettings) {
+                            if (targetSettings < 0 || targetSettings >= settingsList.size) {
+                                return@LaunchedEffect
+                            }
+                            listState.animateScrollToItem(targetSettings, 0)
+                        }
+                        LaunchedEffect(listState.firstVisibleItemIndex) {
+                            currentSelectedSettings = listState.firstVisibleItemIndex
+                            titleListState.animateScrollToItem(listState.firstVisibleItemIndex, 0)
+                        }
+                        val viewPortHeight =
+                            listState.layoutInfo.viewportSize.height - listState.layoutInfo.afterContentPadding - listState.layoutInfo.beforeContentPadding
+
                         LazyColumn(
+                            modifier = Modifier.fillMaxHeight().fillMaxWidth(1 - goldenRatio),
+                            contentPadding = verticalWindowInsets,
+                            state = titleListState
+                        ) {
+                            settingsList.fastForEachIndexed { index, settingsInfo ->
+                                item {
+                                    SettingsTitle(
+                                        icon = settingsInfo.drawableIcon,
+                                        text = settingsInfo.title,
+                                        isChecked = currentSelectedSettings == index,
+                                        tailContent = {},
+                                        onClick = {
+                                            targetSettings = index
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        LazyColumn(
+                            state = listState,
                             modifier = Modifier.fillMaxHeight().weight(1f),
                             contentPadding = verticalWindowInsets
                         ) {
-                            chunked.forEach {
-                                item { it.invoke() }
+                            settingsList.fastForEachIndexed { index, settingsInfo ->
+                                item {
+                                    SettingsSubTitle(text = settingsInfo.title)
+                                    Spacer(Modifier.height(6.dp))
+                                    settingsInfo.content()
+                                    if (index != settingsList.size - 1) {
+                                        Spacer(Modifier.height(12.dp))
+                                    }
+                                }
+                            }
+
+                            item {
+                                val lastSettingsHeight =
+                                    listState.layoutInfo.visibleItemsInfo.lastOrNull { it.index == settingsList.size - 1 }?.size
+                                        ?: 0
+                                Spacer(Modifier.height(with(LocalDensity.current) {
+                                    (viewPortHeight - lastSettingsHeight).coerceIn(0, viewPortHeight)
+                                        .toDp()
+                                }))
                             }
                         }
+                        Spacer(Modifier.width(12.dp))
                     }
                 }
             }
@@ -336,13 +465,19 @@ fun FeedSettings() {
             SettingsPageState.feedScreenOnOptions.indexOfFirst { it.value == feedSettings }
         }
         AdaptiveFlowRow(
-            adaptiveFlowRowMeasurePolicy = AdaptiveFlowRowMeasurePolicy.Grid(AdaptiveFlowRowMeasurePolicy.Grid.Alignment.FillLine),
-            modifier = Modifier.fillMaxWidth()) {
-            FlowRadioGroup(radioButtonModifier = {
-                Modifier.padding(end = 10.dp, bottom = 10.dp)
-            },
-                textString = SettingsPageState.feedScreenOnOptionsText, checked = checkedSettings) { idx->
-                UserStorage.feedKeepScreenOnTimeOutMinute = SettingsPageState.feedScreenOnOptions[idx].value
+            adaptiveFlowRowMeasurePolicy = AdaptiveFlowRowMeasurePolicy.Grid(
+                AdaptiveFlowRowMeasurePolicy.Grid.Alignment.FillLine
+            ),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            FlowRadioGroup(
+                radioButtonModifier = {
+                    Modifier.padding(end = 10.dp, bottom = 10.dp)
+                },
+                textString = SettingsPageState.feedScreenOnOptionsText, checked = checkedSettings
+            ) { idx ->
+                UserStorage.feedKeepScreenOnTimeOutMinute =
+                    SettingsPageState.feedScreenOnOptions[idx].value
             }
         }
         var inputText by remember(feedSettings) { mutableStateOf(feedSettings.toString()) }
@@ -351,7 +486,8 @@ fun FeedSettings() {
             value = inputText,
             onValueChange = {
                 inputText = it
-                UserStorage.feedKeepScreenOnTimeOutMinute = it.toIntOrNull()?.coerceIn(0, 24 * 60 * 7) ?: return@OutlinedTextField
+                UserStorage.feedKeepScreenOnTimeOutMinute =
+                    it.toIntOrNull()?.coerceIn(0, 24 * 60 * 7) ?: return@OutlinedTextField
             },
             keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number),
             label = {
@@ -503,9 +639,49 @@ fun AppScale() {
 @Composable
 fun SettingsTitle(icon: DrawableIcon?, text: String, collapseDrawerState: CollapseDrawerState) {
     val anim by collapseDrawerState.anim
-    Row(modifier = Modifier.fillMaxWidth().globalVisual().clickable {
+    SettingsTitle(icon = icon, text = text, isChecked = false, tailContent = {
+        Icon(
+            painter = getPainter(DrawableIcon.DrawableArrowDown),
+            contentDescription = "expand icon",
+            modifier = Modifier.size(24.dp).graphicsLayer {
+                rotationZ = (1 - anim) * 180
+            })
+    }, onClick = {
         collapseDrawerState.expand.value = !collapseDrawerState.expand.value
-    }.padding(vertical = 10.dp, horizontal = SettingsPageHorizontalPadding.dp)) {
+    })
+}
+
+@Composable
+fun SettingsSubTitle(
+    text: String,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().globalVisual()
+            .padding(vertical = 10.dp, horizontal = SettingsPageHorizontalPadding.dp)
+    ) {
+        Text(
+            text,
+            style = LocalTextStyle.current.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold),
+            modifier = Modifier.align(Alignment.CenterVertically)
+        )
+    }
+}
+
+@Composable
+fun SettingsTitle(
+    icon: DrawableIcon?,
+    text: String,
+    isChecked: Boolean,
+    tailContent: @Composable BoxScope.() -> Unit,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().globalVisual()
+            .background(color = if (isChecked) LocalAppPalette.current.labelChecked else Color.Transparent)
+            .clickable {
+                onClick()
+            }.padding(vertical = 10.dp, horizontal = SettingsPageHorizontalPadding.dp)
+    ) {
         if (icon != null) {
             Icon(
                 painter = getPainter(icon),
@@ -520,12 +696,7 @@ fun SettingsTitle(icon: DrawableIcon?, text: String, collapseDrawerState: Collap
             modifier = Modifier.align(Alignment.CenterVertically)
         )
         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-            Icon(
-                painter = getPainter(DrawableIcon.DrawableArrowDown),
-                contentDescription = "expand icon",
-                modifier = Modifier.size(24.dp).graphicsLayer {
-                    rotationZ = (1 - anim) * 180
-                })
+            tailContent()
         }
     }
 }
