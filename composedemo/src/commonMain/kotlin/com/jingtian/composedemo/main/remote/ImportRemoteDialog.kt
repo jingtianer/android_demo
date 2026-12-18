@@ -251,7 +251,8 @@ fun ImportRemoteDialogStateHolder.ImportRemoteDialog(album: Album, onDismiss: ()
                 ),
             )
         ) {
-            SftpServerEditDialog(SftpServerStateHolder(), false) {
+            val newServer = remember { SftpServerStateHolder() }
+            SftpServerEditDialog(newServer, false) {
                 this.addServerDialog = false
             }
         }
