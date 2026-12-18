@@ -71,6 +71,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.jingtian.composedemo.base.resources.getPainter
 import com.jingtian.composedemo.base.resources.DrawableIcon
+import com.jingtian.composedemo.base.resources.getAppCheckIcon
 import com.jingtian.composedemo.demonstration.gradient.addHorizontalEdgeMask
 import com.jingtian.composedemo.main.labels.LocalLabelViewConfig
 import com.jingtian.composedemo.multiplatform.MultiplatformFile
@@ -333,7 +334,7 @@ fun AlbumItemViewStateHolder.AlbumItemView() {
                     .align(Alignment.Center)
             )
             if (enterEditState.value) {
-                Icon(painter = getPainter(DrawableIcon.DrawableCheck), contentDescription = "复选框",
+                Icon(painter = getAppCheckIcon(isSelected), contentDescription = "复选框",
                     Modifier
                         .padding(4.dp)
                         .align(Alignment.CenterEnd)

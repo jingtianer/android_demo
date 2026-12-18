@@ -9,6 +9,9 @@ import com.jingtian.composedemo.viewmodels.appThemeViewModel
 import demoapp.composedemo.generated.resources.Res
 
 @Composable
+actual fun getCheckUnfocusedIcon(): Painter = painterResource(R.drawable.check_unfocused)
+
+@Composable
 actual fun getFeedIcon(): Painter = painterResource(R.drawable.feed)
 
 @Composable

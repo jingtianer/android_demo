@@ -23,7 +23,7 @@ sealed class AdaptiveFlowRowMeasurePolicy {
     class FullLine : AdaptiveFlowRowMeasurePolicy()
     class Grid(val alignment: AdaptiveFlowRowMeasurePolicy.Grid.Alignment) : AdaptiveFlowRowMeasurePolicy() {
         enum class Alignment {
-            FillLine, Center;
+            FillLine, Center, End;
         }
     }
 }
@@ -86,7 +86,6 @@ private fun gridMeasurePolicy(adaptiveFlowRowMeasurePolicy: AdaptiveFlowRowMeasu
                     while (idx < measurables.size) {
                         val desiredWidth = measurables[idx].maxIntrinsicWidth(maxHeight)
                         if (idx - lineStartIdx < spanCount) {
-                            lineWidth += desiredWidth
                             availableWidth -= desiredWidth
                             idx++
                         } else {
@@ -103,6 +102,7 @@ private fun gridMeasurePolicy(adaptiveFlowRowMeasurePolicy: AdaptiveFlowRowMeasu
                                 )
                             ).also {
                                 lineHeight = max(lineHeight, it.height)
+                                lineWidth += it.width
                             })
                     }
                 }
@@ -135,6 +135,14 @@ private fun gridMeasurePolicy(adaptiveFlowRowMeasurePolicy: AdaptiveFlowRowMeasu
                 }
                 AdaptiveFlowRowMeasurePolicy.Grid.Alignment.Center -> {
                     var x = (viewportWidth - width).fastCoerceIn(0, viewportWidth) / 2
+                    placeables.fastForEach { placeable ->
+                        placeable.place(x = x, y = y)
+                        x += placeable.width
+                    }
+                }
+
+                AdaptiveFlowRowMeasurePolicy.Grid.Alignment.End -> {
+                    var x = (viewportWidth - width).fastCoerceIn(0, viewportWidth)
                     placeables.fastForEach { placeable ->
                         placeable.place(x = x, y = y)
                         x += placeable.width

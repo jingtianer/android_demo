@@ -90,10 +90,12 @@ import com.jingtian.composedemo.base.AppThemeText
 import com.jingtian.composedemo.base.copy
 import com.jingtian.composedemo.base.platformDialogProperties
 import com.jingtian.composedemo.base.resources.DrawableIcon
+import com.jingtian.composedemo.base.resources.getAppCheckIcon
 import com.jingtian.composedemo.base.resources.getPainter
 import com.jingtian.composedemo.demonstration.gradient.addHorizontalEdgeMask
 import com.jingtian.composedemo.demonstration.gradient.addVerticalEdgeMask
 import com.jingtian.composedemo.main.widget.AdaptiveFlowRow
+import com.jingtian.composedemo.main.widget.AdaptiveFlowRowMeasurePolicy
 import com.jingtian.composedemo.main.widget.AppScrim
 import com.jingtian.composedemo.main.widget.BackEventCompat
 import com.jingtian.composedemo.ui.theme.LayoutStyle
@@ -209,10 +211,16 @@ class FilterConfig(
     }
 }
 
-class SimpleModalBottomSheetState(initialExpand: Boolean = false, private val animDuration: Int = 300) {
+class SimpleModalBottomSheetState(
+    initialExpand: Boolean = false,
+    private val animDuration: Int = 300
+) {
     var isExpand by mutableStateOf(initialExpand)
     val anim = Animatable(initialValue = if (initialExpand) 1f else 0f)
-    private fun <T> animSpec(targetValue: Float) = tween<T>(durationMillis = (animDuration * abs(targetValue - anim.value)).fastRoundToInt(), easing = LinearEasing)
+    private fun <T> animSpec(targetValue: Float) = tween<T>(
+        durationMillis = (animDuration * abs(targetValue - anim.value)).fastRoundToInt(),
+        easing = LinearEasing
+    )
 
     private val containerHeight = mutableIntStateOf(0)
     private val velocityTracker = VelocityTracker()
@@ -250,7 +258,11 @@ class SimpleModalBottomSheetState(initialExpand: Boolean = false, private val an
         return consumed
     }
 
-    private suspend fun finishDrag(velocityY: Float, minimumFlingVelocity: Float, cancelled: Boolean = false) {
+    private suspend fun finishDrag(
+        velocityY: Float,
+        minimumFlingVelocity: Float,
+        cancelled: Boolean = false
+    ) {
         val height = containerHeight.value.toFloat()
         val progress = if (height > 0f) (dragAmountState.value / height).coerceIn(0f, 1f) else 0f
         anim.snapTo(1f - progress)
@@ -341,7 +353,10 @@ class SimpleModalBottomSheetState(initialExpand: Boolean = false, private val an
             val viewConfig = LocalViewConfiguration.current
             val nestedScrollConnection = remember(sheetState, viewConfig.minimumFlingVelocity) {
                 object : NestedScrollConnection {
-                    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                    override fun onPreScroll(
+                        available: Offset,
+                        source: NestedScrollSource
+                    ): Offset {
                         return if (source == NestedScrollSource.UserInput && isDraging.value && available.y < 0f) {
                             Offset(0f, consumeDragDelta(available.y))
                         } else {
@@ -349,7 +364,11 @@ class SimpleModalBottomSheetState(initialExpand: Boolean = false, private val an
                         }
                     }
 
-                    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                    override fun onPostScroll(
+                        consumed: Offset,
+                        available: Offset,
+                        source: NestedScrollSource
+                    ): Offset {
                         return if (source == NestedScrollSource.UserInput) {
                             Offset(0f, consumeDragDelta(available.y))
                         } else {
@@ -363,7 +382,10 @@ class SimpleModalBottomSheetState(initialExpand: Boolean = false, private val an
                         return Velocity(0f, available.y)
                     }
 
-                    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                    override suspend fun onPostFling(
+                        consumed: Velocity,
+                        available: Velocity
+                    ): Velocity {
                         if (!isDraging.value) return Velocity.Zero
                         finishDrag(available.y, viewConfig.minimumFlingVelocity)
                         return Velocity(0f, available.y)
@@ -375,36 +397,44 @@ class SimpleModalBottomSheetState(initialExpand: Boolean = false, private val an
                 isDraging.value = false
             }
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                AppScrim(alpha = anim.asState(), modifier = Modifier.fillMaxSize().pointerInput(Unit) {
-                    detectTapGestures(onTap = {
-                        sheetState.hide()
-                    })
-                }
-                    .pointerInput(Unit) {
-                        detectVerticalDragGestures(
-                            onDragStart = {
-                                velocityTracker.resetTracking()
-                                dragAmountState.value = containerHeight.value * (1f - anim.value)
-                                isDraging.value = true
-                            },
-                            onVerticalDrag = { change, dragAmount ->
-                                consumeDragDelta(dragAmount)
-                                velocityTracker.addPointerInputChange(change)
-                            },
-                            onDragCancel = {
-                                scope.launch {
-                                    finishDrag(0f, viewConfig.minimumFlingVelocity, cancelled = true)
+                AppScrim(
+                    alpha = anim.asState(),
+                    modifier = Modifier.fillMaxSize().pointerInput(Unit) {
+                        detectTapGestures(onTap = {
+                            sheetState.hide()
+                        })
+                    }
+                        .pointerInput(Unit) {
+                            detectVerticalDragGestures(
+                                onDragStart = {
+                                    velocityTracker.resetTracking()
+                                    dragAmountState.value =
+                                        containerHeight.value * (1f - anim.value)
+                                    isDraging.value = true
+                                },
+                                onVerticalDrag = { change, dragAmount ->
+                                    consumeDragDelta(dragAmount)
+                                    velocityTracker.addPointerInputChange(change)
+                                },
+                                onDragCancel = {
+                                    scope.launch {
+                                        finishDrag(
+                                            0f,
+                                            viewConfig.minimumFlingVelocity,
+                                            cancelled = true
+                                        )
+                                    }
+                                },
+                                onDragEnd = {
+                                    val velocityY = velocityTracker.calculateVelocity().y
+                                    scope.launch {
+                                        finishDrag(velocityY, viewConfig.minimumFlingVelocity)
+                                    }
                                 }
-                            },
-                            onDragEnd = {
-                                val velocityY = velocityTracker.calculateVelocity().y
-                                scope.launch {
-                                    finishDrag(velocityY, viewConfig.minimumFlingVelocity)
-                                }
-                            }
-                        )
-                    })
-                Box(modifier = modifier
+                            )
+                        })
+                Box(
+                    modifier = modifier
                     .nestedScroll(nestedScrollConnection)
                     .onSizeChanged { containerHeight.value = it.height }
                     .offset {
@@ -437,22 +467,29 @@ fun ColumnScope.FilterPanelScaffold(
     fixedFilters: @Composable () -> Unit,
     labelFilters: @Composable (Modifier) -> Unit
 ) {
-    when(LocalLayoutStyle.current) {
+    when (LocalLayoutStyle.current) {
         LayoutStyle.SinglePage -> {
             AdaptiveColumn(
                 modifier = Modifier.fillMaxSize().weight(1f)
             ) {
                 fixedFilters()
-                labelFilters(Modifier.weight(
-                    1f,
-                    minHeight = labelItemHeight * 3,
-                    maxHeight = labelItemHeight * 3
-                ))
+                labelFilters(
+                    Modifier.weight(
+                        1f,
+                        minHeight = labelItemHeight * 3,
+                        maxHeight = labelItemHeight * 3
+                    )
+                )
             }
         }
+
         LayoutStyle.MultiPage -> {
             Row(Modifier.fillMaxSize().weight(1f).clipToBounds()) {
-                Column(modifier = Modifier.weight(1f).addVerticalEdgeMask(leftShadowWidthDp = 4.dp, rightShadowWidthDp = 16.dp).verticalScroll(state = rememberScrollState(), overscrollEffect = null)) {
+                Column(
+                    modifier = Modifier.weight(1f)
+                        .addVerticalEdgeMask(leftShadowWidthDp = 4.dp, rightShadowWidthDp = 16.dp)
+                        .verticalScroll(state = rememberScrollState(), overscrollEffect = null)
+                ) {
                     Spacer(Modifier.height(4.dp))
                     fixedFilters()
                     Spacer(Modifier.height(16.dp))
@@ -604,12 +641,13 @@ fun FilterPanel(
                             modifier = Modifier.align(Alignment.CenterStart)
                         )
                         RadioGroup(
-                            modifier = Modifier.align(Alignment.CenterEnd),
-                            radioButtonModifier = Modifier.padding(start = 6.dp, end = 4.dp)
-                                .size(with(density) {
-                                    (16.sp.toPx() + (verticalPadding + verticalPadding).toPx()).toDp()
-                                }),
+                            adaptiveFlowRowMeasurePolicy = AdaptiveFlowRowMeasurePolicy.Grid(
+                                AdaptiveFlowRowMeasurePolicy.Grid.Alignment.End
+                            ),
+                            radioButtonModifier = { Modifier },
                             textString = checkButtonText,
+                            buttonSize = 26.dp,
+                            buttonSpace = 4.dp,
                             checked = filterConfig.value.labelChecked
                         ) {
                             filterConfig.value.labelOr.value = it == 0
@@ -804,46 +842,36 @@ fun FilterPanel(
 @Composable
 fun RadioGroup(
     modifier: Modifier = Modifier,
-    radioButtonModifier: Modifier = Modifier,
+    adaptiveFlowRowMeasurePolicy: AdaptiveFlowRowMeasurePolicy = AdaptiveFlowRowMeasurePolicy.Grid(
+        AdaptiveFlowRowMeasurePolicy.Grid.Alignment.FillLine
+    ),
+    buttonSpace: Dp = 12.dp,
+    buttonSize: Dp = 32.dp,
+    radioButtonModifier: (Int) -> Modifier = { _ -> Modifier },
     textString: List<String>,
     checked: Int = -1,
     onCheckChange: (Int) -> Unit
 ) {
-    Box(modifier) {
-        // 记录当前选中项 ID
-        var selectedId by remember(checked) { mutableStateOf(checked) }
-
-        // 选项列表
-        val options = textString.withIndex()
-
-        Row(modifier = Modifier.align(Alignment.Center)) {
-            options.forEach { option ->
-                Row(
-                    modifier = Modifier,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    RadioButton(
-                        modifier = radioButtonModifier,
-                        selected = selectedId == option.index,
-                        onClick = {
-                            selectedId = option.index
-                            onCheckChange(option.index)
-                        },
-                    )
-                    Text(
-                        text = option.value,
-                        modifier = Modifier
-                    )
-                }
-            }
-        }
+    AdaptiveFlowRow(
+        modifier = modifier,
+        adaptiveFlowRowMeasurePolicy = adaptiveFlowRowMeasurePolicy
+    ) {
+        FlowRadioGroup(
+            radioButtonModifier = radioButtonModifier,
+            buttonSize = buttonSize,
+            buttonSpace = buttonSpace,
+            textString = textString,
+            checked = checked,
+            onCheckChange = onCheckChange
+        )
     }
 }
 
 @Composable
 fun FlowRadioGroup(
-    radioButtonModifier: (Int) -> Modifier = { _-> Modifier },
+    radioButtonModifier: (Int) -> Modifier = { _ -> Modifier },
     buttonSpace: Dp = 12.dp,
+    buttonSize: Dp = 32.dp,
     textString: List<String>,
     checked: Int = -1,
     onCheckChange: (Int) -> Unit
@@ -855,17 +883,30 @@ fun FlowRadioGroup(
     val options = textString.withIndex()
 
     options.forEach { option ->
+        val isSelected = selectedId == option.index
         Row(
-            modifier = radioButtonModifier(option.index).clickable(interactionSource = null, indication = null) {
+            modifier = radioButtonModifier(option.index).clickable(
+                interactionSource = null,
+                indication = null
+            ) {
                 selectedId = option.index
                 onCheckChange(option.index)
             },
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                painter = getPainter(DrawableIcon.DrawableCheck),
+                painter = getAppCheckIcon(isSelected),
                 contentDescription = null,
-                modifier = Modifier.size(32.dp).background(color = if (selectedId == option.index) { LocalAppPalette.current.labelChecked } else { LocalAppPalette.current.labelUnChecked }, shape = CircleShape)
+                modifier = Modifier.size(buttonSize).clip(CircleShape).background(
+                    color = if (isSelected) {
+                        LocalAppPalette.current.labelChecked
+                    } else {
+                        LocalAppPalette.current.labelUnChecked
+                    }
+                ).clickable {
+                    selectedId = option.index
+                    onCheckChange(option.index)
+                }
             )
             Spacer(modifier = Modifier.width(buttonSpace))
             Text(
