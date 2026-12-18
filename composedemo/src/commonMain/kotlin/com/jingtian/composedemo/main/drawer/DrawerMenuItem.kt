@@ -27,6 +27,7 @@ import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -36,13 +37,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jingtian.composedemo.BuildKonfig
 import com.jingtian.composedemo.base.AppThemeConfirmDialog
 import com.jingtian.composedemo.base.AppThemeText
 import com.jingtian.composedemo.base.platformDialogProperties
@@ -213,14 +218,24 @@ private fun DrawerItem(
 //                else -> false
 //            }
 //        }
-        val swipeToDismissBoxState = rememberSwipeToDismissBoxState(
-            SwipeToDismissBoxValue.Settled,
-            SwipeToDismissBoxDefaults.positionalThreshold
-        )
+        var boxSize by remember { mutableStateOf(IntSize.Zero) }
+        val swipeToDismissBoxState = if (BuildKonfig.isIOS) {
+            key(boxSize) { // dirtyCode ios boxSize变化时 会异常触发 onDismiss
+                rememberSwipeToDismissBoxState(
+                    SwipeToDismissBoxValue.Settled,
+                    SwipeToDismissBoxDefaults.positionalThreshold
+                )
+            }
+        } else {
+            rememberSwipeToDismissBoxState(
+                SwipeToDismissBoxValue.Settled,
+                SwipeToDismissBoxDefaults.positionalThreshold
+            )
+        }
         val scope = rememberCoroutineScope()
         SwipeToDismissBox(
             swipeToDismissBoxState,
-            modifier = Modifier.fillMaxHeight(),
+            modifier = Modifier.fillMaxHeight().onSizeChanged { boxSize = it },
             enableDismissFromEndToStart = false,
             onDismiss = {value ->
                 if (value == SwipeToDismissBoxValue.StartToEnd) {
