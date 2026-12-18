@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
@@ -31,9 +32,12 @@ import com.jingtian.composedemo.demonstration.gradient.addVerticalEdgeMask
 import com.jingtian.composedemo.main.http.dao.HttpServerEntity
 import com.jingtian.composedemo.main.route.LocalRouterController
 import com.jingtian.composedemo.ui.theme.LayoutStyle
+import com.jingtian.composedemo.ui.theme.LocalAppUIConstants
 import com.jingtian.composedemo.ui.theme.LocalLayoutStyle
 import com.jingtian.composedemo.ui.theme.appBackground
 import com.jingtian.composedemo.ui.theme.physicalWindowInsetsPadding
+import com.jingtian.composedemo.utils.UserStorage.DESIRED_DEVICE_WIDTH
+import com.jingtian.composedemo.utils.deviceRealDp
 import kotlinx.coroutines.launch
 
 @Composable
@@ -69,7 +73,7 @@ fun MainDrawerScaffold(
 
         LayoutStyle.MultiPage -> {
             Row(modifier = modifier) {
-                Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                Column(modifier = Modifier.width(LocalAppUIConstants.current.leftPageWidth.dp.deviceRealDp()).fillMaxHeight()) {
                     LazyColumn(
                         modifier = Modifier.weight(1f)
                             .fillMaxHeight()

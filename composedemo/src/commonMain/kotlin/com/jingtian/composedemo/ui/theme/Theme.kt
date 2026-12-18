@@ -80,6 +80,7 @@ private const val BOTTOM_SHEET_HEIGHT_PERCENT_DEFAULT = 0.818f
 data class AppUIConstants(
     val bottomSheetHeightPercent: Float = BOTTOM_SHEET_HEIGHT_PERCENT_DEFAULT,
     val dialogVerticalPercent: Float = DIALOG_PERCENT_DEFAULT,
+    val leftPageWidth: Float = DESIRED_DEVICE_WIDTH.toFloat(),
     val dialogHorizontalPercent: Float = DIALOG_PERCENT_DEFAULT,
     val editDialogHorizontalPercent: Float = DIALOG_PERCENT_DEFAULT,
     val editDialogVerticalPercent: Float = DIALOG_PERCENT_DEFAULT,
@@ -298,7 +299,7 @@ fun LocalDemoAppTheme(
     val screenHeight = screenHeight()
     val deviceScale = deviceScale(screenWidth, screenHeight)
 
-    val layoutStyle = if (screenWidth >= DESIRED_DEVICE_WIDTH * 2) {
+    val layoutStyle = if (screenWidth / deviceScale >= DESIRED_DEVICE_WIDTH * 2) {
         LayoutStyle.MultiPage
     } else {
         LayoutStyle.SinglePage
@@ -333,6 +334,7 @@ fun LocalDemoAppTheme(
     } * DIALOG_PERCENT_DEFAULT / safeWidth).coerceIn(0.1f, 1f) else DIALOG_PERCENT_DEFAULT
 
     val appUIConstants = AppUIConstants(
+        leftPageWidth = leftPageWidth(),
         editDialogHorizontalPercent = editDialogHorizontalPercent,
         editDialogVerticalPercent = dialogVerticalPercent,
         dialogHorizontalPercent = if (safeWidth > 0) (DESIRED_DEVICE_WIDTH * DIALOG_PERCENT_DEFAULT / safeWidth).coerceIn(0.1f, 1f) else DIALOG_PERCENT_DEFAULT,
@@ -341,7 +343,7 @@ fun LocalDemoAppTheme(
     )
 
 //    logD("jingtian") {
-//        "safeHeight=$safeHeight, verticalRatio=${DESIRED_DEVICE_SAFE_HEIGHT / safeHeight}"
+//        "safeWidth=$safeWidth, safeHeight=$safeHeight, horizontalRatio=${DESIRED_DEVICE_WIDTH / safeWidth}, verticalRatio=${DESIRED_DEVICE_SAFE_HEIGHT / safeHeight}"
 //    }
     MaterialTheme(
         colorScheme = colorScheme,
@@ -441,4 +443,12 @@ fun deviceScale(screenWidth: Float = screenWidth(), screenHeight: Float = screen
         1f
     }
     return deviceScale
+}
+
+@Composable
+private fun leftPageWidth(): Float {
+    val layoutDirection = LocalLayoutDirection.current
+    val safeWidth = DESIRED_DEVICE_WIDTH - physicalWindowInsets(WindowInsets.safeDrawing).asPaddingValues()
+        .calculateStartPadding(layoutDirection).value
+    return safeWidth
 }

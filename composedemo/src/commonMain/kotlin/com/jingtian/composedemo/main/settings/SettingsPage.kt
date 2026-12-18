@@ -123,6 +123,7 @@ import com.jingtian.composedemo.main.widget.SimpleNavHostController
 import com.jingtian.composedemo.ui.theme.LayoutStyle
 import com.jingtian.composedemo.ui.theme.LocalAppColorScheme
 import com.jingtian.composedemo.ui.theme.LocalAppPalette
+import com.jingtian.composedemo.ui.theme.LocalAppUIConstants
 import com.jingtian.composedemo.ui.theme.LocalDeviceRealDensity
 import com.jingtian.composedemo.ui.theme.LocalLayoutStyle
 import com.jingtian.composedemo.ui.theme.appBackground
@@ -138,6 +139,7 @@ import com.jingtian.composedemo.utils.UserStorage.MAX_APP_SCALE_FACTOR
 import com.jingtian.composedemo.utils.UserStorage.MIN_APP_SCALE_FACTOR
 import com.jingtian.composedemo.utils.color
 import com.jingtian.composedemo.utils.colorOf
+import com.jingtian.composedemo.utils.deviceRealDp
 import dev.chrisbanes.haze.HazeState
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -383,7 +385,7 @@ fun SettingsPage(navController: SimpleNavHostController) {
                         physicalWindowInsets(WindowInsets.systemBars).only(WindowInsetsSides.Vertical)
                             .rememberPaddingValue(top = 4f, bottom = 16f)
                     val horizontalWindowInsets =
-                        physicalWindowInsets(WindowInsets.systemBars).only(WindowInsetsSides.Horizontal)
+                        physicalWindowInsets(WindowInsets.safeDrawing).only(WindowInsetsSides.Horizontal)
                     Row(
                         modifier = Modifier.fillMaxWidth().addVerticalEdgeMask(
                             leftShadowWidthDp = verticalWindowInsets.calculateTopPadding(),
@@ -407,7 +409,7 @@ fun SettingsPage(navController: SimpleNavHostController) {
                             listState.layoutInfo.viewportSize.height - listState.layoutInfo.afterContentPadding - listState.layoutInfo.beforeContentPadding
 
                         LazyColumn(
-                            modifier = Modifier.fillMaxHeight().fillMaxWidth(1 - goldenRatio),
+                            modifier = Modifier.fillMaxHeight().width(LocalAppUIConstants.current.leftPageWidth.dp.deviceRealDp()),
                             contentPadding = verticalWindowInsets,
                             state = titleListState
                         ) {

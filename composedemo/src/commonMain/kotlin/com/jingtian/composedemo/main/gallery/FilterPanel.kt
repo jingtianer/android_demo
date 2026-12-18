@@ -107,6 +107,7 @@ import com.jingtian.composedemo.ui.theme.appBackgroundV2
 import com.jingtian.composedemo.ui.theme.deviceRoundCornerPaddings
 import com.jingtian.composedemo.ui.theme.deviceRoundCornerShape
 import com.jingtian.composedemo.utils.UserStorage
+import com.jingtian.composedemo.utils.deviceRealDp
 import com.jingtian.composedemo.utils.splitBy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -489,7 +490,7 @@ fun ColumnScope.FilterPanelScaffold(
             Row(Modifier.fillMaxSize().weight(1f).clipToBounds()) {
                 Column(
                     modifier = Modifier
-                        .width(UserStorage.DESIRED_DEVICE_WIDTH.dp)
+                        .width(LocalAppUIConstants.current.leftPageWidth.dp.deviceRealDp())
                         .addVerticalEdgeMask(leftShadowWidthDp = 4.dp, rightShadowWidthDp = 16.dp)
                         .verticalScroll(state = rememberScrollState(), overscrollEffect = null)
                 ) {
