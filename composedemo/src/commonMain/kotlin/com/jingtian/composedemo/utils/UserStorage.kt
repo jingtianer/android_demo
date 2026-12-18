@@ -144,16 +144,18 @@ object UserStorage {
         jsonFormat = Json { ignoreUnknownKeys = true },
     )
 
-    private var _userAppThemeConfig: Long by SharedPreferenceUtils.StorageLong(
+    private var _userAppThemeConfig = SharedPreferenceUtils.StateFullStorageLong(
         getLongStorage("user_config"),
         "theme_config",
         AppTheme.AUTO.value,
     )
 
+    private var _userAppThemeConfigValue by _userAppThemeConfig
+
     var userAppThemeConfig: AppTheme
-        get() = AppTheme.parse(_userAppThemeConfig)
+        get() = AppTheme.parse(_userAppThemeConfigValue)
         set(value) {
-            _userAppThemeConfig = value.value
+            _userAppThemeConfigValue = value.value
         }
 
     val liteBackgroundConfig = SharedPreferenceUtils.StateFullStorageJson(
