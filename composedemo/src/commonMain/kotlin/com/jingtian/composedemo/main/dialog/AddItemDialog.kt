@@ -86,6 +86,8 @@ import com.jingtian.composedemo.main.remote.SftpServer
 import com.jingtian.composedemo.main.remote.SftpServerDescView
 import com.jingtian.composedemo.main.remote.toHolder
 import com.jingtian.composedemo.navigation.IDocumentPicker
+import com.jingtian.composedemo.navigation.IDocumentTreePicker
+import com.jingtian.composedemo.navigation.rememberDocumentTreePicker
 import com.jingtian.composedemo.ui.theme.LayoutStyle
 import com.jingtian.composedemo.ui.theme.LocalLayoutStyle
 import com.jingtian.composedemo.ui.theme.appBackgroundV2
@@ -96,6 +98,7 @@ import com.jingtian.composedemo.ui.theme.editDialogSize
 import com.jingtian.composedemo.utils.deviceRealDp
 import com.jingtian.composedemo.viewmodels.albumViewModel
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.io.files.SystemFileSystem
 
 private class AddItemDialogState(val album: Album) {
 
@@ -124,25 +127,38 @@ private class AddItemDialogState(val album: Album) {
     var openServerList by mutableStateOf(false)
     var addItemValue by mutableStateOf("")
 
-    fun saveItem(scope: CoroutineScope, onDismiss: () -> Unit) {
+    fun saveItem(scope: CoroutineScope, importDocumentTree: Boolean, onDismiss: () -> Unit) {
         if (selectedUri == null || itemName.isBlank()) {
             viewModel.sendMessage("数据不合法，缺少文件或标题")
         }
-        scope.launch {
-            selectedUri?.let { selectedUri->
-                val webSnapShot = if (selectedFileType == FileType.HTML) {
-                    webSnapShotTaker?.invoke()
-                } else {
-                    null
+        if (importDocumentTree) {
+            scope.launch {
+                selectedUri?.let { selectedUri->
+                    viewModel.importFiles(currentSelectedAlbum, selectedUri, itemName, itemRank, itemDesc, itemScore, itemLabelSet.keys, currentSelectedServer)
+                    onDismiss()
                 }
-                onDismiss()
-                viewModel.addItem(currentSelectedAlbum, selectedUri, itemName, itemRank, itemDesc, itemScore, itemLabelSet.keys, webSnapShot, currentSelectedServer)
+            }
+        } else {
+            scope.launch {
+                selectedUri?.let { selectedUri->
+                    val webSnapShot = if (selectedFileType == FileType.HTML) {
+                        webSnapShotTaker?.invoke()
+                    } else {
+                        null
+                    }
+                    viewModel.addItem(currentSelectedAlbum, selectedUri, itemName, itemRank, itemDesc, itemScore, itemLabelSet.keys, webSnapShot, currentSelectedServer)
+                    onDismiss()
+                }
             }
         }
     }
 
-    fun pickImage(multipleImagePickerLauncher: IDocumentPicker) {
-        multipleImagePickerLauncher.launch(FileType.mimes)
+    fun pickImage(importDocumentTree: Boolean, multipleImagePickerLauncher: IDocumentPicker, documentTreePicker: IDocumentTreePicker) {
+        if (importDocumentTree) {
+            documentTreePicker.launch(null)
+        } else {
+            multipleImagePickerLauncher.launch(FileType.mimes)
+        }
     }
 
     suspend fun pickFileResult(scope: CoroutineScope, uri: MultiplatformFile?, imageDpSize: Float) {
@@ -214,11 +230,17 @@ private class AddItemDialogState(val album: Album) {
 @Composable
 fun AddItemDialog(album: Album, totalLabelList: List<String>, albumData: List<Album>, onDismiss: () -> Unit) {
     val addItemDialogState = remember(album) { AddItemDialogState(album) }
-    addItemDialogState.AddItemDialog(totalLabelList, albumData, onDismiss)
+    addItemDialogState.AddItemDialog(totalLabelList, albumData, importDocumentTree = false, onDismiss)
 }
 
 @Composable
-private fun AddItemDialogState.AddItemDialog(totalLabelList: List<String>, albumData: List<Album>, onDismiss: () -> Unit) {
+fun ImportDocumentTreeDialog(album: Album, totalLabelList: List<String>, albumData: List<Album>, onDismiss: () -> Unit) {
+    val addItemDialogState = remember(album) { AddItemDialogState(album) }
+    addItemDialogState.AddItemDialog(totalLabelList, albumData, importDocumentTree = true, onDismiss)
+}
+
+@Composable
+private fun AddItemDialogState.AddItemDialog(totalLabelList: List<String>, albumData: List<Album>, importDocumentTree: Boolean = false, onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
     val imageWidth = min(
         min(
@@ -236,6 +258,13 @@ private fun AddItemDialogState.AddItemDialog(totalLabelList: List<String>, album
         }
     )
 
+    val documentTreePicker = rememberDocumentTreePicker { uri->
+        uri ?: return@rememberDocumentTreePicker
+        scope.launch {
+            pickFileResult(scope, uri, imageDpSize)
+        }
+    }
+
     val appThemeDialogState = remember { AppThemeDialogState() }
     AppThemeDialog(
         state = appThemeDialogState,
@@ -245,7 +274,7 @@ private fun AddItemDialogState.AddItemDialog(totalLabelList: List<String>, album
         onDismissRequest = onDismiss,
         properties = platformDialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false),
         onNegative = { it.hide() },
-        onPositive = { saveItem(scope) { appThemeDialogState.hide() } }
+        onPositive = { saveItem(scope, importDocumentTree) { appThemeDialogState.hide() } }
     ) { paddingValues, actionButtons ->val labelViewConfig = LocalLabelViewConfig.current
         val direction = LocalLayoutDirection.current
         val localLayoutStyle = LocalLayoutStyle.current
@@ -501,7 +530,7 @@ private fun AddItemDialogState.AddItemDialog(totalLabelList: List<String>, album
                     contentDescription = "上传照片",
                     imageModifier()
                         .clickable {
-                            pickImage(multipleImagePickerLauncher)
+                            pickImage(importDocumentTree, multipleImagePickerLauncher, documentTreePicker)
                         },
                     contentScale = ContentScale.Crop
                 )
@@ -513,7 +542,7 @@ private fun AddItemDialogState.AddItemDialog(totalLabelList: List<String>, album
                 CommonWebView(
                     imageModifier()
                         .clickable {
-                            pickImage(multipleImagePickerLauncher)
+                            pickImage(importDocumentTree, multipleImagePickerLauncher, documentTreePicker)
                         },
                     selectedUri,
                     false,
@@ -531,7 +560,7 @@ private fun AddItemDialogState.AddItemDialog(totalLabelList: List<String>, album
                     contentDescription = "上传照片",
                     imageModifier(outline = false)
                         .clickable {
-                            pickImage(multipleImagePickerLauncher)
+                            pickImage(importDocumentTree, multipleImagePickerLauncher, documentTreePicker)
                         },
                     contentScale = ContentScale.FillWidth
                 )

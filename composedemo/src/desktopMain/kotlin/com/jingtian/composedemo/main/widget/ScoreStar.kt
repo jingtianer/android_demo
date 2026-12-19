@@ -6,6 +6,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 
 @Composable
-actual fun ColumnScope.ScoreStar(itemScore: Float, modifier: Modifier) {
-    DesktopStarRateView(enable = false, initialScore = itemScore, modifier = modifier)
+actual fun ColumnScope.ScoreStar(itemScore: Float, modifier: Modifier, height: Dp) {
+    DesktopStarRateView(enable = false, initialScore = itemScore, modifier = modifier, height = height)
 }

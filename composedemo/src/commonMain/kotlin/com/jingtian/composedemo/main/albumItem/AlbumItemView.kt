@@ -7,8 +7,10 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -35,6 +37,9 @@ import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -73,6 +78,7 @@ import com.jingtian.composedemo.base.resources.getPainter
 import com.jingtian.composedemo.base.resources.DrawableIcon
 import com.jingtian.composedemo.base.resources.getAppCheckIcon
 import com.jingtian.composedemo.demonstration.gradient.addHorizontalEdgeMask
+import com.jingtian.composedemo.demonstration.gradient.addVerticalEdgeMask
 import com.jingtian.composedemo.main.labels.LocalLabelViewConfig
 import com.jingtian.composedemo.multiplatform.MultiplatformFile
 import com.jingtian.composedemo.multiplatform.SoftRef
@@ -215,6 +221,7 @@ fun AlbumItemView(
     albumItemRelation: AlbumItemRelation,
     size: Dp,
     padding: Dp,
+    gallerySearchEnabled: Boolean,
     currentSelectedItem: SnapshotStateMap<Long, AlbumItemRelation>,
     enterEditState: MutableState<Boolean>,
     itemSelectStateChangeState: MutableState<Long>,
@@ -239,15 +246,17 @@ fun AlbumItemView(
     }
     CompositionLocalProvider(
         LocalLabelViewConfig provides LocalLabelViewConfig.current.copy(
-            fontSize = 13.sp,
+            fontSize = 11.sp,
+            innerVerticalPadding = 1.dp,
+            viewHeight = 22.dp
         )
     ) {
-        stateHolder.AlbumItemView()
+        stateHolder.AlbumItemView(isInSearchMode = gallerySearchEnabled)
     }
 }
 
 @Composable
-fun AlbumItemViewStateHolder.AlbumItemView() {
+fun AlbumItemViewStateHolder.AlbumItemView(isInSearchMode: Boolean) {
     val labelViewConfig = LocalLabelViewConfig.current
     val verticalPadding = 3.dp
     val scope = rememberCoroutineScope()
@@ -329,16 +338,16 @@ fun AlbumItemViewStateHolder.AlbumItemView() {
                 painter = getPainter(fileTypeIcon),
                 contentDescription = "文件类型图标",
                 modifier = Modifier
-                    .padding(vertical = 4.dp)
-                    .size(24.dp)
+                    .padding(vertical = 3.dp)
+                    .size(18.dp)
                     .align(Alignment.Center)
             )
             if (enterEditState.value) {
                 Icon(painter = getAppCheckIcon(isSelected), contentDescription = "复选框",
                     Modifier
-                        .padding(4.dp)
+                        .padding(3.dp)
                         .align(Alignment.CenterEnd)
-                        .size(24.dp)
+                        .size(18.dp)
                         .clip(CircleShape)
                         .background(
                             color = if (isSelected) {
@@ -364,57 +373,68 @@ fun AlbumItemViewStateHolder.AlbumItemView() {
                 .clip(RoundedCornerShape(padding * 2))
                 .fillMaxWidth()
         ) {
-            val imageResource = imageResource
-            if (currentPickedImage != null) {
-                Image(
-                    bitmap = currentPickedImage,
-                    contentDescription = "文件缩略图",
-                    Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(intrinsicRatio)
+            Box(Modifier.fillMaxWidth().addVerticalEdgeMask(leftShadowWidthDp = 0.dp, rightShadowWidthDp = 30.dp)) {
+                val imageResource = imageResource
+                if (currentPickedImage != null) {
+                    Image(
+                        bitmap = currentPickedImage,
+                        contentDescription = "文件缩略图",
+                        Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(intrinsicRatio)
+                            .align(Alignment.Center),
+                        contentScale = ContentScale.Crop
+                    )
+                } else if (imageResource != null) {
+                    Image(
+                        painter = getPainter(imageResource),
+                        contentDescription = "文件缩略图",
+                        Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(intrinsicRatio)
+                            .padding(horizontal = 6.dp)
+                            .align(Alignment.Center),
+                        contentScale = ContentScale.FillWidth
+                    )
+                } else if (webViewUri != null) {
+                    val density = LocalDensity.current
+                    CommonWebView(Modifier
+                        .size(with(density) {
+                            itemWidth.value.toDp()
+                        })
                         .align(Alignment.Center),
-                    contentScale = ContentScale.Crop
-                )
-            } else if (imageResource != null) {
-                Image(
-                    painter = getPainter(imageResource),
-                    contentDescription = "文件缩略图",
-                    Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(intrinsicRatio)
-                        .padding(horizontal = 6.dp)
-                        .align(Alignment.Center),
-                    contentScale = ContentScale.FillWidth
-                )
-            } else if (webViewUri != null) {
-                val density = LocalDensity.current
-                CommonWebView(Modifier
-                    .size(with(density) {
-                        itemWidth.value.toDp()
-                    })
-                    .align(Alignment.Center),
-                    width = itemWidth.value,
-                    height = itemWidth.value,
-                    file = webViewUri,
-                    enabled = false
-                )
+                        width = itemWidth.value,
+                        height = itemWidth.value,
+                        file = webViewUri,
+                        enabled = false
+                    )
+                }
+                RankLabel(modifier = Modifier.align(Alignment.TopEnd).padding(top = 3.dp, end = 3.dp), itemRank = itemRank, textHeight = 18.dp, shape = RoundedCornerShape(padding * 2))
             }
-            RankLabel(modifier = Modifier.align(Alignment.TopEnd), itemRank = itemRank)
+            Column(modifier = Modifier.align(Alignment.BottomCenter)) {
+                if (itemScore > 0) {
+                    ScoreStar(itemScore, modifier = Modifier.padding(bottom = verticalPadding, start = padding + labelViewConfig.innerHorizontalPadding, end = padding + labelViewConfig.innerHorizontalPadding), height = 18.dp)
+                }
+            }
         }
 
-        AppThemeText(
-            itemName,
-            modifier = Modifier
-                .wrapContentWidth()
-                .padding(bottom = verticalPadding, start = padding + labelViewConfig.innerHorizontalPadding, end = padding + labelViewConfig.innerHorizontalPadding, top = verticalPadding),
-            maxLines = 2,
-            style = LocalTextStyle.current.copy(
-                textAlign = TextAlign.Start,
-                fontSize = 16.sp,
-                fontWeight = FontWeight(700)
-            ),
-            overflow = TextOverflow.Ellipsis
-        )
+        Spacer(modifier = Modifier.height(verticalPadding))
+
+        if (isInSearchMode) {
+            AppThemeText(
+                itemName,
+                modifier = Modifier
+                    .wrapContentWidth()
+                    .padding(bottom = verticalPadding, start = padding + labelViewConfig.innerHorizontalPadding, end = padding + labelViewConfig.innerHorizontalPadding),
+                maxLines = 2,
+                style = LocalTextStyle.current.copy(
+                    textAlign = TextAlign.Start,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight(700)
+                ),
+                overflow = TextOverflow.Ellipsis
+            )
+        }
 
         if (itemDesc.isNotBlank()) {
             OutlinedTextField(
@@ -433,8 +453,6 @@ fun AlbumItemViewStateHolder.AlbumItemView() {
                 textStyle = LocalSecondaryTextStyle.current
             )
         }
-
-        ScoreStar(itemScore, modifier = Modifier.padding(bottom = verticalPadding, start = padding + labelViewConfig.innerHorizontalPadding, end = padding + labelViewConfig.innerHorizontalPadding))
 
         if (itemLabel.isNotEmpty()) {
             LazyRow(

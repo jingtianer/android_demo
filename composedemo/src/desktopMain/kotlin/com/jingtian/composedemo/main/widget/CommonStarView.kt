@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jingtian.composedemo.viewmodels.rememberIsDark
 import demoapp.composedemo.generated.resources.*
@@ -19,6 +20,7 @@ import kotlin.math.max
 @Composable
 fun DesktopStarRateView(
     modifier: Modifier = Modifier,
+    height: Dp = 30.dp,
     enable: Boolean = true,
     initialScore: Float = 0f,
     onScoreChange: (Float) -> Unit = {}
@@ -42,7 +44,7 @@ fun DesktopStarRateView(
                 }
             },
             contentDescription = "评分: $score",
-            modifier = Modifier.size(30.dp).weight(1f, fill = false)
+            modifier = Modifier.size(height).weight(1f, fill = false)
                 .clickable(enabled = enable, interactionSource = null, indication = null) {
                     if (enable) {
                         if (score == currentSore) {

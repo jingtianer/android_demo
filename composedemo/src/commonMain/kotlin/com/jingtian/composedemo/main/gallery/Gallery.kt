@@ -122,6 +122,7 @@ import kotlinx.coroutines.withContext
 import com.jingtian.composedemo.base.resources.getPainter
 import com.jingtian.composedemo.demonstration.gradient.HorizontalShadowWrapper
 import com.jingtian.composedemo.main.dialog.ImportDocumentDialog
+import com.jingtian.composedemo.main.dialog.ImportDocumentTreeDialog
 import com.jingtian.composedemo.main.dialog.rememberDocumentDialogState
 import com.jingtian.composedemo.main.settings.rememberPaddingValue
 import com.jingtian.composedemo.main.widget.SimpleNavHostController
@@ -526,6 +527,7 @@ fun GalleryStateHolder.Gallery() {
                         filteredItemList[index],
                         size,
                         galleryItemPadding,
+                        gallerySearchEnabled,
                         currentSelectedItem,
                         enterEditModeState,
                         itemSelectStateChangeState,
@@ -871,7 +873,8 @@ fun GalleryStateHolder.Gallery() {
                                     if (BuildKonfig.isRemote) {
                                         importDocumentTreeDialog = true
                                     } else {
-                                        importDirLauncher.launch(null)
+//                                        importDirLauncher.launch(null)
+                                        importDocumentTreeDialog = true
                                     }
                                 }
                             }
@@ -972,8 +975,14 @@ fun GalleryStateHolder.Gallery() {
     }
 
     if (importDocumentTreeDialog) {
-        ImportDocumentDialog(rememberDocumentDialogState(album.value)) {
-            importDocumentTreeDialog = false
+        if (BuildKonfig.isRemote) {
+            ImportDocumentDialog(rememberDocumentDialogState(album.value)) {
+                importDocumentTreeDialog = false
+            }
+        } else{
+            ImportDocumentTreeDialog(album.value, totalLabelList, albumList) {
+                importDocumentTreeDialog = false
+            }
         }
     }
 

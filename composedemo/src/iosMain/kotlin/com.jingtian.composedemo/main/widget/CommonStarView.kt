@@ -33,6 +33,7 @@ import kotlin.math.max
 @Composable
 fun DesktopStarRateView(
     modifier: Modifier = Modifier,
+    height: Dp = 30.dp,
     enable: Boolean = true,
     initialScore: Float = 0f,
     onScoreChange: (Float) -> Unit = {}
@@ -56,7 +57,7 @@ fun DesktopStarRateView(
                 }
             },
             contentDescription = "评分: $score",
-            modifier = Modifier.size(30.dp).weight(1f, fill = false)
+            modifier = Modifier.size(height).weight(1f, fill = false)
                 .clickable(enabled = enable, interactionSource = null, indication = null) {
                     if (enable) {
                         if (score == currentSore) {

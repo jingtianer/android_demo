@@ -26,7 +26,7 @@ import com.jingtian.composedemo.utils.ViewUtils.commonConfig
 import com.jingtian.composedemo.viewmodels.rememberIsDark
 
 @Composable
-actual fun ColumnScope.ScoreStar(itemScore: Float, modifier: Modifier) {
+actual fun ColumnScope.ScoreStar(itemScore: Float, modifier: Modifier, height: Dp) {
     Box(
         modifier
             .fillMaxWidth()
@@ -47,7 +47,7 @@ actual fun ColumnScope.ScoreStar(itemScore: Float, modifier: Modifier) {
             },
             modifier = Modifier
                 .wrapContentWidth()
-                .height(30.dp)
+                .height(height)
                 .align(Alignment.Center),
             update = {
                 it.commonConfig(isDark)
@@ -55,7 +55,7 @@ actual fun ColumnScope.ScoreStar(itemScore: Float, modifier: Modifier) {
                 it.updateStarConfig(starPadding = with(density) { 2.dp.toPx() })
                 it.layoutParams = ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,
-                    with(density) { 30.dp.roundToPx() })
+                    with(density) { height.roundToPx() })
             })
     }
 }
