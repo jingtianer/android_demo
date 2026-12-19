@@ -94,6 +94,7 @@ import com.jingtian.composedemo.main.viewer.FlowFeed
 import com.jingtian.composedemo.main.viewer.HttpFeed
 import com.jingtian.composedemo.main.viewer.VideoPlayer
 import com.jingtian.composedemo.main.viewer.rememberImagePlayerState
+import com.jingtian.composedemo.main.viewer.rememberUIVideoPlayerState
 import com.jingtian.composedemo.main.widget.BackEventCompat
 import com.jingtian.composedemo.main.widget.NavHostEnterTransitionCreator
 import com.jingtian.composedemo.main.widget.NavHostExitTransitionCreator
@@ -585,6 +586,7 @@ private fun MainState.Main(
                                 val currentImageViewer = currentImageViewer
                                 if (currentImageViewer != null) {
                                     ImagePlayer(
+                                        state = rememberImagePlayerState(initialShowMask = false),
                                         modifier = Modifier
                                             .fillMaxSize()
                                             .clipRouterPageDeviceRoundCorner(),
@@ -611,7 +613,8 @@ private fun MainState.Main(
                                         modifier = Modifier
                                             .fillMaxSize()
                                             .clipRouterPageDeviceRoundCorner(),
-                                        uri = currentVideoPlayer
+                                        uri = currentVideoPlayer,
+                                        uiVideoPlayerState = rememberUIVideoPlayerState(initialShowMask = false)
                                     )
                                 }
                             }
