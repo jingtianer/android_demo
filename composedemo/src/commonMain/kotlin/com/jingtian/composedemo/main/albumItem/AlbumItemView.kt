@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -248,7 +249,7 @@ fun AlbumItemView(
         LocalLabelViewConfig provides LocalLabelViewConfig.current.copy(
             fontSize = 11.sp,
             innerVerticalPadding = 1.dp,
-            viewHeight = 22.dp
+            viewHeight = 20.dp
         )
     ) {
         stateHolder.AlbumItemView(isInSearchMode = gallerySearchEnabled)
@@ -258,7 +259,7 @@ fun AlbumItemView(
 @Composable
 fun AlbumItemViewStateHolder.AlbumItemView(isInSearchMode: Boolean) {
     val labelViewConfig = LocalLabelViewConfig.current
-    val verticalPadding = 3.dp
+    val verticalPadding = 2.dp
     val scope = rememberCoroutineScope()
     val itemId = albumItemRelation.albumItem.itemId ?: DataBase.INVALID_ID
     val isSelected = currentSelectedItem.containsKey(itemId)
@@ -333,16 +334,16 @@ fun AlbumItemViewStateHolder.AlbumItemView(isInSearchMode: Boolean) {
 
         val currentPickedImage = imageBitmap
 
-        Box(Modifier.fillMaxWidth()) {
-            Icon(
-                painter = getPainter(fileTypeIcon),
-                contentDescription = "文件类型图标",
-                modifier = Modifier
-                    .padding(vertical = 3.dp)
-                    .size(18.dp)
-                    .align(Alignment.Center)
-            )
-            if (enterEditState.value) {
+        if (enterEditState.value) {
+            Box(Modifier.fillMaxWidth()) {
+                Icon(
+                    painter = getPainter(fileTypeIcon),
+                    contentDescription = "文件类型图标",
+                    modifier = Modifier
+                        .padding(vertical = 3.dp)
+                        .size(18.dp)
+                        .align(Alignment.Center)
+                )
                 Icon(painter = getAppCheckIcon(isSelected), contentDescription = "复选框",
                     Modifier
                         .padding(3.dp)
@@ -353,7 +354,7 @@ fun AlbumItemViewStateHolder.AlbumItemView(isInSearchMode: Boolean) {
                             color = if (isSelected) {
                                 LocalAppPalette.current.labelChecked
                             } else {
-                                LocalAppPalette.current.labelUnChecked
+                                Color.Transparent
                             },
                         )
                         .clickable {
@@ -367,13 +368,20 @@ fun AlbumItemViewStateHolder.AlbumItemView(isInSearchMode: Boolean) {
                 )
             }
         }
-
+        val hasCardBottom = isInSearchMode || itemDesc.isNotBlank() || itemLabel.isNotEmpty()
+        val showScore = itemScore > 0
+        val scoreHeight = 18.dp
         Box(
-            Modifier
-                .clip(RoundedCornerShape(padding * 2))
-                .fillMaxWidth()
+            Modifier.fillMaxWidth()
         ) {
-            Box(Modifier.fillMaxWidth().addVerticalEdgeMask(leftShadowWidthDp = 0.dp, rightShadowWidthDp = 30.dp)) {
+            Box(Modifier
+                .clip(RoundedCornerShape(padding * 2)).fillMaxWidth().then(
+                if (showScore || hasCardBottom) {
+                    Modifier.addVerticalEdgeMask(leftShadowWidthDp = 0.dp, rightShadowWidthDp = 30.dp)
+                } else {
+                    Modifier
+                }
+            )) {
                 val imageResource = imageResource
                 if (currentPickedImage != null) {
                     Image(
@@ -412,13 +420,19 @@ fun AlbumItemViewStateHolder.AlbumItemView(isInSearchMode: Boolean) {
                 RankLabel(modifier = Modifier.align(Alignment.TopEnd).padding(top = 3.dp, end = 3.dp), itemRank = itemRank, textHeight = 18.dp, shape = RoundedCornerShape(padding * 2))
             }
             Column(modifier = Modifier.align(Alignment.BottomCenter)) {
-                if (itemScore > 0) {
-                    ScoreStar(itemScore, modifier = Modifier.padding(bottom = verticalPadding, start = padding + labelViewConfig.innerHorizontalPadding, end = padding + labelViewConfig.innerHorizontalPadding), height = 18.dp)
+                if (showScore) {
+                    ScoreStar(itemScore, modifier = Modifier.offset(y = scoreHeight / 2).padding(bottom = verticalPadding, start = padding + labelViewConfig.innerHorizontalPadding, end = padding + labelViewConfig.innerHorizontalPadding), height = scoreHeight)
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(verticalPadding))
+        if (showScore) {
+            Spacer(modifier = Modifier.height(scoreHeight / 2))
+        }
+
+        if (hasCardBottom) {
+            Spacer(modifier = Modifier.height(verticalPadding))
+        }
 
         if (isInSearchMode) {
             AppThemeText(
@@ -429,7 +443,7 @@ fun AlbumItemViewStateHolder.AlbumItemView(isInSearchMode: Boolean) {
                 maxLines = 2,
                 style = LocalTextStyle.current.copy(
                     textAlign = TextAlign.Start,
-                    fontSize = 16.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight(700)
                 ),
                 overflow = TextOverflow.Ellipsis
