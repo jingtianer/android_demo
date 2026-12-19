@@ -85,6 +85,7 @@ import com.jingtian.composedemo.main.remote.ServerType
 import com.jingtian.composedemo.main.remote.SftpServer
 import com.jingtian.composedemo.main.remote.SftpServerDescView
 import com.jingtian.composedemo.main.remote.toHolder
+import com.jingtian.composedemo.main.widget.ScoreStar
 import com.jingtian.composedemo.navigation.IDocumentPicker
 import com.jingtian.composedemo.navigation.IDocumentTreePicker
 import com.jingtian.composedemo.navigation.rememberDocumentTreePicker
@@ -126,18 +127,53 @@ private class AddItemDialogState(val album: Album) {
     var openAlbumList by mutableStateOf(false)
     var openServerList by mutableStateOf(false)
     var addItemValue by mutableStateOf("")
+    var isUploadingFile = mutableStateOf(false)
+
+    fun sendBusyMessage(albumViewModel: AlbumViewModel) {
+        albumViewModel.sendMessage("正在上传中 请稍后~")
+    }
+    fun importDocumentTreeAndUpload(albumViewModel: AlbumViewModel, onFinish:() -> Unit) {
+        if (isUploadingFile.value) {
+            sendBusyMessage(albumViewModel)
+            return
+        }
+        val selectedUri = selectedUri
+        if (selectedUri == null) {
+            albumViewModel.sendMessage("还没有选择目录呢")
+            return
+        }
+        val selectedServer = currentSelectedServer
+        if (selectedServer == null) {
+            albumViewModel.sendMessage("还没有选择服务器呢")
+            return
+        }
+        isUploadingFile.value = true
+        albumViewModel.uploadFiles(album, selectedServer, selectedUri, itemRank, itemDesc, itemScore, itemLabelSet.keys) {
+            isUploadingFile.value = false
+            onFinish()
+        }
+    }
 
     fun saveItem(scope: CoroutineScope, importDocumentTree: Boolean, onDismiss: () -> Unit) {
+        if (isUploadingFile.value) {
+            sendBusyMessage(viewModel)
+            return
+        }
         if (selectedUri == null || itemName.isBlank()) {
             viewModel.sendMessage("数据不合法，缺少文件或标题")
         }
         if (importDocumentTree) {
-            scope.launch {
-                selectedUri?.let { selectedUri->
-                    viewModel.importFiles(currentSelectedAlbum, selectedUri, itemName, itemRank, itemDesc, itemScore, itemLabelSet.keys, currentSelectedServer)
-                    onDismiss()
+            if (BuildKonfig.isRemote && currentSelectedServer != null) {
+                importDocumentTreeAndUpload(viewModel, onDismiss)
+            } else {
+                scope.launch {
+                    selectedUri?.let { selectedUri->
+                        viewModel.importFiles(currentSelectedAlbum, selectedUri, itemName, itemRank, itemDesc, itemScore, itemLabelSet.keys, currentSelectedServer)
+                        onDismiss()
+                    }
                 }
             }
+
         } else {
             scope.launch {
                 selectedUri?.let { selectedUri->
@@ -154,6 +190,10 @@ private class AddItemDialogState(val album: Album) {
     }
 
     fun pickImage(importDocumentTree: Boolean, multipleImagePickerLauncher: IDocumentPicker, documentTreePicker: IDocumentTreePicker) {
+        if (isUploadingFile.value) {
+            sendBusyMessage(viewModel)
+            return
+        }
         if (importDocumentTree) {
             documentTreePicker.launch(null)
         } else {
@@ -273,7 +313,13 @@ private fun AddItemDialogState.AddItemDialog(totalLabelList: List<String>, album
             .wrapContentHeight(),
         onDismissRequest = onDismiss,
         properties = platformDialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false),
-        onNegative = { it.hide() },
+        onNegative = {
+            if (isUploadingFile.value) {
+                sendBusyMessage(viewModel)
+            } else {
+                it.hide()
+            }
+        },
         onPositive = { saveItem(scope, importDocumentTree) { appThemeDialogState.hide() } }
     ) { paddingValues, actionButtons ->val labelViewConfig = LocalLabelViewConfig.current
         val direction = LocalLayoutDirection.current
@@ -331,13 +377,17 @@ private fun AddItemDialogState.AddItemDialog(totalLabelList: List<String>, album
                     .fillMaxWidth()
                     .padding(start = startPadding, end = endPadding), label = {
                     AppThemeText("文件描述")
-                }, maxLines = Int.MAX_VALUE
+                }, maxLines = Int.MAX_VALUE, enabled = !isUploadingFile.value
                 )
 
                 AppThemeText("选择合集: ${currentSelectedAlbum.albumName}",
                     Modifier
                         .fillMaxWidth()
                         .clickable {
+                            if (isUploadingFile.value) {
+                                sendBusyMessage(viewModel)
+                                return@clickable
+                            }
                             openAlbumList = !openAlbumList
                         }
                         .padding(start = startPadding, end = endPadding, top = 10.dp, bottom = 10.dp))
@@ -362,6 +412,10 @@ private fun AddItemDialogState.AddItemDialog(totalLabelList: List<String>, album
                         Modifier
                             .fillMaxWidth()
                             .clickable {
+                                if (isUploadingFile.value) {
+                                    sendBusyMessage(viewModel)
+                                    return@clickable
+                                }
                                 openServerList = !openServerList
                             }
                             .padding(start = startPadding, end = endPadding, top = 10.dp, bottom = 10.dp))
@@ -400,12 +454,20 @@ private fun AddItemDialogState.AddItemDialog(totalLabelList: List<String>, album
                 }
 
                 Column(Modifier.fillMaxWidth().padding(start = startPadding, end = endPadding)) {
-                    ScoreChooser(itemScore) { score->
-                        itemScore = score
+                    if (isUploadingFile.value) {
+                        ScoreStar(itemScore, modifier = Modifier, height = 30.dp)
+                    } else {
+                        ScoreChooser(itemScore) { score->
+                            itemScore = score
+                        }
                     }
                     Spacer(Modifier.height(4.dp))
 
                     RankChooser(itemRank) { value->
+                        if (isUploadingFile.value) {
+                            sendBusyMessage(viewModel)
+                            return@RankChooser
+                        }
                         itemRank = value
                     }
                     Spacer(Modifier.height(4.dp))
@@ -426,6 +488,10 @@ private fun AddItemDialogState.AddItemDialog(totalLabelList: List<String>, album
                 ) {
                     item {
                         EditableLabelView(label = addItemValue, modifier = if (maxWidth.value > 0) Modifier.widthIn(max = maxWidth) else Modifier, enableEdit = true, onRemove = {
+                            if (isUploadingFile.value) {
+                                sendBusyMessage(viewModel)
+                                return@EditableLabelView
+                            }
                             val addLabelList = addItemValue
                                 .trim()
                                 .splitByWhiteSpace()
@@ -438,6 +504,10 @@ private fun AddItemDialogState.AddItemDialog(totalLabelList: List<String>, album
                             }
                             addItemValue = ""
                         }, onValueChange = { value ->
+                            if (isUploadingFile.value) {
+                                sendBusyMessage(viewModel)
+                                return@EditableLabelView
+                            }
                             addItemValue = value
                         })
                     }
@@ -447,6 +517,10 @@ private fun AddItemDialogState.AddItemDialog(totalLabelList: List<String>, album
                         val item = totalLabelList[index]
                         val isChecked = selectedTotalLabelList.containsKey(item)
                         CheckableLabelView(label = item, isChecked = isChecked) {
+                            if (isUploadingFile.value) {
+                                sendBusyMessage(viewModel)
+                                return@CheckableLabelView
+                            }
                             if (it && !itemLabelSet.containsKey(item)) {
                                 itemLabelSet[item] = item
                                 itemLabel.add(0, item)
@@ -478,6 +552,10 @@ private fun AddItemDialogState.AddItemDialog(totalLabelList: List<String>, album
                     }) { index: Int ->
                         val item = itemLabel[index]
                         EditableLabelView(label = item, enableEdit = false, onRemove = {
+                            if (isUploadingFile.value) {
+                                sendBusyMessage(viewModel)
+                                return@EditableLabelView
+                            }
                             itemLabel.remove(item)
                             itemLabelSet.remove(item)
                             selectedTotalLabelList.remove(item)
@@ -530,6 +608,10 @@ private fun AddItemDialogState.AddItemDialog(totalLabelList: List<String>, album
                     contentDescription = "上传照片",
                     imageModifier()
                         .clickable {
+                            if (isUploadingFile.value) {
+                                sendBusyMessage(viewModel)
+                                return@clickable
+                            }
                             pickImage(importDocumentTree, multipleImagePickerLauncher, documentTreePicker)
                         },
                     contentScale = ContentScale.Crop
@@ -542,6 +624,10 @@ private fun AddItemDialogState.AddItemDialog(totalLabelList: List<String>, album
                 CommonWebView(
                     imageModifier()
                         .clickable {
+                            if (isUploadingFile.value) {
+                                sendBusyMessage(viewModel)
+                                return@clickable
+                            }
                             pickImage(importDocumentTree, multipleImagePickerLauncher, documentTreePicker)
                         },
                     selectedUri,
@@ -560,6 +646,10 @@ private fun AddItemDialogState.AddItemDialog(totalLabelList: List<String>, album
                     contentDescription = "上传照片",
                     imageModifier(outline = false)
                         .clickable {
+                            if (isUploadingFile.value) {
+                                sendBusyMessage(viewModel)
+                                return@clickable
+                            }
                             pickImage(importDocumentTree, multipleImagePickerLauncher, documentTreePicker)
                         },
                     contentScale = ContentScale.FillWidth

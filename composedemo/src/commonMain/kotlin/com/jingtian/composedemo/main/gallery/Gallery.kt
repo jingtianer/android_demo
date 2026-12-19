@@ -975,14 +975,8 @@ fun GalleryStateHolder.Gallery() {
     }
 
     if (importDocumentTreeDialog) {
-        if (BuildKonfig.isRemote) {
-            ImportDocumentDialog(rememberDocumentDialogState(album.value)) {
-                importDocumentTreeDialog = false
-            }
-        } else{
-            ImportDocumentTreeDialog(album.value, totalLabelList, albumList) {
-                importDocumentTreeDialog = false
-            }
+        ImportDocumentTreeDialog(album.value, totalLabelList, albumList) {
+            importDocumentTreeDialog = false
         }
     }
 

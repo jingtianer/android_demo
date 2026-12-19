@@ -390,22 +390,18 @@ object AlbumViewModel : SingletonViewModel() {
         }
     }
 
-    fun uploadFiles(album: Album, server: SftpServer, uri: MultiplatformFile, onFinish: () -> Unit) {
+    fun uploadFiles(album: Album, server: SftpServer, uri: MultiplatformFile,
+                    itemRank: ItemRank,
+                    itemDesc: String,
+                    itemScore: Float,
+                    itemLabel: Set<String>,
+                    onFinish: () -> Unit
+    ) {
         CoroutineUtils.runIOTask({
             val fileInfoList: MutableList<Triple<MultiplatformFile, FileInfo, AlbumItem>> = mutableListOf()
             traverseUri(album, uri, fileInfoList, false, ::sendMessage)
-//            sendMessage("批量导入: 正在写入数据库")
-//            val idList =
-//                DataBase.dbImpl.getFileInfoDao().insertAllFileInfo(fileInfoList.map { it.first })
-//            val albumItemList =
-//                fileInfoList.mapIndexed { index: Int, pair: Pair<FileInfo, AlbumItem> ->
-//                    pair.second.also {
-//                        it.fileId = idList[index]
-//                    }
-//                }
-//            DataBase.dbImpl.getAlbumItemDao().insertAllAlbumItem(albumItemList)
             sendMessage("批量导入: 开始上传服务器")
-            server.uploadFileListAndStore(album, this, fileInfoList) { success, errmsg->
+            server.uploadFileListAndStore(album, this, fileInfoList, itemRank, itemDesc, itemScore, itemLabel) { success, errmsg->
                 onFinish()
                 uri.onStoreFinish()
                 albumItemListChange.notifyChange()
