@@ -11,7 +11,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
+import com.jingtian.composedemo.dao.model.AppThemePaletteItem
 import com.jingtian.composedemo.dao.model.User
+import com.jingtian.composedemo.main.settings.settingsViewModel
+import com.jingtian.composedemo.main.settings.toArgbLong
 import com.jingtian.composedemo.multiplatform.getJsonStorage
 import com.jingtian.composedemo.ui.theme.deviceScale
 import com.jingtian.composedemo.utils.UserStorage.DEFAULT_MAIN_COLOR_DARK
@@ -32,13 +35,10 @@ data class BackgroundColor(
 }
 
 private fun Color.toRawColor(): Long {
-    return ((this.alpha * 255).roundToLong() shl 24) or
-            ((this.red * 255).roundToLong() shl 16) or
-            ((this.green * 255).roundToLong() shl 8) or
-            ((this.blue * 255).roundToLong() shl 0)
+    return toArgbLong()
 }
 
-@kotlinx.serialization.Serializable
+@Serializable
 data class BackgroundConfig(
     val startColor: BackgroundColor,
     val endColor: BackgroundColor,
@@ -130,10 +130,10 @@ private fun Color.add(other: Color): Color {
 @Serializable
 data class UserStorageSettings(
     val theme: Long = AppTheme.AUTO.value,
-    val liteBackgroundConfig: BackgroundConfig = BackgroundConfig.defaultLiteBackgroundColor,
-    val darkBackgroundConfig: BackgroundConfig = BackgroundConfig.defaultDarkBackgroundColor,
-    val liteMainColor: Long = DEFAULT_MAIN_COLOR_LITE,
-    val darkMainColor: Long = DEFAULT_MAIN_COLOR_DARK,
+    val currentSelectedLightAppThemePalette: Int = -1,
+    val currentSelectedDarkAppThemePalette: Int = -1,
+    val liteTmpAppThemePaletteItem: AppThemePaletteItem? = null,
+    val darkTmpAppThemePaletteItem: AppThemePaletteItem? = null,
     val galleryScale: Float = 1f,
     val appScale: Float = 1f,
     val feedKeepScreenOnTimeOutMinute: Long = 60,
@@ -158,46 +158,105 @@ object UserStorage {
 
     private var userConfig by userConfigState.asMutableState()
 
+    var currentSelectedLightAppThemePalette: Int
+        get() = userConfig.currentSelectedLightAppThemePalette
+        set(value) {
+            userConfig = userConfig.copy(currentSelectedLightAppThemePalette = value)
+        }
+
+    var currentSelectedDarkAppThemePalette: Int
+        get() = userConfig.currentSelectedDarkAppThemePalette
+        set(value) {
+            userConfig = userConfig.copy(currentSelectedDarkAppThemePalette = value)
+        }
+
+    var liteTmpAppThemePaletteItem: AppThemePaletteItem?
+        get() = userConfig.liteTmpAppThemePaletteItem
+        set(value) {
+            userConfig = userConfig.copy(liteTmpAppThemePaletteItem = value)
+        }
+
+    var darkTmpAppThemePaletteItem: AppThemePaletteItem?
+        get() = userConfig.darkTmpAppThemePaletteItem
+        set(value) {
+            userConfig = userConfig.copy(darkTmpAppThemePaletteItem = value)
+        }
+
     var userAppThemeConfig: AppTheme
         get() = AppTheme.parse(userConfig.theme)
         set(value) {
             userConfig = userConfig.copy(theme = value.value)
         }
 
-    var liteBackgroundConfig: BackgroundConfig
-        get() = userConfig.liteBackgroundConfig
+    val viewModel = settingsViewModel()
+
+    var liteAppThemePaletteItem: IndexedValue<AppThemePaletteItem>
+        get() = viewModel.currentSelectedAppThemePalette(isDark = false)
         set(value) {
-            userConfig = userConfig.copy(liteBackgroundConfig = value)
+            if (currentSelectedLightAppThemePalette != Int.MIN_VALUE) {
+                viewModel.createTmpTheme(isDark = false, value.value)
+            } else {
+                liteTmpAppThemePaletteItem = value.value
+            }
+        }
+
+
+    var darkAppThemePaletteItem: IndexedValue<AppThemePaletteItem>
+        get() = viewModel.currentSelectedAppThemePalette(isDark = true)
+        set(value) {
+            if (currentSelectedDarkAppThemePalette != Int.MIN_VALUE) {
+                viewModel.createTmpTheme(isDark = true, value.value)
+            } else {
+                darkTmpAppThemePaletteItem = value.value
+            }
+        }
+
+    var liteBackgroundConfig: BackgroundConfig
+        get() = liteAppThemePaletteItem.value.appThemeBackgroundConfig
+        set(value) {
+            if (value == liteAppThemePaletteItem.value.appThemeBackgroundConfig) {
+                return
+            }
+            liteAppThemePaletteItem = IndexedValue(liteAppThemePaletteItem.index, liteAppThemePaletteItem.value.copy(appThemeBackgroundConfig = value))
         }
 
     var darkBackgroundConfig: BackgroundConfig
-        get() = userConfig.darkBackgroundConfig
+        get() = darkAppThemePaletteItem.value.appThemeBackgroundConfig
         set(value) {
-            userConfig = userConfig.copy(darkBackgroundConfig = value)
+            if (value == darkAppThemePaletteItem.value.appThemeBackgroundConfig) {
+                return
+            }
+            darkAppThemePaletteItem = IndexedValue(darkAppThemePaletteItem.index, darkAppThemePaletteItem.value.copy(appThemeBackgroundConfig = value))
         }
 
     var liteMainColor: Long
-        get() = userConfig.liteMainColor
+        get() = liteAppThemePaletteItem.value.mainColor
         set(value) {
-            userConfig = userConfig.copy(liteMainColor = value)
+            if (value == liteAppThemePaletteItem.value.mainColor) {
+                return
+            }
+            liteAppThemePaletteItem = IndexedValue(index = liteAppThemePaletteItem.index, liteAppThemePaletteItem.value.copy(mainColor = value))
         }
 
     var darkMainColor: Long
-        get() = userConfig.darkMainColor
+        get() = darkAppThemePaletteItem.value.mainColor
         set(value) {
-            userConfig = userConfig.copy(darkMainColor = value)
+            if (value == darkAppThemePaletteItem.value.mainColor) {
+                return
+            }
+            darkAppThemePaletteItem = IndexedValue(index = darkAppThemePaletteItem.index, darkAppThemePaletteItem.value.copy(mainColor = value))
         }
 
     fun resetColors(isDark: Boolean) {
         userConfig = if (isDark) {
             UserStorageSettings().copy(
-                liteMainColor = userConfig.liteMainColor,
-                liteBackgroundConfig = userConfig.liteBackgroundConfig
+                currentSelectedLightAppThemePalette = userConfig.currentSelectedLightAppThemePalette,
+                liteTmpAppThemePaletteItem = userConfig.liteTmpAppThemePaletteItem,
             )
         } else {
             UserStorageSettings().copy(
-                darkMainColor = userConfig.darkMainColor,
-                darkBackgroundConfig = userConfig.darkBackgroundConfig
+                currentSelectedDarkAppThemePalette = userConfig.currentSelectedDarkAppThemePalette,
+                darkTmpAppThemePaletteItem = userConfig.darkTmpAppThemePaletteItem,
             )
         }
     }

@@ -6,14 +6,13 @@ import androidx.compose.animation.core.animateTo
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -24,38 +23,27 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.lazy.staggeredgrid.LazyHorizontalStaggeredGrid
-import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
-import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -69,14 +57,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.ProvidableCompositionLocal
-import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
@@ -84,11 +70,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -109,9 +100,9 @@ import com.jingtian.composedemo.base.add
 import com.jingtian.composedemo.base.platformDialogProperties
 import com.jingtian.composedemo.base.resources.DrawableIcon
 import com.jingtian.composedemo.base.resources.getPainter
+import com.jingtian.composedemo.dao.model.AppThemePaletteItem
 import com.jingtian.composedemo.demonstration.gradient.addVerticalEdgeMask
 import com.jingtian.composedemo.main.gallery.FlowRadioGroup
-import com.jingtian.composedemo.main.gallery.RadioGroup
 import com.jingtian.composedemo.main.route.Gallery
 import com.jingtian.composedemo.main.settings.SettingsPageState.SettingsPageHorizontalPadding
 import com.jingtian.composedemo.main.settings.SettingsPageState.currentAppDensity
@@ -128,20 +119,18 @@ import com.jingtian.composedemo.ui.theme.LocalDeviceRealDensity
 import com.jingtian.composedemo.ui.theme.LocalLayoutStyle
 import com.jingtian.composedemo.ui.theme.appBackground
 import com.jingtian.composedemo.ui.theme.appBackgroundSlide
+import com.jingtian.composedemo.ui.theme.appBackgroundV2
 import com.jingtian.composedemo.ui.theme.clipRouterPageDeviceRoundCorner
-import com.jingtian.composedemo.ui.theme.goldenRatio
 import com.jingtian.composedemo.ui.theme.physicalWindowInsets
 import com.jingtian.composedemo.utils.BackgroundColor
 import com.jingtian.composedemo.utils.BackgroundConfig
 import com.jingtian.composedemo.utils.UserStorage
-import com.jingtian.composedemo.utils.UserStorage.DESIRED_DEVICE_WIDTH
-import com.jingtian.composedemo.utils.UserStorage.MAX_APP_SCALE_FACTOR
-import com.jingtian.composedemo.utils.UserStorage.MIN_APP_SCALE_FACTOR
 import com.jingtian.composedemo.utils.color
 import com.jingtian.composedemo.utils.colorOf
 import com.jingtian.composedemo.utils.deviceRealDp
-import dev.chrisbanes.haze.HazeState
-import kotlin.math.min
+import com.jingtian.composedemo.utils.dpValue
+import com.jingtian.composedemo.viewmodels.rememberIsDark
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 @Composable
@@ -175,7 +164,7 @@ private object SettingsPageState {
             drawableIcon = DrawableIcon.DrawableThemeSwitch,
             title = "主题配置",
             content = {
-                AppThemeSwitchView(modifier = Modifier.globalVisual())
+                AppThemePaletteSwitchView()
             }
         ),
         AppScale(
@@ -458,6 +447,108 @@ fun SettingsPage(navController: SimpleNavHostController) {
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+fun AppThemePaletteSwitchView() {
+    val viewModel = settingsViewModel()
+    viewModel.ObserveThemePalettes()
+    val isDark = rememberIsDark()
+    val scope = rememberCoroutineScope()
+    val tmpTheme = viewModel.currentTempAppThemePaletteItem(isDark)
+    Column(modifier = Modifier.globalVisual().fillMaxWidth()) {
+        FlowRow(modifier = Modifier.fillMaxWidth()) {
+            AppThemeSwitchView(modifier = Modifier.wrapContentWidth().padding(bottom = 8.dp, end = 8.dp))
+            tmpTheme?.let { tmpItem->
+                AppThemePaletteView(
+                    isSelected = viewModel.isSelectedTheme(Int.MIN_VALUE, isDark),
+                    appThemePaletteItem = tmpItem,
+                    onClick = {
+                        viewModel.select(Int.MIN_VALUE, tmpItem, isDark)
+                    },
+                    onLongClick = {
+//                    scope.launch {
+//                        viewModel.deleteAppThemePalettes(tmpItem.value, isDark)
+//                    }
+                        viewModel.clearTmpTheme(isDark)
+                    }
+                )
+            }
+            viewModel.currentAppThemePalettes.withIndex().forEach { item->
+                AppThemePaletteView(
+                    isSelected = viewModel.isSelectedTheme(item, isDark),
+                    appThemePaletteItem = item.value,
+                    onClick = {
+                        viewModel.select(item, isDark)
+                    },
+                    onLongClick = {
+                        scope.launch {
+                            viewModel.deleteAppThemePalettes(item, isDark)
+                        }
+                    }
+                )
+            }
+            viewModel.appDefaultAppThemePalettes.withIndex().forEach { item->
+                AppThemePaletteView(
+                    isSelected = viewModel.isSelectedTheme(-item.index-1, isDark),
+                    appThemePaletteItem = item.value,
+                    onClick = {
+                        viewModel.select(item, isDark)
+                    },
+                    onLongClick = {
+
+                    }
+                )
+            }
+        }
+
+        if (tmpTheme != null) {
+            Button(onClick = {
+                scope.launch {
+                    viewModel.insertAppThemePalettes(tmpTheme, isDark)
+                    viewModel.clearTmpTheme(isDark)
+                }
+            }, modifier = Modifier.width(160.dp).height(36.dp).align(Alignment.End)) {
+                Text("保存", modifier = Modifier.align(Alignment.CenterVertically))
+            }
+        }
+    }
+
+}
+
+@Composable
+fun AppThemePaletteView(isSelected: Boolean, appThemePaletteItem: AppThemePaletteItem, onClick: () -> Unit, onLongClick: () -> Unit) {
+    val boxSize = 42.dp
+    val boxSizePx = boxSize.dpValue()
+    val outLineWidth = 6.dp
+    val direction = LocalLayoutDirection.current
+    val density = LocalDensity.current
+    val strokeColor = if (isSelected) LocalAppPalette.current.labelChecked else LocalAppPalette.current.strokeColor
+    val outline = remember(direction, density) {
+        CircleShape.createOutline(Size(boxSizePx, boxSizePx), direction, density)
+    }
+    Box {
+        Box(modifier =
+            Modifier.padding(end = 8.dp, bottom = 8.dp).size(boxSize).clip(CircleShape).combinedClickable(
+                enabled = true,
+                onClick = onClick,
+                onLongClick = onLongClick
+            ).appBackgroundV2(heightScale = 1f, localHorizontalGradient = appThemePaletteItem.appThemeBackgroundConfig)
+                .drawWithContent {
+                    drawContent()
+                    drawOutline(
+                        outline = outline,
+                        color = strokeColor,
+                        style = Stroke(width = outLineWidth.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    )
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier.size(8.dp).background(color = Color(appThemePaletteItem.mainColor), shape = CircleShape)
+            )
         }
     }
 }
@@ -780,6 +871,10 @@ private enum class AppBackgroundSlideBarSelectedType {
     Start, End, Middle;
 }
 
+fun Color.toArgbLong(): Long {
+    return this.toArgb().toUInt().toLong()
+}
+
 @Composable
 fun MainColorSlideBar() {
     val isDark = LocalAppPalette.current.isDark
@@ -788,12 +883,19 @@ fun MainColorSlideBar() {
     } else {
         UserStorage.liteMainColor
     }
+//    logD("jingtian") {
+//        "MainColorSlideBar, mainColorRaw=$mainColorRaw"
+//    }
 
     fun updateColor(color: Color) {
+//        logD("jingtian") {
+//            "MainColorSlideBar updateColor, color=${color.toArgbLong()}"
+//        }
+
         if (isDark) {
-            UserStorage.darkMainColor = color.toArgb().toLong()
+            UserStorage.darkMainColor = color.toArgbLong()
         } else {
-            UserStorage.liteMainColor = color.toArgb().toLong()
+            UserStorage.liteMainColor = color.toArgbLong()
         }
     }
 

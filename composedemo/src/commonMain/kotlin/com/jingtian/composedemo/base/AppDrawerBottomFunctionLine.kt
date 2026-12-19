@@ -136,4 +136,6 @@ fun AppThemeSwitchView(modifier: Modifier = Modifier, size: Dp = 42.dp) {
                 .modifier(AppTheme.Dark)
         )
     }
+
+
 }

@@ -34,9 +34,11 @@ import com.jingtian.composedemo.base.DialogHook
 import com.jingtian.composedemo.base.platformDialogProperties
 import com.jingtian.composedemo.base.screenHeight
 import com.jingtian.composedemo.base.screenWidth
+import com.jingtian.composedemo.dao.model.AppThemePaletteItem
 import com.jingtian.composedemo.main.rememberNativeBackInvoker
 import com.jingtian.composedemo.main.route.LocalRouterController
 import com.jingtian.composedemo.main.settings.rememberPaddingValue
+import com.jingtian.composedemo.main.settings.settingsViewModel
 import com.jingtian.composedemo.multiplatform.logD
 import com.jingtian.composedemo.utils.AppTheme
 import com.jingtian.composedemo.utils.BackgroundConfig
@@ -198,8 +200,7 @@ fun Modifier.clipRouterPageDeviceRoundCorner(): Modifier {
 }
 
 @Composable
-fun Modifier.appBackgroundV2(heightScale: Float = 1 - goldenRatio, backgroundColor: Color = LocalAppColorScheme.current.background): Modifier {
-    val localHorizontalGradient = LocalAppPalette.current
+fun Modifier.appBackgroundV2(heightScale: Float = 1 - goldenRatio, backgroundColor: Color = LocalAppColorScheme.current.background, localHorizontalGradient: BackgroundConfig = LocalAppPalette.current.gradientColors): Modifier {
     val startColor = LocalAppColorScheme.current.background
     return this.drawWithCache {
         val height = min(size.height * heightScale, size.height)
@@ -211,7 +212,7 @@ fun Modifier.appBackgroundV2(heightScale: Float = 1 - goldenRatio, backgroundCol
             endY = height
         )
 
-        val horizontalBrush = localHorizontalGradient.gradientColors.horizontalGradient()
+        val horizontalBrush = localHorizontalGradient.horizontalGradient()
 
         onDrawBehind {
             drawRect(color = startColor)
@@ -260,6 +261,8 @@ fun LocalDemoAppTheme(
     content: @Composable () -> Unit
 ) {
     val isDark = rememberIsDark()
+    val settingsViewModel = settingsViewModel()
+    settingsViewModel.LaunchTask(isDark)
     val backgroundConfig = when {
         isDark -> UserStorage.darkBackgroundConfig
         else -> UserStorage.liteBackgroundConfig
