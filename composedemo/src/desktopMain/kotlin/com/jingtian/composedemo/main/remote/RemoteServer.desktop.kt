@@ -11,6 +11,7 @@ import com.jingtian.composedemo.dao.DataBase
 import com.jingtian.composedemo.dao.model.Album
 import com.jingtian.composedemo.dao.model.AlbumItem
 import com.jingtian.composedemo.dao.model.FileInfo
+import com.jingtian.composedemo.dao.model.ItemRank
 import com.jingtian.composedemo.dao.model.LabelInfo
 import com.jingtian.composedemo.multiplatform.MultiplatformFile
 import com.jingtian.composedemo.multiplatform.logD
@@ -296,6 +297,10 @@ class SftpServerImpl : SftpServer {
         album: Album,
         albumViewModel: AlbumViewModel,
         albumItem: MutableList<Triple<MultiplatformFile, FileInfo, AlbumItem>>,
+        itemRank: ItemRank,
+        itemDesc: String,
+        itemScore: Float,
+        itemLabel: Set<String>,
         onResult: suspend (success: Boolean, errMsg: String?) -> Unit
     ) {
         val connection = connect { tag, msg ->
@@ -307,7 +312,10 @@ class SftpServerImpl : SftpServer {
         }
         connection.use { channel ->
             uploadFileInner(channel, album, albumViewModel, albumItem.map {
-                FileUploadInfo(listOf(), null, it.third, it.first)
+                it.third.rank = itemRank
+                it.third.desc = itemDesc
+                it.third.score = itemScore
+                FileUploadInfo(itemLabel.map { LabelInfo(label = it) }, null, it.third, it.first)
             }) { _, _ ->  }
         }
         onResult(true, null)

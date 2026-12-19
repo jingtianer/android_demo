@@ -93,11 +93,11 @@ class ImportDocumentDialogState(val album: Album) {
                 albumViewModel.sendMessage("还没有选择服务器呢")
                 return
             }
-            isUploadingFile.value = true
-            albumViewModel.uploadFiles(album, selectedServer, selectedUri) {
-                isUploadingFile.value = true
-                onFinish()
-            }
+//            isUploadingFile.value = true
+//            albumViewModel.uploadFiles(album, selectedServer, selectedUri) {
+//                isUploadingFile.value = true
+//                onFinish()
+//            }
         } else {
             albumViewModel.importFiles(album, selectedUri)
         }

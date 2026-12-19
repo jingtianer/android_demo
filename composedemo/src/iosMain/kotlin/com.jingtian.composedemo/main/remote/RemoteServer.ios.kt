@@ -7,6 +7,7 @@ import com.jingtian.composedemo.dao.DataBase
 import com.jingtian.composedemo.dao.model.Album
 import com.jingtian.composedemo.dao.model.AlbumItem
 import com.jingtian.composedemo.dao.model.FileInfo
+import com.jingtian.composedemo.dao.model.ItemRank
 import com.jingtian.composedemo.dao.model.LabelInfo
 import com.jingtian.composedemo.multiplatform.MultiplatformFile
 import com.jingtian.composedemo.multiplatform.logD
@@ -379,6 +380,10 @@ class IosSftpServer : SftpServer {
         album: Album,
         albumViewModel: AlbumViewModel,
         albumItem: MutableList<Triple<MultiplatformFile, FileInfo, AlbumItem>>,
+        itemRank: ItemRank,
+        itemDesc: String,
+        itemScore: Float,
+        itemLabel: Set<String>,
         onResult: suspend (success: Boolean, errMsg: String?) -> Unit
     ) {
         connector.use { activeSession ->
@@ -392,6 +397,9 @@ class IosSftpServer : SftpServer {
                     album = album,
                     albumViewModel = albumViewModel,
                     fileUploadInfoList = albumItem.map { (uri, _, albumItem) ->
+                        albumItem.rank = itemRank
+                        albumItem.desc = itemDesc
+                        albumItem.score = itemScore
                         FileUploadInfo(listOf(), null, albumItem, uri)
                     },
                     onResult = { _, _ -> },

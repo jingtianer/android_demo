@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import com.jingtian.composedemo.dao.model.Album
 import com.jingtian.composedemo.dao.model.AlbumItem
 import com.jingtian.composedemo.dao.model.FileInfo
+import com.jingtian.composedemo.dao.model.ItemRank
 import com.jingtian.composedemo.dao.model.LabelInfo
 import com.jingtian.composedemo.dao.model.relation.AlbumItemRelation
 import com.jingtian.composedemo.main.viewer.FlowFile
@@ -107,7 +108,16 @@ abstract class SftpServer : RemoteServer {
 
     abstract suspend fun uploadFileAndStore(album: Album, albumViewModel: AlbumViewModel, albumItem: AlbumItem, labelInfoList: List<LabelInfo>, webSnapshot: ImageBitmap?, uri: MultiplatformFile, onResult: suspend (success: Boolean, errMsg: String?) -> Unit)
 
-    abstract suspend fun uploadFileListAndStore(album: Album, albumViewModel: AlbumViewModel, albumItem: MutableList<Triple<MultiplatformFile, FileInfo, AlbumItem>>, onResult: suspend (success: Boolean, errMsg: String?) -> Unit)
+    abstract suspend fun uploadFileListAndStore(
+        album: Album,
+        albumViewModel: AlbumViewModel,
+        albumItem: MutableList<Triple<MultiplatformFile, FileInfo, AlbumItem>>,
+        itemRank: ItemRank,
+        itemDesc: String,
+        itemScore: Float,
+        itemLabel: Set<String>,
+        onResult: suspend (success: Boolean, errMsg: String?) -> Unit
+    )
 
     protected abstract suspend fun readMetadata(viewModel: AlbumViewModel): String
     protected abstract suspend fun writeMetadata(viewModel: AlbumViewModel, metadataStr: Path): Boolean
