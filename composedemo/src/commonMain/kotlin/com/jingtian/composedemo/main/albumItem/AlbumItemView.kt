@@ -259,13 +259,18 @@ fun AlbumItemView(
 @Composable
 fun AlbumItemViewStateHolder.AlbumItemView(isInSearchMode: Boolean) {
     val labelViewConfig = LocalLabelViewConfig.current
-    val verticalPadding = 2.dp
+    val verticalPadding = 3.dp
     val scope = rememberCoroutineScope()
     val itemId = albumItemRelation.albumItem.itemId ?: DataBase.INVALID_ID
     val isSelected = currentSelectedItem.containsKey(itemId)
     val density = LocalDensity.current
     LaunchedEffect(this, density) {
         fetchImage(scope, density)
+    }
+
+    val showItemName = isInSearchMode || when(albumItemRelation.fileInfo.fileType) {
+        FileType.IMAGE, FileType.VIDEO -> false
+        else -> true
     }
 
     val fileTypeIcon = when (albumItemRelation.fileInfo.fileType) {
@@ -368,7 +373,7 @@ fun AlbumItemViewStateHolder.AlbumItemView(isInSearchMode: Boolean) {
                 )
             }
         }
-        val hasCardBottom = isInSearchMode || itemDesc.isNotBlank() || itemLabel.isNotEmpty()
+        val hasCardBottom = isInSearchMode || itemDesc.isNotBlank() || itemLabel.isNotEmpty() || showItemName
         val showScore = itemScore > 0
         val scoreHeight = 18.dp
         Box(
@@ -376,7 +381,7 @@ fun AlbumItemViewStateHolder.AlbumItemView(isInSearchMode: Boolean) {
         ) {
             Box(Modifier
                 .clip(RoundedCornerShape(padding * 2)).fillMaxWidth().then(
-                if (showScore || hasCardBottom) {
+                if (showScore) {
                     Modifier.addVerticalEdgeMask(leftShadowWidthDp = 0.dp, rightShadowWidthDp = scoreHeight)
                 } else {
                     Modifier
@@ -434,7 +439,7 @@ fun AlbumItemViewStateHolder.AlbumItemView(isInSearchMode: Boolean) {
             Spacer(modifier = Modifier.height(verticalPadding))
         }
 
-        if (isInSearchMode) {
+        if (isInSearchMode || showItemName) {
             AppThemeText(
                 itemName,
                 modifier = Modifier
@@ -448,6 +453,9 @@ fun AlbumItemViewStateHolder.AlbumItemView(isInSearchMode: Boolean) {
                 ),
                 overflow = TextOverflow.Ellipsis
             )
+            if (itemDesc.isBlank() && itemLabel.isEmpty()) {
+                Spacer(Modifier.height(2.dp))
+            }
         }
 
         if (itemDesc.isNotBlank()) {
