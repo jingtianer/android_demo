@@ -243,8 +243,8 @@ fun DemoAppTheme(
 private fun AppThemeWrapper(
     content: @Composable () -> Unit
 ) {
+    val localBackHandler = rememberNativeBackInvoker()
     if (BuildKonfig.isAndroid) {
-        val localBackHandler = rememberNativeBackInvoker()
         Dialog(onDismissRequest = { }, properties = platformDialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = false, dismissOnClickOutside = false)) {
             DialogHook {
                 CompositionLocalProvider(LocalNativeBackInvoker provides localBackHandler) {
@@ -253,7 +253,9 @@ private fun AppThemeWrapper(
             }
         }
     } else {
-        content()
+        CompositionLocalProvider(LocalNativeBackInvoker provides localBackHandler) {
+            content()
+        }
     }
 }
 

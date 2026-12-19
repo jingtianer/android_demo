@@ -18,14 +18,6 @@ import kotlinx.coroutines.launch
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
 
-fun appThemeViewModel() = AppThemeViewModel
-
-object AppThemeViewModel : SingletonViewModel() {
-    fun setCurrentTheme(appTheme: AppTheme) {
-        AppTheme.setAppTheme(appTheme)
-    }
-}
-
 @Composable
 fun rememberIsDark(): Boolean {
     val theme = LocalAppTheme.current
