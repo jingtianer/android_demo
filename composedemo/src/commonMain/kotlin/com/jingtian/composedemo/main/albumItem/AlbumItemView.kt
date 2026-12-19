@@ -247,9 +247,9 @@ fun AlbumItemView(
     }
     CompositionLocalProvider(
         LocalLabelViewConfig provides LocalLabelViewConfig.current.copy(
-            fontSize = 11.sp,
+            fontSize = 13.sp,
             innerVerticalPadding = 1.dp,
-            viewHeight = 20.dp
+            viewHeight = 24.dp
         )
     ) {
         stateHolder.AlbumItemView(isInSearchMode = gallerySearchEnabled)
