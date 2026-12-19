@@ -1,5 +1,6 @@
 package com.jingtian.composedemo.ui.theme
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -233,6 +234,8 @@ fun DemoAppTheme(
 ) {
     AppThemeWrapper {
         val realTheme = UserStorage.userAppThemeConfig
+        val settingsViewModel = settingsViewModel()
+        settingsViewModel.LaunchTask(AppTheme.isDark(realTheme, isSystemInDarkTheme()))
         CompositionLocalProvider(LocalAppTheme provides realTheme) {
             LocalDemoAppTheme(content)
         }
@@ -264,8 +267,6 @@ fun LocalDemoAppTheme(
     content: @Composable () -> Unit
 ) {
     val isDark = rememberIsDark()
-    val settingsViewModel = settingsViewModel()
-    settingsViewModel.LaunchTask(isDark)
     val backgroundConfig = when {
         isDark -> UserStorage.darkBackgroundConfig
         else -> UserStorage.liteBackgroundConfig
