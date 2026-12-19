@@ -377,7 +377,7 @@ fun AlbumItemViewStateHolder.AlbumItemView(isInSearchMode: Boolean) {
             Box(Modifier
                 .clip(RoundedCornerShape(padding * 2)).fillMaxWidth().then(
                 if (showScore || hasCardBottom) {
-                    Modifier.addVerticalEdgeMask(leftShadowWidthDp = 0.dp, rightShadowWidthDp = 30.dp)
+                    Modifier.addVerticalEdgeMask(leftShadowWidthDp = 0.dp, rightShadowWidthDp = scoreHeight)
                 } else {
                     Modifier
                 }
