@@ -374,17 +374,26 @@ private fun SimpleNavHostController.SimpleNavHostControllerImpl.SimpleNavHost(
         val secondLastBackStackEntry = secondLastBackStackEntry
         if (secondLastBackStackEntry != null) {
             try {
+                val seekHandler = seekHandler(secondLastBackStackEntry)
                 backFlow.collect { event ->
-                    val seekHandler = seekHandler(secondLastBackStackEntry)
                     if (!inPredictiveBack) {
                         seekHandler.init()
                         handleBackJob(scope)
                     }
                     seekHandler.seekTo(event.progress, event.swipeEdge)
                 }
+                if (!inPredictiveBack) {
+                    seekHandler.init()
+                    handleBackJob(scope)
+                }
                 seekHandler(secondLastBackStackEntry).finish()
             } catch (e: CancellationException) {
-                seekHandler(secondLastBackStackEntry).revoke()
+                val seekHandler = seekHandler(secondLastBackStackEntry)
+                if (!inPredictiveBack) {
+                    seekHandler.init()
+                    handleBackJob(scope)
+                }
+                seekHandler.revoke()
             } finally {
 
             }

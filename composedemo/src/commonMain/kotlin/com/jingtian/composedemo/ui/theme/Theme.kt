@@ -246,9 +246,10 @@ private fun AppThemeWrapper(
     if (BuildKonfig.isAndroid) {
         val localBackHandler = rememberNativeBackInvoker()
         Dialog(onDismissRequest = { }, properties = platformDialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = false, dismissOnClickOutside = false)) {
-            DialogHook()
-            CompositionLocalProvider(LocalNativeBackInvoker provides localBackHandler) {
-                content()
+            DialogHook {
+                CompositionLocalProvider(LocalNativeBackInvoker provides localBackHandler) {
+                    content()
+                }
             }
         }
     } else {

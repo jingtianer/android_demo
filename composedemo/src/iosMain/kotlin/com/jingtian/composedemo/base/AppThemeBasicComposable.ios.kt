@@ -22,4 +22,4 @@ actual fun platformDialogProperties(
 }
 
 @Composable
-actual fun DialogHook() {}
+actual fun DialogHook(content: @Composable () -> Unit) { content() }

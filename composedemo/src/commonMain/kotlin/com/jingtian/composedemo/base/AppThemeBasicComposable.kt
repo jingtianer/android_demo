@@ -332,7 +332,7 @@ expect fun platformDialogProperties(
 ): DialogProperties
 
 @Composable
-expect fun DialogHook()
+expect fun DialogHook(content: @Composable () -> Unit)
 
 @Composable
 fun AppThemeBasicDialog(
@@ -347,31 +347,32 @@ fun AppThemeBasicDialog(
 ) {
     val density = LocalDensity.current
     Dialog(onDismissRequest = onDismissRequest, properties = properties) {
-        DialogHook()
-        CompositionLocalProvider(LocalDensity provides density) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                background()
-                Scaffold(
-                    modifier = modifier.fillMaxSize().physicalWindowInsetsPadding(windowInsets),
-                    contentWindowInsets = physicalWindowInsets(ScaffoldDefaults.contentWindowInsets),
-                    snackbarHost = {
-                        GlobalSnapBar()
-                    },
-                    containerColor = Color.Transparent
-                ) {
-                    if (properties.dismissOnClickOutside) {
+        DialogHook {
+            CompositionLocalProvider(LocalDensity provides density) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    background()
+                    Scaffold(
+                        modifier = modifier.fillMaxSize().physicalWindowInsetsPadding(windowInsets),
+                        contentWindowInsets = physicalWindowInsets(ScaffoldDefaults.contentWindowInsets),
+                        snackbarHost = {
+                            GlobalSnapBar()
+                        },
+                        containerColor = Color.Transparent
+                    ) {
+                        if (properties.dismissOnClickOutside) {
+                            Box(
+                                Modifier.fillMaxSize()
+                                    .clickable(interactionSource = null, indication = null) {
+                                        onDismissRequest()
+                                    })
+                        }
                         Box(
-                            Modifier.fillMaxSize()
-                                .clickable(interactionSource = null, indication = null) {
-                                    onDismissRequest()
-                                })
-                    }
-                    Box(
-                        modifier = Modifier.clickable(
-                            interactionSource = null,
-                            indication = null
-                        ) {}) {
-                        content()
+                            modifier = Modifier.clickable(
+                                interactionSource = null,
+                                indication = null
+                            ) {}) {
+                            content()
+                        }
                     }
                 }
             }
