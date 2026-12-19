@@ -18,7 +18,7 @@ interface AppThemePaletteDao {
     fun getAll(isDark: Boolean): Flow<List<AppThemePaletteItem>>
 
     @Query("select * from $TABLE_NAME where isDark = :isDark")
-    fun getAllList(isDark: Boolean): List<AppThemePaletteItem>
+    suspend fun getAllList(isDark: Boolean): List<AppThemePaletteItem>
 
     @Update
     suspend fun update(appThemePaletteItem: AppThemePaletteItem)

@@ -181,7 +181,6 @@ kotlin {
         }
 
         val iosMain by getting {
-            dependsOn(commonMain)
             dependencies {
                 implementation(libs.kotlinx.coroutines.core)
                 implementation(libs.sqlite.bundled)
@@ -192,7 +191,6 @@ kotlin {
         }
 
         val iosArm64Main by getting {
-            dependsOn(iosMain)
         }
 
         // Desktop 平台依赖 (DesktopMain)
