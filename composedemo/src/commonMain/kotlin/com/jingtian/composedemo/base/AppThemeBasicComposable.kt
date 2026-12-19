@@ -92,10 +92,13 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.jingtian.composedemo.base.resources.DrawableIcon
 import com.jingtian.composedemo.base.resources.getPainter
+import com.jingtian.composedemo.main.LocalPredictiveVisual
 import com.jingtian.composedemo.ui.theme.physicalWindowInsets
 import com.jingtian.composedemo.ui.theme.physicalWindowInsetsPadding
 import com.jingtian.composedemo.main.MainState.Companion.ENTER_INITIAL_SCALE
 import com.jingtian.composedemo.main.MainState.Companion.TRANSITION_ANIM_DURATION
+import com.jingtian.composedemo.main.consumeAllGesture
+import com.jingtian.composedemo.main.gallery.predictiveBackVisual
 import com.jingtian.composedemo.main.widget.AppScrim
 import com.jingtian.composedemo.main.widget.BackEventCompat
 import com.jingtian.composedemo.main.widget.EnterTransitionCreator
@@ -112,6 +115,7 @@ import com.jingtian.composedemo.ui.theme.appBackgroundV2
 import com.jingtian.composedemo.ui.theme.clipDeviceRoundCorner
 import com.jingtian.composedemo.ui.theme.deviceRoundCornerPaddings
 import com.jingtian.composedemo.viewmodels.GlobalSnapBar
+import com.jingtian.composedemo.viewmodels.authViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -346,10 +350,18 @@ fun AppThemeBasicDialog(
     content: @Composable () -> Unit
 ) {
     val density = LocalDensity.current
+    val predictiveBack = LocalPredictiveVisual.current
+    val isVisible by authViewModel().finalVisible
     Dialog(onDismissRequest = onDismissRequest, properties = properties) {
         DialogHook {
             CompositionLocalProvider(LocalDensity provides density) {
-                Box(modifier = Modifier.fillMaxSize()) {
+                Box(modifier = Modifier.fillMaxSize().predictiveBackVisual(predictiveBack.anim.asState()).then(
+                    if (isVisible) {
+                        Modifier
+                    } else {
+                        Modifier.consumeAllGesture()
+                    }
+                )) {
                     background()
                     Scaffold(
                         modifier = modifier.fillMaxSize().physicalWindowInsetsPadding(windowInsets),
@@ -374,6 +386,11 @@ fun AppThemeBasicDialog(
                             content()
                         }
                     }
+                }
+                if (!isVisible) {
+                    Box(Modifier.fillMaxSize().clickable(interactionSource = null, indication = null) {
+                        authViewModel().login {  }
+                    })
                 }
             }
         }

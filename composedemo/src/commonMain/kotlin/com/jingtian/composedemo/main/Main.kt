@@ -31,6 +31,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -41,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -80,9 +82,11 @@ import com.jingtian.composedemo.main.gallery.predictiveBackVisual
 import com.jingtian.composedemo.main.http.dao.HttpServerEntity
 import com.jingtian.composedemo.main.viewer.ImagePlayer
 import com.jingtian.composedemo.main.route.Drawer
+import com.jingtian.composedemo.main.route.EmptyRouterController
 import com.jingtian.composedemo.main.route.Feed
 import com.jingtian.composedemo.main.route.Gallery
 import com.jingtian.composedemo.main.route.HttpFeed
+import com.jingtian.composedemo.main.route.IRouterController
 import com.jingtian.composedemo.main.route.ImageViewer
 import com.jingtian.composedemo.main.route.LocalRouterController
 import com.jingtian.composedemo.main.route.MainRouterController
@@ -134,7 +138,7 @@ import kotlin.math.roundToInt
 @Composable
 expect fun rememberNativeBackInvoker(): (suspend () -> Unit)
 
-private class PredictiveBackVisualState {
+class PredictiveBackVisualState {
     val anim = Animatable(initialValue = 1f)
     val progress = mutableFloatStateOf(0f)
     val swipeEdge = mutableIntStateOf(BackEventCompat.EDGE_RIGHT)
@@ -152,6 +156,7 @@ private class PredictiveBackVisualState {
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun rememberPredictiveBackVisualState(
+    state: PredictiveBackVisualState = remember { PredictiveBackVisualState() },
     isEnable: Boolean,
     animationSpec: (Float, Float) -> AnimationSpec<Float> = { targetValue: Float, currentValue: Float ->
         val leftAnimDuration = (abs(targetValue - currentValue) * 380).roundToInt()
@@ -162,7 +167,6 @@ fun rememberPredictiveBackVisualState(
     },
     onPredicableBackFinish: suspend () -> Unit = {},
 ): State<Float> {
-    val state = remember { PredictiveBackVisualState() }
     val authViewModel = authViewModel()
     val isVisible by authViewModel.isVisible
     val isLocked by authViewModel.isLocked
@@ -471,6 +475,7 @@ class MainState(
             }
         }
     }
+    val predictiveState: PredictiveBackVisualState = PredictiveBackVisualState()
 
     @Composable
     fun InstallBackHandlers(): State<Float> {
@@ -488,7 +493,7 @@ class MainState(
             !isOnTop && !(naviController.secondLastBackStackEntry == Gallery && !canClose)
         naviController.shouldHandleBack = handlerByNavHost
         val nativeBackInvoker = LocalNativeBackInvoker.current
-        return rememberPredictiveBackVisualState(!handlerByNavHost && !backEnable) {
+        return rememberPredictiveBackVisualState(state = predictiveState, !handlerByNavHost && !backEnable) {
             nativeBackInvoker.invoke()
             authViewModel().lock()
         }
@@ -512,6 +517,18 @@ fun Main(
     mainState.Main(visible, onVisibleRequest)
 }
 
+val LocalPredictiveVisual = compositionLocalOf(structuralEqualityPolicy()) { PredictiveBackVisualState() }
+
+fun Modifier.consumeAllGesture(): Modifier {
+    return Modifier.pointerInput(Unit) {
+        awaitEachGesture {
+            while (true) {
+                awaitPointerEvent().changes.forEach { it.consume() }
+            }
+        }
+    }
+}
+
 @Composable
 private fun MainState.Main(
     visible: Boolean = true,
@@ -526,18 +543,15 @@ private fun MainState.Main(
     val modifier = if (visible) {
         Modifier.fillMaxSize()
     } else {
-        Modifier.fillMaxSize().pointerInput(Unit) {
-            awaitEachGesture {
-                while (true) {
-                    awaitPointerEvent().changes.forEach { it.consume() }
-                }
-            }
-        }
+        Modifier.fillMaxSize().consumeAllGesture()
     }
 
     val density = LocalDensity.current
 
-    CompositionLocalProvider(LocalRouterController provides routerController) {
+    CompositionLocalProvider(
+        LocalRouterController provides routerController,
+        LocalPredictiveVisual provides predictiveState,
+    ) {
         Box(
             modifier = Modifier.fillMaxSize()
                 .predictiveBackVisual(predictiveBackVisualState = predictiveBackVisualState)
