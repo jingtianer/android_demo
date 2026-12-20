@@ -64,6 +64,8 @@ abstract class FeedState {
     abstract val album: Album
     abstract val totalLabelList: State<List<String>>
 
+    var userScrollEnabled by mutableStateOf(true)
+
     private var recordedStayTime: Long by mutableLongStateOf(0)
     val isStayTimeOverflow get() = recordedStayTime > UserStorage.feedKeepScreenOnTimeOutMinute
     fun tick() {
@@ -151,6 +153,9 @@ class FlowFeedState(
     override fun Install() {
         val scope = rememberCoroutineScope()
         LaunchedEffect(Unit, itemList.value) {
+            withContext(Dispatchers.Main) {
+                userScrollEnabled = false
+            }
             withContext(Dispatchers.Default) {
                 val currentPageId = fileList.getOrNull(pagerState.currentPage)?.albumItemRelation?.key()
                 var nextPageIndex = 0
@@ -202,6 +207,7 @@ class FlowFeedState(
                     if (fileList.isNotEmpty()) {
                         pagerState.scrollToPage(nextPageIndex)
                     }
+                    userScrollEnabled = true
                 }
             }
         }
@@ -333,6 +339,9 @@ class HttpFeedState(val httpServerEntity: HttpServerEntity, override val album: 
             loadMoreList()
         }
         LaunchedEffect(Unit, itemList.size) {
+            withContext(Dispatchers.Main) {
+                userScrollEnabled = false
+            }
             withContext(Dispatchers.Default) {
                 val currentPageId = fileList.getOrNull(pagerState.currentPage)?.albumItemRelation?.key()
                 var nextPageIndex = 0
@@ -384,6 +393,7 @@ class HttpFeedState(val httpServerEntity: HttpServerEntity, override val album: 
                     if (fileList.isNotEmpty()) {
                         pagerState.scrollToPage(nextPageIndex)
                     }
+                    userScrollEnabled = true
                 }
             }
         }
@@ -479,7 +489,8 @@ private fun FlowFeed(
             state = pagerState,
             modifier = Modifier.keepScreenOnSettings().fillMaxSize().clipRouterPageDeviceRoundCorner().background(Color.Black),
             beyondViewportPageCount = 10,
-            key = { index -> fileList[index].key }
+            key = { index -> fileList[index].key },
+            userScrollEnabled = userScrollEnabled
         ) { index ->
             val item = fileList[index]
             if (!item.isloading) {
