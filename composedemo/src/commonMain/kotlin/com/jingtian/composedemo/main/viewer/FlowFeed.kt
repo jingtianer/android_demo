@@ -635,6 +635,7 @@ fun FeedState.VideoFeed(flowFile: FlowFile, index: Int, enableEdit: Boolean = tr
             if (!playerState.playerState.isPlaying && !playerState.isPaused) {
                 if (!isEditing && !playerState.maskVisible) {
                     onPlayFinish()
+                    playerState.playerState.seekTo(0f)
                     playerState.playerState.stop()
                 } else {
                     playerState.playerState.seekTo(0f)
