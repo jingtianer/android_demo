@@ -56,7 +56,7 @@ actual class MultiplatformAudioPlayer {
 
                     Player.STATE_READY -> {
                         logD("MultiplatformAudioPlayer") {
-                            "[${this.hashCode()}] onEvents: ready: pendingPlaying=$pendingPlaying"
+                            "[${this.hashCode()}] onEvents: ready: pendingPlaying=$pendingPlaying, currentPosition=${player.currentPosition}"
                         }
                         _durationMs.longValue = player.duration
                         if (pendingPlaying) {
@@ -174,8 +174,6 @@ actual class MultiplatformAudioPlayer {
         while (true) {
             if (player.isPlaying) {
                 _positionMs.longValue = player.currentPosition
-            } else {
-                _positionMs.longValue = -1
             }
             delay(1000L)
         }

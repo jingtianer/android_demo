@@ -104,7 +104,7 @@ class AudioPlayerState(val player: MultiplatformAudioPlayer) {
     val thumbnailAnim by thumbnailAnimState.asState()
     var thumbnail: ImageBitmap? by mutableStateOf(null)
     val progressText by derivedStateOf {
-        "${secondsToString(player.positionMs.value / 1000L) { "--" }} / ${secondsToString(player.durationMs.value / 1000L) { "--" }}"
+        "${secondsToString(player.positionMs.value / 1000L) { if ( player.positionMs.value >= 0) "0秒" else "--" }} / ${secondsToString(player.durationMs.value / 1000L) { "--" }}"
     }
     var isPlaying by mutableStateOf(false)
 
@@ -354,7 +354,7 @@ fun AudioPlayer(
             }
 
         }
-        if (maskContent != null && state.maskVisible) {
+        if (maskContent != null && (state.maskVisible || state.maskAlpha > 0)) {
             Box(
                 modifier = Modifier.fillMaxSize().graphicsLayer { alpha = state.maskAlpha }
                     .pointerInput(Unit) {
