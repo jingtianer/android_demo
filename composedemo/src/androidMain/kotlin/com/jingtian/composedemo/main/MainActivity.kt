@@ -1,32 +1,43 @@
 package com.jingtian.composedemo.main
 
 import android.Manifest
+import android.app.Activity
+import android.app.ComponentCaller
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.runtime.Composable
 import androidx.core.app.ActivityCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.net.toFile
 import com.jingtian.composedemo.base.BaseActivity
 import com.jingtian.composedemo.base.JumpOnPurposeMarkHolder
+import com.jingtian.composedemo.base.app
 import com.jingtian.composedemo.dao.model.FileInfo
 import com.jingtian.composedemo.dao.model.FileType.*
 import com.jingtian.composedemo.multiplatform.MultiplatformFileImpl
+import com.jingtian.composedemo.utils.CoroutineUtils
 import com.jingtian.composedemo.viewmodels.AndroidMigrateViewModel
 import com.jingtian.composedemo.viewmodels.AuthViewModel
+import com.jingtian.composedemo.viewmodels.albumViewModel
 import com.jingtian.composedemo.viewmodels.authViewModel
 import com.jingtian.composedemo.web.WebViewActivity
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.io.File
 
 class MainActivity : BaseActivity() {
     companion object {
         private const val MEDIA_PERMISSION_REQUEST_CODE = 1001
+        private const val NOTIFICATION_PERMISSION_REQUEST_CODE = 1002
     }
     private val _viewModel: AuthViewModel = authViewModel()
 
@@ -68,6 +79,7 @@ class MainActivity : BaseActivity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == MEDIA_PERMISSION_REQUEST_CODE) {
+            openAppNotificationSettings()
         }
     }
 
@@ -85,7 +97,6 @@ class MainActivity : BaseActivity() {
                 MEDIA_PERMISSION_REQUEST_CODE
             )
         } else {
-
         }
     }
 //    private val viewModel: AndroidMigrateViewModel by viewModels()
@@ -127,6 +138,44 @@ class MainActivity : BaseActivity() {
     }
 
     override fun shouldFitSystemBars(): Boolean = false
+
+
+    private fun openAppNotificationSettings() {
+        if (NotificationManagerCompat.from(this).areNotificationsEnabled()) {
+            return
+        }
+        val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                putExtra(Settings.EXTRA_APP_PACKAGE, app.packageName)
+            }
+        } else {
+            Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", app.packageName, null)
+            )
+        }
+
+        this.startActivityForResult(intent, NOTIFICATION_PERMISSION_REQUEST_CODE)
+    }
+
+    override fun onActivityResult(
+        requestCode: Int,
+        resultCode: Int,
+        data: Intent?,
+        caller: ComponentCaller
+    ) {
+        if (requestCode == NOTIFICATION_PERMISSION_REQUEST_CODE) {
+            if (!NotificationManagerCompat.from(this).areNotificationsEnabled()) {
+                albumViewModel().sendMessage("求求你，打开通知权限吧~")
+            }
+            CoroutineUtils.globalScope.launch(Dispatchers.Default) {
+                delay(2000L)
+                albumViewModel().clearMessage()
+                openAppNotificationSettings()
+            }
+        }
+        super.onActivityResult(requestCode, resultCode, data, caller)
+    }
 }
 
 suspend fun systemFallbackIntent(context: Context, fileName: String, fileInfo: FileInfo): Intent? {

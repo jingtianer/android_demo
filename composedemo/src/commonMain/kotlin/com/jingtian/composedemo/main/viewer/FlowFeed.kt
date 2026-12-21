@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
@@ -698,23 +699,29 @@ fun FeedState.AudioFeed(flowFile: FlowFile, index: Int, enableEdit: Boolean, onP
     val isSelected = index == pagerState.currentPage
     val authViewModel = authViewModel()
     val visible by authViewModel.finalVisible
+    val shouldPlay = isSelected && isAlive && visible
+    val currentShouldPlay by rememberUpdatedState(shouldPlay)
+    val currentIsEditing by rememberUpdatedState(isEditing)
+    val currentOnPlayFinish by rememberUpdatedState(onPlayFinish)
     LaunchedEffect(
+        playerState,
         isSelected,
         isAlive,
         visible,
     ) {
-        if (isSelected && isAlive && visible) {
+        if (shouldPlay) {
             playerState.player.play()
         } else {
             playerState.player.pause()
         }
     }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(playerState) {
         playerState.player.state.collect {state->
+            if (!currentShouldPlay) return@collect
             when(state) {
                 is PlayState.Completed, is PlayState.Error -> {
-                    if (!isEditing && !playerState.maskVisible) {
-                        onPlayFinish()
+                    if (!currentIsEditing && !playerState.maskVisible) {
+                        currentOnPlayFinish()
                         playerState.player.seekTo(0)
                         playerState.player.pause()
                     } else {
@@ -729,26 +736,27 @@ fun FeedState.AudioFeed(flowFile: FlowFile, index: Int, enableEdit: Boolean, onP
             }
         }
     }
-    if (!UserStorage.canPlayBackground) {
-        val lifecycleOwner = LocalLifecycleOwner.current
-        DisposableEffect(Unit) {
-            val observer = object : DefaultLifecycleObserver {
-                override fun onPause(owner: LifecycleOwner) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(Unit) {
+        val observer = object : DefaultLifecycleObserver {
+            override fun onPause(owner: LifecycleOwner) {
+                if (!UserStorage.canPlayBackground) {
                     isAlive = false
                 }
+            }
 
-                override fun onResume(owner: LifecycleOwner) {
-                    isAlive = true
-                }
+            override fun onResume(owner: LifecycleOwner) {
+                isAlive = true
             }
-            lifecycleOwner.lifecycle.addObserver(observer)
-            onDispose {
-                lifecycleOwner.lifecycle.removeObserver(observer)
-            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
         }
     }
     AudioPlayer(
         state = playerState,
+        playbackEnabled = shouldPlay,
         modifier = Modifier.fillMaxSize(),
         file = flowFile.multiplatformFile,
         fileName = flowFile.albumItemRelation.albumItem.itemName,

@@ -235,6 +235,7 @@ fun AudioPlayer(
     modifier: Modifier,
     fileName: String? = null,
     file: MultiplatformFile,
+    playbackEnabled: Boolean = true,
     onEditRequest: () -> Unit = {},
     maskContent: @Composable (() -> Unit)? = null
 ) {
@@ -341,7 +342,7 @@ fun AudioPlayer(
 //                Spacer(modifier = Modifier.width(12.dp))
                 Icon(
                     modifier = Modifier.size(24.dp)
-                        .clickable(interactionSource = null, indication = null) {
+                        .clickable(enabled = playbackEnabled, interactionSource = null, indication = null) {
                             if (state.isPlaying) {
                                 state.player.pause()
                             } else {

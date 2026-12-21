@@ -14,6 +14,13 @@
     <!-- Android 11+ 面容识别需添加（可选） -->
     <uses-permission android:name="android.permission.USE_FINGERPRINT" />
 
+    <!-- 基础前台服务 -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <!-- 媒体播放前台类型（target SDK 34+） -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
+    <!-- 通知权限 Android 13+ -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+
     <application
         android:name=".base.BaseApplication"
         android:icon="@drawable/ic_launcher"
@@ -70,6 +77,17 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+
+        <service
+            android:name="com.jingtian.composedemo.multiplatform.MusicPlayService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback"
+            android:label="猫播放">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaSessionService" />
+                <action android:name="android.media.browse.MediaBrowserService" />
+            </intent-filter>
+        </service>
     </application>
 
 </manifest>

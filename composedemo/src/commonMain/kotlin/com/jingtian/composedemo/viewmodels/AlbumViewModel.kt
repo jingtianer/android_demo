@@ -171,6 +171,13 @@ object AlbumViewModel : SingletonViewModel() {
         }
     }
 
+    fun clearMessage() {
+        viewModelScope.launch(Dispatchers.Main) {
+            currentMessageDelayJob?.cancel()
+            currentBackgroundTask.value = null
+        }
+    }
+
     fun deleteServer(httpServerEntity: HttpServerEntity) {
         CoroutineUtils.runIOTask({
             val dao = DataBase.dbImpl.getHttpServerDao()

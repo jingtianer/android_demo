@@ -178,6 +178,8 @@ kotlin {
 
                 implementation(libs.ktor.client.engine.android)
                 implementation(libs.androidx.media3.exoplayer)
+                implementation("androidx.media3:media3-session:1.11.2")
+                implementation("androidx.media3:media3-exoplayer:1.11.2")
             }
         }
 
