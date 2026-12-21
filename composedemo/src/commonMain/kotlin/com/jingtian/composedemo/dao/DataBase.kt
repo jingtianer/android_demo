@@ -62,7 +62,7 @@ abstract class DataBase: RoomDatabase() {
                             """
                                 CREATE TABLE IF NOT EXISTS ${AutoIncreaseIdAllocatorDao.TABLE_NAME} (
                                     itemId INTEGER PRIMARY KEY AUTOINCREMENT,
-                                    itemKey TEXT NOT NULL,
+                                    itemKey TEXT NOT NULL
                                 )
                             """.trimIndent()
                         )
