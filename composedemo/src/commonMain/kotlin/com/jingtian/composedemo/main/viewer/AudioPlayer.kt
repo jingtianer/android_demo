@@ -15,7 +15,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import com.jingtian.composedemo.dao.model.FileInfo
 import com.jingtian.composedemo.dao.model.relation.AlbumItemRelation
 import com.jingtian.composedemo.main.settings.secondsToString
 import com.jingtian.composedemo.main.widget.AppScrim
@@ -34,8 +33,6 @@ import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -43,18 +40,14 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.safeGestures
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.SliderDefaults.colors
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.collectAsState
@@ -70,7 +63,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -82,7 +75,6 @@ import com.jingtian.composedemo.base.screenHeight
 import com.jingtian.composedemo.base.screenWidth
 import com.jingtian.composedemo.multiplatform.PlayState
 import com.jingtian.composedemo.ui.theme.DarkWrapper
-import com.jingtian.composedemo.ui.theme.LocalAppColorScheme
 import com.jingtian.composedemo.ui.theme.physicalWindowInsetsPadding
 import com.jingtian.composedemo.utils.BitMapCachePool.calculateScaleFactor
 import com.jingtian.composedemo.utils.BitMapCachePool.scale
@@ -104,7 +96,7 @@ class AudioPlayerState(val player: MultiplatformAudioPlayer) {
     val thumbnailAnim by thumbnailAnimState.asState()
     var thumbnail: ImageBitmap? by mutableStateOf(null)
     val progressText by derivedStateOf {
-        "${secondsToString(player.positionMs.value / 1000L) { if ( player.positionMs.value >= 0) "0秒" else "--" }} / ${secondsToString(player.durationMs.value / 1000L) { "--" }}"
+        "${secondsToString(player.positionMs.value / 1000L) { if ( player.positionMs.value >= 0) "00:00" else "--" }} / ${secondsToString(player.durationMs.value / 1000L) { "--" }}"
     }
     var isPlaying by mutableStateOf(false)
 
@@ -317,28 +309,28 @@ fun AudioPlayer(
                     contentDescription = ""
                 )
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(36.dp))
             Text(
                 state.fileName,
                 color = Color.White,
                 style = LocalTextStyle.current.copy(
                     color = Color.White,
-                    fontSize = 16.sp,
+                    fontSize = 24.sp,
                     fontWeight = FontWeight.Bold
                 )
             )
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(14.dp))
             Text(
                 text = state.progressText,
                 color = Color.White,
             )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                AppThemeSlider(
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 12.dp)) {
+                MediaSlider(
                     state = sliderState,
                     interactionSource = sliderInteractionSource,
-                    modifier = Modifier.fillMaxWidth().weight(1f).padding(horizontal = 16.dp),
+                    modifier = Modifier.fillMaxWidth().weight(1f),
                 )
-//                Spacer(modifier = Modifier.width(12.dp))
+//                Spacer(modifier = Modifier.width(6.dp))
                 Icon(
                     modifier = Modifier.size(24.dp)
                         .clickable(enabled = playbackEnabled, interactionSource = null, indication = null) {
@@ -347,9 +339,15 @@ fun AudioPlayer(
                             } else {
                                 state.player.play()
                             }
+                        }.graphicsLayer {
+                            if (!state.isPlaying) {
+                                scaleX = 0.8f
+                                scaleY = 0.8f
+                            }
                         },
                     painter = getPainter(if (state.isPlaying) DrawableIcon.DrawablePause else DrawableIcon.DrawablePlaying),
-                    contentDescription = "playToggle"
+                    contentDescription = "playToggle",
+                    tint = Color.White
                 )
             }
 
@@ -380,30 +378,31 @@ fun AudioPlayer(
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
-fun AppThemeSlider(
+fun MediaSlider(
     state: SliderState,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier.fillMaxWidth().height(10.dp),
     enabled: Boolean = true,
-    colors: SliderColors = SliderDefaults.colors(),
+    colors: SliderColors = SliderDefaults.colors().copy(
+        thumbColor = Color.White.copy(alpha = 0.8f),
+        activeTrackColor = Color.White.copy(alpha = 0.4f),
+        inactiveTrackColor = Color.Black.copy(alpha = 0.6f)
+    ),
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     thumb: @Composable (SliderState) -> Unit = {
-        SliderDefaults.Thumb(
+        AppThemeThumb(
             interactionSource = interactionSource,
             colors = colors,
-            enabled = enabled,
+            thumbSize = 10.dp
         )
-//        AppThemeThumb(interactionSource = interactionSource)
     },
     track: @Composable (SliderState) -> Unit = { sliderState ->
         SliderDefaults.Track(
             colors = colors,
+            modifier = Modifier.height(6.dp),
             enabled = enabled,
             sliderState = sliderState,
             drawStopIndicator = null,
-//            drawTick = { offset, color ->
-//                drawCircle(Color.Red, 10.dp.toPx())
-//            },
-//            thumbTrackGapSize = 0.dp
+            thumbTrackGapSize = 0.dp
         )
     },
 ) {
@@ -414,7 +413,8 @@ fun AppThemeSlider(
 fun AppThemeThumb(
     interactionSource: MutableInteractionSource,
     modifier: Modifier = Modifier,
-    thumbSize: DpSize = DpSize(20.dp, 20.dp),
+    colors: SliderColors,
+    thumbSize: Dp = 10.dp,
 ) {
     val interactions = remember { mutableStateListOf<Interaction>() }
     LaunchedEffect(interactionSource) {
@@ -430,16 +430,15 @@ fun AppThemeThumb(
         }
     }
 
-    val size =
-        if (interactions.isNotEmpty()) {
-            thumbSize.copy(width = thumbSize.width / 2)
-        } else {
-            thumbSize
-        }
+    val size = thumbSize
+    val modifier = if (size.value < 20) {
+        modifier.size(20.dp).padding((20.dp - size) / 2)
+    } else {
+        modifier.size(size)
+    }
     Spacer(
         modifier
-            .size(size)
             .hoverable(interactionSource = interactionSource)
-            .background(LocalAppColorScheme.current.primary.copy(alpha = 0.6f))
+            .background(color = colors.thumbColor, shape = CircleShape)
     )
 }

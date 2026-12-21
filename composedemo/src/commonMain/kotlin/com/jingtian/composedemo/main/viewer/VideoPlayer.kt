@@ -287,7 +287,7 @@ fun VideoPlayer(
                             modifier = Modifier.align(Alignment.CenterHorizontally).padding(horizontal = 16.dp),
                             color = Color.White
                         )
-                        Slider(
+                        MediaSlider(
                             state = sliderState,
                             interactionSource = sliderInteractionSource,
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)

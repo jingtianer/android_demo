@@ -339,7 +339,7 @@ fun AlbumItemViewStateHolder.AlbumItemView(isInSearchMode: Boolean) {
 
         val currentPickedImage = imageBitmap
 
-        if (enterEditState.value) {
+        if (enterEditState.value || true) {
             Box(Modifier.fillMaxWidth()) {
                 Icon(
                     painter = getPainter(fileTypeIcon),
@@ -349,28 +349,30 @@ fun AlbumItemViewStateHolder.AlbumItemView(isInSearchMode: Boolean) {
                         .size(18.dp)
                         .align(Alignment.Center)
                 )
-                Icon(painter = getAppCheckIcon(isSelected), contentDescription = "复选框",
-                    Modifier
-                        .padding(3.dp)
-                        .align(Alignment.CenterEnd)
-                        .size(18.dp)
-                        .clip(CircleShape)
-                        .background(
-                            color = if (isSelected) {
-                                LocalAppPalette.current.labelChecked
-                            } else {
-                                Color.Transparent
-                            },
-                        )
-                        .clickable {
-                            if (isSelected) {
-                                currentSelectedItem.remove(itemId)
-                            } else {
-                                currentSelectedItem[itemId] = albumItemRelation
+                if (enterEditState.value) {
+                    Icon(painter = getAppCheckIcon(isSelected), contentDescription = "复选框",
+                        Modifier
+                            .padding(3.dp)
+                            .align(Alignment.CenterEnd)
+                            .size(18.dp)
+                            .clip(CircleShape)
+                            .background(
+                                color = if (isSelected) {
+                                    LocalAppPalette.current.labelChecked
+                                } else {
+                                    Color.Transparent
+                                },
+                            )
+                            .clickable {
+                                if (isSelected) {
+                                    currentSelectedItem.remove(itemId)
+                                } else {
+                                    currentSelectedItem[itemId] = albumItemRelation
+                                }
+                                itemSelectStateChangeState.value += 1
                             }
-                            itemSelectStateChangeState.value += 1
-                        }
-                )
+                    )
+                }
             }
         }
         val hasCardBottom = isInSearchMode || itemDesc.isNotBlank() || itemLabel.isNotEmpty() || showItemName

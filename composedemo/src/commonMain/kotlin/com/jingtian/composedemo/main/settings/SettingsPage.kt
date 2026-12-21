@@ -167,19 +167,28 @@ inline fun secondsToString(seconds: Long, fallback: () ->String): String {
     return buildString {
         if (d > 0) {
             append(d)
-            append("天")
+            append("d")
         }
         if (h > 0) {
             append(h)
-            append("小时")
+            append("h")
         }
         if (m > 0) {
+            if (m < 10) {
+                append("0")
+            }
             append(m)
-            append("分")
+        } else {
+            append("00")
         }
+        append(":")
         if (s > 0) {
+            if (s < 10) {
+                append("0")
+            }
             append(s)
-            append("秒")
+        } else {
+            append("00")
         }
     }
 }
