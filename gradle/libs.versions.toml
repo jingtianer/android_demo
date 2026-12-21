@@ -47,6 +47,7 @@ asm-plugin = "1.0.0"
 kotlinx-serialization = "1.9.0"
 composemediaplayer = "0.8.5"
 ktor_version = "3.3.3"
+media3-exoplayer = "1.11.1"
 
 [libraries]
 androidx-biometric = { module = "androidx.biometric:biometric", version.ref = "biometric" }
@@ -122,6 +123,7 @@ ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref="ktor_vers
 ktor-client-engine-darwin = { module = "io.ktor:ktor-client-darwin", version.ref="ktor_version"}
 ktor-client-engine-android = { module = "io.ktor:ktor-client-android-jvm", version.ref="ktor_version"}
 ktor-client-engine-desktop = { module = "io.ktor:ktor-client-apache5-jvm", version.ref="ktor_version"}
+androidx-media3-exoplayer = { group = "androidx.media3", name = "media3-exoplayer", version.ref = "media3-exoplayer" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

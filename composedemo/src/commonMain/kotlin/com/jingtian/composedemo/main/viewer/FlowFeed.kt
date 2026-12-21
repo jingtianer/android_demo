@@ -13,6 +13,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -35,6 +36,7 @@ import com.jingtian.composedemo.main.http.api.api
 import com.jingtian.composedemo.main.http.dao.HttpServerEntity
 import com.jingtian.composedemo.main.http.file.HttpMultiplatformFile
 import com.jingtian.composedemo.multiplatform.MultiplatformFile
+import com.jingtian.composedemo.multiplatform.PlayState
 import com.jingtian.composedemo.ui.theme.DarkWrapper
 import com.jingtian.composedemo.ui.theme.clipRouterPageDeviceRoundCorner
 import com.jingtian.composedemo.utils.UserStorage
@@ -160,7 +162,7 @@ class FlowFeedState(
                 val currentPageId = fileList.getOrNull(pagerState.currentPage)?.albumItemRelation?.key()
                 var nextPageIndex = 0
                 val itemMap = itemList.value
-                    .filter { it.key() != -1L && (it.fileInfo.fileType == FileType.IMAGE || it.fileInfo.fileType == FileType.VIDEO) }
+                    .filter { it.key() != -1L && (it.fileInfo.fileType == FileType.IMAGE || it.fileInfo.fileType == FileType.VIDEO || it.fileInfo.fileType == FileType.AUDIO) }
                     .associateByTo(hashMapOf()) { item -> item.key() }
 //                logD("jingtian") {
 //                    "init: candidateItemMap=${itemMap.keys.size}"
@@ -511,6 +513,14 @@ private fun FlowFeed(
                         }
                     }
 
+                    FileType.AUDIO -> {
+                        feedState.AudioFeed(item, index, enableEdit) {
+                            scope.launch {
+                                scrollToNextPage(index)
+                            }
+                        }
+                    }
+
                     else -> {
                         Box(
                             modifier = Modifier.fillMaxSize().background(color = Color.Black),
@@ -672,6 +682,83 @@ fun FeedState.VideoFeed(flowFile: FlowFile, index: Int, enableEdit: Boolean = tr
                 FileExtraInfoView(albumItemRelation = flowFile.albumItemRelation)
             }
         })
+
+    if (isEditing && enableEdit) {
+        EditDialog(flowFile.albumItemRelation, album, listOf(album), totalLabelList.value) {
+            isEditing = false
+        }
+    }
+}
+
+@Composable
+fun FeedState.AudioFeed(flowFile: FlowFile, index: Int, enableEdit: Boolean, onPlayFinish: () -> Unit) {
+    val playerState = key(flowFile) { rememberAudioPlayerState() }
+    var isEditing by remember { mutableStateOf(false) }
+    var isAlive by remember { mutableStateOf(true) }
+    val isSelected = index == pagerState.currentPage
+    val authViewModel = authViewModel()
+    val visible by authViewModel.finalVisible
+    LaunchedEffect(
+        isSelected,
+        isAlive,
+        visible,
+    ) {
+        if (isSelected && isAlive && visible) {
+            playerState.player.play()
+        } else {
+            playerState.player.pause()
+        }
+    }
+    LaunchedEffect(Unit) {
+        playerState.player.state.collect {state->
+            when(state) {
+                is PlayState.Completed, is PlayState.Error -> {
+                    if (!isEditing && !playerState.maskVisible) {
+                        onPlayFinish()
+                        playerState.player.seekTo(0)
+                        playerState.player.pause()
+                    } else {
+                        playerState.player.seekTo(0)
+                        playerState.player.play()
+                    }
+                }
+                PlayState.Idle -> {}
+                PlayState.Paused -> {}
+                PlayState.Playing -> {}
+                PlayState.Preparing -> {}
+            }
+        }
+    }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(Unit) {
+        val observer = object : DefaultLifecycleObserver {
+            override fun onPause(owner: LifecycleOwner) {
+                isAlive = false
+            }
+
+            override fun onResume(owner: LifecycleOwner) {
+                isAlive = true
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+    AudioPlayer(
+        state = playerState,
+        modifier = Modifier.fillMaxSize(),
+        file = flowFile.multiplatformFile,
+        fileName = flowFile.albumItemRelation.albumItem.itemName,
+        onEditRequest = {
+            isEditing = true
+        },
+        maskContent = {
+            DarkWrapper {
+                FileExtraInfoView(albumItemRelation = flowFile.albumItemRelation)
+            }
+        }
+    )
 
     if (isEditing && enableEdit) {
         EditDialog(flowFile.albumItemRelation, album, listOf(album), totalLabelList.value) {

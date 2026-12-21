@@ -177,6 +177,7 @@ kotlin {
                 implementation(libs.atomicfu)
 
                 implementation(libs.ktor.client.engine.android)
+                implementation(libs.androidx.media3.exoplayer)
             }
         }
 

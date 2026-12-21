@@ -15,6 +15,7 @@ import com.jingtian.composedemo.dao.converter.ItemRankConverter
 import com.jingtian.composedemo.dao.model.Album
 import com.jingtian.composedemo.dao.model.AlbumItem
 import com.jingtian.composedemo.dao.model.AppThemePaletteItem
+import com.jingtian.composedemo.dao.model.AutoIncreaseIdAllocatorItem
 import com.jingtian.composedemo.dao.model.FileInfo
 import com.jingtian.composedemo.dao.model.FileStorageInfo
 import com.jingtian.composedemo.dao.model.LabelInfo
@@ -30,8 +31,9 @@ import com.jingtian.composedemo.main.http.dao.HttpServerEntity
         HttpServerEntity::class,
         FileStorageInfo::class,
         AppThemePaletteItem::class,
+        AutoIncreaseIdAllocatorItem::class,
     ],
-    version = 3
+    version = 4
 )
 @ConstructedBy(RoomConstructor::class)
 @TypeConverters(/* DateTypeConverter::class, */FileTypeConverter::class, ItemRankConverter::class, BackgroundConfigConverter::class)
@@ -54,6 +56,24 @@ abstract class DataBase: RoomDatabase() {
                         )
                     }
                 })
+                .addMigrations(object : Migration(3, 4) {
+                    override fun migrate(connection: SQLiteConnection) {
+                        connection.execSQL(
+                            """
+                                CREATE TABLE IF NOT EXISTS ${AutoIncreaseIdAllocatorDao.TABLE_NAME} (
+                                    itemId INTEGER PRIMARY KEY AUTOINCREMENT,
+                                    itemKey TEXT NOT NULL,
+                                )
+                            """.trimIndent()
+                        )
+                        connection.execSQL(
+                            """
+                                CREATE UNIQUE INDEX index_allocator_itemKey
+                                ON ${AutoIncreaseIdAllocatorDao.TABLE_NAME}(itemKey)
+                            """.trimIndent()
+                        )
+                    }
+                })
 //            .addTypeConverter(DateTypeConverter())
             .addTypeConverter(FileTypeConverter())
             .addTypeConverter(ItemRankConverter())
@@ -69,6 +89,7 @@ abstract class DataBase: RoomDatabase() {
     abstract fun getHttpServerDao(): HttpServerDao
     abstract fun getFileStorageDao(): FileStorageDao
     abstract fun getAppThemePaletteDao(): AppThemePaletteDao
+    abstract fun getAutoIncreaseIdDao(): AutoIncreaseIdAllocatorDao
 }
 
 @Suppress("NO_ACTUAL_FOR_EXPECT")

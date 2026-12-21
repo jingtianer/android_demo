@@ -15,9 +15,14 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import com.jingtian.composedemo.BuildKonfig
 import com.jingtian.composedemo.base.app
+import com.jingtian.composedemo.dao.AutoIncreaseIdAllocator
 import com.jingtian.composedemo.dao.model.FileType
 import com.jingtian.composedemo.utils.BitMapCachePool
 import com.jingtian.composedemo.utils.SerializationUtils.toInputStream
+import com.jingtian.composedemo.utils.concurrency.RefMutexSet
+import com.jingtian.composedemo.utils.ensureDir
+import com.jingtian.composedemo.utils.exists
+import com.jingtian.composedemo.utils.getFileCacheStorageRootDir
 import com.jingtian.composedemo.utils.uriToImageBitmap
 import kotlinx.io.Buffer
 import kotlinx.io.RawSource
@@ -32,6 +37,10 @@ import java.io.InputStream
 import java.nio.file.Files
 import java.nio.file.Paths
 import io.github.vinceglb.filekit.PlatformFile
+import io.github.vinceglb.filekit.utils.toKotlinxPath
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.FileOutputStream
 
 open class MultiplatformFileImpl(private val uri: Uri, val canDelete: Boolean = false) : MultiplatformFile {
     companion object {
@@ -313,17 +322,77 @@ open class MultiplatformFileImpl(private val uri: Uri, val canDelete: Boolean = 
         return super.isSameFile(other)
     }
 
-    override fun onDelete() {
+    override suspend fun onDelete() {
         if (canDelete) {
             uri.safeToFile()?.let {
                 it.delete()
             }
         }
+        AndroidUriCacheUtils.delete(uri)
+    }
+
+    private suspend fun copyToTmp(): Path {
+        return AndroidUriCacheUtils.get(uri)
+    }
+
+    override suspend fun audioPlayUri(): String {
+        return MultiplatformFile.defaultAudioPlayUri(file() ?: copyToTmp())
     }
 
 //    override fun toString(): String {
 //        return "fileName=$fileName, isHidden=$isHidden, mediaType=$mediaType, extension=$extension, file=$file, uri=$uri"
 //    }
+}
+
+object AndroidUriCacheUtils {
+    private val locks = RefMutexSet<String>()
+
+    private val storageRootDir: Path = Path(getFileCacheStorageRootDir(), "uri-cache")
+
+    init {
+        storageRootDir.ensureDir()
+    }
+
+    private fun getStorePath(id: Long): File {
+        return File(Path(storageRootDir, id.toString()).toString())
+    }
+
+    private fun getTmpStorePath(id: Long): File {
+        return File(Path(storageRootDir, "tmp_${id}").toString())
+    }
+
+    suspend fun delete(uri: Uri) {
+        withContext(Dispatchers.IO) {
+            val urlString = uri.toString()
+            locks.tryWithPermit(urlString) {
+                val id = AutoIncreaseIdAllocator.get(urlString)
+                getStorePath(id).delete()
+                getTmpStorePath(id).delete()
+            }
+        }
+    }
+
+    suspend fun get(uri: Uri): Path {
+        val urlString = uri.toString()
+        return withContext(Dispatchers.IO) {
+            locks.withPermit(urlString) {
+                val id = AutoIncreaseIdAllocator.get(urlString)
+                val storagePath = getStorePath(id)
+                val tmpStoragePath = getStorePath(id)
+                if (storagePath.exists() && storagePath.length() > 0 && !tmpStoragePath.exists()) {
+                    return@withPermit storagePath.toKotlinxPath()
+                }
+                app.contentResolver.openInputStream(uri)?.buffered()?.use { `is`->
+                    FileOutputStream(tmpStoragePath).use {  os->
+                        `is`.copyTo(os)
+                        os.flush()
+                    }
+                }
+                tmpStoragePath.renameTo(storagePath)
+                return@withPermit storagePath.toKotlinxPath()
+            }
+        }
+    }
 }
 
 private class InputStreamRawSource(

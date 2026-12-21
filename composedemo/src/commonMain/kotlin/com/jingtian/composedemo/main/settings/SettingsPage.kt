@@ -107,7 +107,6 @@ import com.jingtian.composedemo.main.route.Gallery
 import com.jingtian.composedemo.main.settings.SettingsPageState.SettingsPageHorizontalPadding
 import com.jingtian.composedemo.main.settings.SettingsPageState.currentAppDensity
 import com.jingtian.composedemo.main.settings.SettingsPageState.globalVisual
-import com.jingtian.composedemo.main.settings.SettingsPageState.minuteToString
 import com.jingtian.composedemo.main.widget.AdaptiveFlowRow
 import com.jingtian.composedemo.main.widget.AdaptiveFlowRowMeasurePolicy
 import com.jingtian.composedemo.main.widget.SimpleNavHostController
@@ -131,6 +130,9 @@ import com.jingtian.composedemo.utils.deviceRealDp
 import com.jingtian.composedemo.utils.dpValue
 import com.jingtian.composedemo.viewmodels.rememberIsDark
 import kotlinx.coroutines.launch
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 import kotlin.math.roundToInt
 
 @Composable
@@ -146,6 +148,60 @@ fun WindowInsets.rememberPaddingValue(
         .add(direction, start = start.dp, top = top.dp, end = end.dp, bottom = bottom.dp)
 }
 
+@OptIn(ExperimentalContracts::class)
+inline fun secondsToString(seconds: Long, fallback: () ->String): String {
+    contract {
+        callsInPlace(fallback, InvocationKind.AT_MOST_ONCE)
+    }
+    if (seconds <= 0) {
+        return fallback()
+    }
+    val s = seconds % 60
+    val minute = seconds / 60
+    val m = minute % 60
+    val hour = minute / 60
+    val h = hour % 24
+    val day = hour / 24
+    val d = day
+    return buildString {
+        if (d > 0) {
+            append(d)
+            append("天")
+        }
+        if (h > 0) {
+            append(h)
+            append("小时")
+        }
+        if (m > 0) {
+            append(m)
+            append("分")
+        }
+        if (s > 0) {
+            append(s)
+            append("秒")
+        }
+    }
+}
+
+fun minuteToString(minute: Long): String {
+    val m = minute % 60
+    val h = (minute / 60) % 24
+    val d = (minute / 60) / 24
+    return buildString {
+        if (d > 0) {
+            append(d)
+            append("天")
+        }
+        if (h > 0) {
+            append(h)
+            append("小时")
+        }
+        if (m > 0) {
+            append(m)
+            append("分")
+        }
+    }
+}
 
 private object SettingsPageState {
     const val SettingsPageHorizontalPadding = 12
@@ -225,26 +281,6 @@ private object SettingsPageState {
 
     val feedScreenOnOptions = FeedScreenOnOptions.entries
     val feedScreenOnOptionsText = feedScreenOnOptions.map { it.text }
-
-    fun minuteToString(minute: Long): String {
-        val m = minute % 60
-        val h = (minute / 60) % 24
-        val d = (minute / 60) / 24
-        return buildString {
-            if (d > 0) {
-                append(d)
-                append("天")
-            }
-            if (h > 0) {
-                append(h)
-                append("小时")
-            }
-            if (m > 0) {
-                append(m)
-                append("分")
-            }
-        }
-    }
 
     private var currentPressedSlider by mutableStateOf<SettingsPageSliderToken>(
         DummySettingsPageSliderToken

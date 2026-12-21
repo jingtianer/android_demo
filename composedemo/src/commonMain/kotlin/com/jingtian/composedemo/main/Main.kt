@@ -80,6 +80,7 @@ import com.jingtian.composedemo.main.gallery.Gallery
 import com.jingtian.composedemo.main.gallery.GalleryStateHolder
 import com.jingtian.composedemo.main.gallery.predictiveBackVisual
 import com.jingtian.composedemo.main.http.dao.HttpServerEntity
+import com.jingtian.composedemo.main.route.AudioPlayer
 import com.jingtian.composedemo.main.viewer.ImagePlayer
 import com.jingtian.composedemo.main.route.Drawer
 import com.jingtian.composedemo.main.route.EmptyRouterController
@@ -94,6 +95,8 @@ import com.jingtian.composedemo.main.route.Settings
 import com.jingtian.composedemo.main.route.VideoPlayer
 import com.jingtian.composedemo.main.route.WebView
 import com.jingtian.composedemo.main.settings.SettingsPage
+import com.jingtian.composedemo.main.viewer.AudioPlayer
+import com.jingtian.composedemo.main.viewer.FileExtraInfoView
 import com.jingtian.composedemo.main.viewer.FlowFeed
 import com.jingtian.composedemo.main.viewer.HttpFeed
 import com.jingtian.composedemo.main.viewer.VideoPlayer
@@ -112,6 +115,7 @@ import com.jingtian.composedemo.main.widget.rememberSimpleNavHostController
 import com.jingtian.composedemo.multiplatform.LowMemorySideEffect
 import com.jingtian.composedemo.multiplatform.MultiplatformFile
 import com.jingtian.composedemo.multiplatform.SoftRef
+import com.jingtian.composedemo.ui.theme.DarkWrapper
 import com.jingtian.composedemo.ui.theme.LocalAppColorScheme
 import com.jingtian.composedemo.ui.theme.LocalAppPalette
 import com.jingtian.composedemo.ui.theme.LocalNativeBackInvoker
@@ -405,6 +409,7 @@ class MainState(
     var currentImageViewer by mutableStateOf<AlbumItemRelation?>(null)
     var currentImageViewerFile by mutableStateOf<MultiplatformFile?>(null)
     var currentVideoPlayer by mutableStateOf<AlbumItemRelation?>(null)
+    var currentAudioPlayer by mutableStateOf<AlbumItemRelation?>(null)
     var currentHttpFeed by mutableStateOf<Pair<HttpServerEntity, Album>?>(null)
 
     fun updateSelectedValue(list: List<Album>): IndexedValue<Album>? {
@@ -629,6 +634,18 @@ private fun MainState.Main(
                                             .clipRouterPageDeviceRoundCorner(),
                                         uri = currentVideoPlayer,
                                         uiVideoPlayerState = rememberUIVideoPlayerState(initialShowMask = false)
+                                    )
+                                }
+                            }
+
+                            composable(AudioPlayer) {
+                                val currentAudioPlayer = currentAudioPlayer
+                                if (currentAudioPlayer != null) {
+                                    AudioPlayer(
+                                        modifier = Modifier.fillMaxSize()
+                                            .clipRouterPageDeviceRoundCorner(),
+                                        albumItemRelation = currentAudioPlayer,
+                                        onEditRequest = {}
                                     )
                                 }
                             }

@@ -58,7 +58,7 @@ class RemoteSftpFileImpl(
         }
     override suspend fun file(): Path = Path(getContentFile().absolutePath)
 
-    override fun onDelete() {
+    override suspend fun onDelete() {
         fileStore.delete(originUri)
     }
 

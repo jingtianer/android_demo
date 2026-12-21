@@ -133,10 +133,37 @@ class RefMutexSet<K: Any>(capacity: Int = 8) {
             callsInPlace(block, InvocationKind.EXACTLY_ONCE)
         }
         val lock = lockMap.getOrPut(key) { cur ->
-            (cur ?: ArcObjWrapper<Mutex>(Mutex())).also { it.refCount++ }
+            (cur ?: ArcObjWrapper(Mutex())).also { it.refCount++ }
         }
         return try {
             lock.value.withLock(action = block)
+        } finally {
+            lockMap.getOrCompute(key) { current->
+                current?.also {
+                    it.refCount--
+                }?.takeIf { it.refCount > 0 }
+            }
+        }
+    }
+
+    @OptIn(ExperimentalContracts::class)
+    suspend inline fun <T> tryWithPermit(key: K, block: () -> T): T? {
+        contract {
+            callsInPlace(block, InvocationKind.EXACTLY_ONCE)
+        }
+        val lock = lockMap.getOrPut(key) { cur ->
+            (cur ?: ArcObjWrapper<Mutex>(Mutex())).also { it.refCount++ }
+        }
+        return try {
+            if (lock.value.tryLock()) {
+                try {
+                    block()
+                } finally {
+                    lock.value.unlock()
+                }
+            } else {
+                null
+            }
         } finally {
             lockMap.getOrCompute(key) { current->
                 current?.also {
@@ -166,8 +193,12 @@ class ConcurrentHashMap<K: Any, V>(@IntRange(1, 31) capacity: Int) {
     }
 
     suspend fun getNode(k: K): Node<K, V> {
-        val idx = hash(k)
-        val slot = values[idx]
+        val h = hash(k)
+        return getNode(h)
+    }
+
+    suspend fun getNode(h: Int): Node<K, V> {
+        val slot = values[h]
         val node = slot.value
         if (node != null) {
             return node

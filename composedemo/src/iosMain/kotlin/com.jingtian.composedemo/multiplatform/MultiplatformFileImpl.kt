@@ -152,7 +152,7 @@ open class MultiplatformFileImpl(val realFile: Path, val realExtension: String, 
         nsurl?.stopAccessingSecurityScopedResource()
     }
 
-    override fun onDelete() {
+    override suspend fun onDelete() {
         if (canDelete) {
             realFile.ensureNotExist()
         }

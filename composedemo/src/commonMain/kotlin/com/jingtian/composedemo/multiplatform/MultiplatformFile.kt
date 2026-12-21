@@ -7,6 +7,7 @@ import kotlinx.io.RawSource
 import kotlinx.io.Source
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.readByteArray
 
 interface MultiplatformFile {
@@ -38,9 +39,23 @@ interface MultiplatformFile {
         return PlatformFile(file() ?: Path(path()))
     }
 
-    fun onDelete() {}
+    suspend fun onDelete() {}
 
     fun onStoreFinish() {}
+
+    companion object {
+        suspend fun defaultAudioPlayUri(multiplatformFile: MultiplatformFile): String {
+            return defaultAudioPlayUri(multiplatformFile.file() ?: Path(multiplatformFile.path()))
+        }
+
+        fun defaultAudioPlayUri(path: Path): String {
+            return "file://${SystemFileSystem.resolve(path)}"
+        }
+    }
+
+    suspend fun audioPlayUri(): String {
+        return defaultAudioPlayUri(this)
+    }
 
     suspend fun isSameFile(other: MultiplatformFile): Boolean {
         return this.file() == other.file()

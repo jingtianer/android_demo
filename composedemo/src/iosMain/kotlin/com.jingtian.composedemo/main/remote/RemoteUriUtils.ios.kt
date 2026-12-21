@@ -131,7 +131,7 @@ class RemoteSftpFileImpl(
         }
     }
 
-    override fun onDelete() {
+    override suspend fun onDelete() {
         fileStore.delete(originUri)
     }
 

@@ -73,6 +73,10 @@ class AlbumItemLauncher(val mainNavController: IRouterController) : IAlbumItemLa
                 mainNavController.toImageViewer(albumItemRelation)
                 return
             }
+            FileType.AUDIO -> {
+                mainNavController.toAudioPlayer(albumItemRelation)
+                return
+            }
 //            FileType.VIDEO -> {
 //                mainNavController.toVideoPlayer(albumItemRelation)
 //                return

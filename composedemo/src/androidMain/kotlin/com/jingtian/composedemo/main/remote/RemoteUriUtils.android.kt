@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.net.toUri
 import com.jcraft.jsch.ChannelSftp.LsEntry
 import com.jingtian.composedemo.dao.model.FileType
+import com.jingtian.composedemo.multiplatform.MultiplatformFile
 import com.jingtian.composedemo.multiplatform.MultiplatformFileImpl
 import com.jingtian.composedemo.utils.SerializationUtils.toInputStream
 import io.github.vinceglb.filekit.PlatformFile
@@ -75,11 +76,15 @@ class RemoteSftpFileImpl(
         return PlatformFile(file())
     }
 
-    override fun onDelete() {
+    override suspend fun onDelete() {
         fileStore.delete(originUri)
     }
 
     override suspend fun path(): String = originUri.path ?: "/"
+
+    override suspend fun audioPlayUri(): String {
+        return MultiplatformFile.defaultAudioPlayUri(this)
+    }
 }
 
 private class InputStreamRawSource(

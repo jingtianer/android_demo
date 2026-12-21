@@ -29,6 +29,8 @@ object ImageViewer : MainRouter()
 @Serializable
 object VideoPlayer : MainRouter()
 @Serializable
+object AudioPlayer : MainRouter()
+@Serializable
 object Feed : MainRouter()
 @Serializable
 object HttpFeed : MainRouter()
@@ -47,6 +49,8 @@ interface IRouterController {
     suspend fun toImageViewer(file: MultiplatformFile) = Unit
 
     suspend fun toVideoPlayer(file: AlbumItemRelation) = Unit
+
+    suspend fun toAudioPlayer(file: AlbumItemRelation) = Unit
 
     suspend fun toHttpServerFeed(serverEntity: HttpServerEntity, album: Album) = Unit
 
@@ -90,6 +94,11 @@ class MainRouterController(private val naviHost: SimpleNavHostController, val ma
     override suspend fun toVideoPlayer(file: AlbumItemRelation) {
         mainState.currentVideoPlayer = file
         naviHost.navigateTo(VideoPlayer)
+    }
+
+    override suspend fun toAudioPlayer(file: AlbumItemRelation) {
+        mainState.currentAudioPlayer = file
+        naviHost.navigateTo(AudioPlayer)
     }
 
     override suspend fun toHttpServerFeed(serverEntity: HttpServerEntity, album: Album) {
