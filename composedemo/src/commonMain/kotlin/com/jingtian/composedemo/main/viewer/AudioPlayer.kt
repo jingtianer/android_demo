@@ -313,8 +313,7 @@ fun AudioPlayer(
             } else {
                 Image(
                     painter = getPainter(DrawableIcon.DrawableMusic),
-                    modifier = Modifier.size(thumbnailSize).aspectRatio(1f)
-                        .graphicsLayer { rotationZ = state.thumbnailAnim * 360 },
+                    modifier = Modifier.size(thumbnailSize).aspectRatio(1f),
                     contentDescription = ""
                 )
             }
