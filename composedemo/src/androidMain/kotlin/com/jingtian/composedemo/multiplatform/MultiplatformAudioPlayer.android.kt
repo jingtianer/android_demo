@@ -63,6 +63,8 @@ actual class MultiplatformAudioPlayer {
                             _state.value = PlayState.Playing
                             pendingPlaying = false
                             player.play()
+                        } else if (player.isPlaying) {
+                            _state.value = PlayState.Playing
                         }
                         _positionMs.longValue = player.currentPosition
                     }
@@ -95,7 +97,10 @@ actual class MultiplatformAudioPlayer {
         })
     }
 
+    private var lastSource : String? = null
+
     actual fun setSource(pathOrUrl: String) {
+        lastSource = pathOrUrl
         _durationMs.longValue = -1
         player.setMediaItem(MediaItem.fromUri(pathOrUrl))
         player.prepare()
@@ -104,11 +109,22 @@ actual class MultiplatformAudioPlayer {
             "[${this.hashCode()}] setSource: $pathOrUrl, pendingPlaying=$pendingPlaying"
         }
         if (pendingPlaying) {
+            pendingPlaying = false
             player.play()
         }
     }
 
     actual fun play() {
+        lastSource?.let { lastSource->
+            when(state.value) {
+                is PlayState.Completed, is PlayState.Error, PlayState.Idle -> {
+                    setSource(lastSource)
+                }
+                else -> {
+
+                }
+            }
+        }
         player.play()
         if (player.playbackState == Player.STATE_READY) {
             _state.value = PlayState.Playing

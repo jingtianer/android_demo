@@ -23,14 +23,20 @@ import com.jingtian.composedemo.multiplatform.MultiplatformAudioPlayer
 import com.jingtian.composedemo.multiplatform.MultiplatformFile
 import com.jingtian.composedemo.multiplatform.newMultiplatformAudioPlayer
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
@@ -39,20 +45,32 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeGestures
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderColors
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderDefaults.colors
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.rememberSliderState
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -60,25 +78,35 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.jingtian.composedemo.base.resources.DrawableIcon
 import com.jingtian.composedemo.base.resources.getPainter
+import com.jingtian.composedemo.base.screenHeight
+import com.jingtian.composedemo.base.screenWidth
+import com.jingtian.composedemo.multiplatform.PlayState
 import com.jingtian.composedemo.ui.theme.DarkWrapper
+import com.jingtian.composedemo.ui.theme.LocalAppColorScheme
+import com.jingtian.composedemo.ui.theme.LocalAppPalette
 import com.jingtian.composedemo.ui.theme.physicalWindowInsetsPadding
 import com.jingtian.composedemo.utils.BitMapCachePool.calculateScaleFactor
 import com.jingtian.composedemo.utils.BitMapCachePool.scale
+import com.jingtian.composedemo.utils.deviceRealDp
 import com.jingtian.composedemo.viewmodels.authViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import kotlin.math.min
 import kotlin.math.roundToLong
 
 class AudioPlayerState(val player: MultiplatformAudioPlayer) {
     var fileName: String by mutableStateOf("")
     var maskVisible: Boolean by mutableStateOf(false)
-    val maskAlphaState = Animatable(initialValue = 0f)
+    private val maskAlphaState = Animatable(initialValue = 0f)
     val maskAlpha by maskAlphaState.asState()
+    private val thumbnailAnimState = Animatable(initialValue = 0f)
+    val thumbnailAnim by thumbnailAnimState.asState()
     var thumbnail: ImageBitmap? by mutableStateOf(null)
     val progressText by derivedStateOf {
         "${secondsToString(player.positionMs.value / 1000L) { "--" }} / ${secondsToString(player.durationMs.value / 1000L) { "--" }}"
     }
+    var isPlaying by mutableStateOf(false)
 
     val sliderValue by derivedStateOf {
         if (player.durationMs.longValue > 0 && player.positionMs.longValue > 0) {
@@ -99,6 +127,32 @@ class AudioPlayerState(val player: MultiplatformAudioPlayer) {
                 maskAlphaState.animateTo(0f)
             }
         }
+        val playerState = player.state.collectAsState().value
+        LaunchedEffect(playerState) {
+            isPlaying = playerState == PlayState.Playing
+            when (playerState) {
+                is PlayState.Completed -> {
+
+                }
+
+                is PlayState.Error -> {}
+                PlayState.Idle -> {}
+                PlayState.Paused -> {}
+                PlayState.Playing -> {
+                    isPlaying = true
+                    while (true) {
+                        thumbnailAnimState.animateTo(
+                            1f,
+                            animationSpec = tween(durationMillis = 20000, easing = LinearEasing)
+                        )
+                        thumbnailAnimState.snapTo(0f)
+                    }
+                }
+
+                PlayState.Preparing -> {}
+            }
+
+        }
     }
 }
 
@@ -118,6 +172,7 @@ fun AudioPlayer(
     playerState: AudioPlayerState = rememberAudioPlayerState(),
     modifier: Modifier,
     albumItemRelation: AlbumItemRelation,
+    playInBackground: Boolean = true,
     autoPlay: Boolean = true,
     onEditRequest: () -> Unit = {}
 ) {
@@ -128,33 +183,35 @@ fun AudioPlayer(
             playerState.player.play()
         }
     }
-    var isAlive by remember { mutableStateOf(true) }
-    val authViewModel = authViewModel()
-    val visible by authViewModel.finalVisible
-    LaunchedEffect(
-        isAlive,
-        visible,
-    ) {
-        if (isAlive && visible) {
-            playerState.player.play()
-        } else {
-            playerState.player.pause()
-        }
-    }
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(Unit) {
-        val observer = object : DefaultLifecycleObserver {
-            override fun onPause(owner: LifecycleOwner) {
-                isAlive = false
+    if (!playInBackground) {
+        var isAlive by remember { mutableStateOf(true) }
+        val authViewModel = authViewModel()
+        val visible by authViewModel.finalVisible
+        LaunchedEffect(
+            isAlive,
+            visible,
+        ) {
+            if (isAlive && visible) {
+                playerState.player.play()
+            } else {
+                playerState.player.pause()
             }
+        }
+        val lifecycleOwner = LocalLifecycleOwner.current
+        DisposableEffect(Unit) {
+            val observer = object : DefaultLifecycleObserver {
+                override fun onPause(owner: LifecycleOwner) {
+                    isAlive = false
+                }
 
-            override fun onResume(owner: LifecycleOwner) {
-                isAlive = true
+                override fun onResume(owner: LifecycleOwner) {
+                    isAlive = true
+                }
             }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
+            lifecycleOwner.lifecycle.addObserver(observer)
+            onDispose {
+                lifecycleOwner.lifecycle.removeObserver(observer)
+            }
         }
     }
     AudioPlayer(
@@ -181,7 +238,9 @@ fun AudioPlayer(
     onEditRequest: () -> Unit = {},
     maskContent: @Composable (() -> Unit)? = null
 ) {
-    val thumbnailSize = 160.dp
+    val thumbnailSizeWithDecor = (min(screenWidth(), screenHeight()) * 0.8f).dp.deviceRealDp()
+    val thumbnailDecorationSize = 20.dp.deviceRealDp()
+    val thumbnailSize = thumbnailSizeWithDecor - thumbnailDecorationSize - thumbnailDecorationSize
     val thumbnailSizePx = with(LocalDensity.current) { thumbnailSize.roundToPx() }
     LaunchedEffect(file) {
         state.thumbnail = null
@@ -221,25 +280,40 @@ fun AudioPlayer(
             }
         }
     }
-
-    Box(modifier = modifier.fillMaxSize().background(color = Color.Black).clickable(interactionSource = null, indication = null) {
-        state.maskVisible = !state.maskVisible
-    }) {
+    Box(
+        modifier = modifier.fillMaxSize().background(color = Color.Black)
+            .clickable(interactionSource = null, indication = null) {
+                state.maskVisible = !state.maskVisible
+            }) {
+        val thumbnail = state.thumbnail
+        if (thumbnail != null) {
+            Image(
+                bitmap = thumbnail,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().blur(40.dp),
+                contentDescription = ""
+            )
+        }
         Column(
-            modifier = Modifier.fillMaxWidth().align(Alignment.Center).physicalWindowInsetsPadding(WindowInsets.safeDrawing),
+            modifier = Modifier.fillMaxWidth().align(Alignment.Center)
+                .physicalWindowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            val thumbnail = state.thumbnail
             if (thumbnail != null) {
-                Image(
-                    bitmap = thumbnail,
-                    modifier = Modifier.size(thumbnailSize).aspectRatio(1f).clip(RoundedCornerShape(8.dp)),
-                    contentDescription = ""
-                )
+                Box {
+                    Image(
+                        bitmap = thumbnail,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.size(thumbnailSize).aspectRatio(1f).clip(CircleShape)
+                            .graphicsLayer { rotationZ = state.thumbnailAnim * 360 },
+                        contentDescription = ""
+                    )
+                }
             } else {
                 Image(
                     painter = getPainter(DrawableIcon.DrawableMusic),
-                    modifier = Modifier.size(thumbnailSize).aspectRatio(1f),
+                    modifier = Modifier.size(thumbnailSize).aspectRatio(1f)
+                        .graphicsLayer { rotationZ = state.thumbnailAnim * 360 },
                     contentDescription = ""
                 )
             }
@@ -258,24 +332,41 @@ fun AudioPlayer(
                 text = state.progressText,
                 color = Color.White,
             )
-            Slider(
-                state = sliderState,
-                interactionSource = sliderInteractionSource,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                AppThemeSlider(
+                    state = sliderState,
+                    interactionSource = sliderInteractionSource,
+                    modifier = Modifier.fillMaxWidth().weight(1f).padding(horizontal = 16.dp),
+                )
+//                Spacer(modifier = Modifier.width(12.dp))
+                Icon(
+                    modifier = Modifier.size(24.dp)
+                        .clickable(interactionSource = null, indication = null) {
+                            if (state.isPlaying) {
+                                state.player.pause()
+                            } else {
+                                state.player.play()
+                            }
+                        },
+                    painter = getPainter(if (state.isPlaying) DrawableIcon.DrawablePause else DrawableIcon.DrawablePlaying),
+                    contentDescription = "playToggle"
+                )
+            }
+
         }
         if (maskContent != null && state.maskVisible) {
-            Box(modifier = Modifier.fillMaxSize().graphicsLayer { alpha = state.maskAlpha }
-                .pointerInput(Unit) {
-                    detectTapGestures(
-                        onTap = {
-                            state.maskVisible = !state.maskVisible
-                        },
-                        onLongPress = {
-                            onEditRequest()
-                        }
-                    )
-                },
+            Box(
+                modifier = Modifier.fillMaxSize().graphicsLayer { alpha = state.maskAlpha }
+                    .pointerInput(Unit) {
+                        detectTapGestures(
+                            onTap = {
+                                state.maskVisible = !state.maskVisible
+                            },
+                            onLongPress = {
+                                onEditRequest()
+                            }
+                        )
+                    },
                 contentAlignment = Alignment.BottomCenter
             ) {
                 AppScrim()
@@ -285,4 +376,70 @@ fun AudioPlayer(
             }
         }
     }
+}
+
+@Composable
+@OptIn(ExperimentalMaterial3Api::class)
+fun AppThemeSlider(
+    state: SliderState,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    colors: SliderColors = SliderDefaults.colors(),
+    interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+    thumb: @Composable (SliderState) -> Unit = {
+        SliderDefaults.Thumb(
+            interactionSource = interactionSource,
+            colors = colors,
+            enabled = enabled,
+        )
+//        AppThemeThumb(interactionSource = interactionSource)
+    },
+    track: @Composable (SliderState) -> Unit = { sliderState ->
+        SliderDefaults.Track(
+            colors = colors,
+            enabled = enabled,
+            sliderState = sliderState,
+            drawStopIndicator = null,
+//            drawTick = { offset, color ->
+//                drawCircle(Color.Red, 10.dp.toPx())
+//            },
+//            thumbTrackGapSize = 0.dp
+        )
+    },
+) {
+    Slider(state, modifier, enabled, colors, interactionSource, thumb, track)
+}
+
+@Composable
+fun AppThemeThumb(
+    interactionSource: MutableInteractionSource,
+    modifier: Modifier = Modifier,
+    thumbSize: DpSize = DpSize(20.dp, 20.dp),
+) {
+    val interactions = remember { mutableStateListOf<Interaction>() }
+    LaunchedEffect(interactionSource) {
+        interactionSource.interactions.collect { interaction ->
+            when (interaction) {
+                is PressInteraction.Press -> interactions.add(interaction)
+                is PressInteraction.Release -> interactions.remove(interaction.press)
+                is PressInteraction.Cancel -> interactions.remove(interaction.press)
+                is DragInteraction.Start -> interactions.add(interaction)
+                is DragInteraction.Stop -> interactions.remove(interaction.start)
+                is DragInteraction.Cancel -> interactions.remove(interaction.start)
+            }
+        }
+    }
+
+    val size =
+        if (interactions.isNotEmpty()) {
+            thumbSize.copy(width = thumbSize.width / 2)
+        } else {
+            thumbSize
+        }
+    Spacer(
+        modifier
+            .size(size)
+            .hoverable(interactionSource = interactionSource)
+            .background(LocalAppColorScheme.current.primary.copy(alpha = 0.6f))
+    )
 }
