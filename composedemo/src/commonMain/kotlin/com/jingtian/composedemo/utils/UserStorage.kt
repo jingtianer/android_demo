@@ -136,6 +136,7 @@ data class UserStorageSettings(
     val darkTmpAppThemePaletteItem: AppThemePaletteItem? = null,
     val galleryScale: Float = 1f,
     val appScale: Float = 1f,
+    val enableAudioPlayBackground: Int = 0,
     val feedKeepScreenOnTimeOutMinute: Long = 60,
 )
 
@@ -157,6 +158,16 @@ object UserStorage {
     )
 
     private var userConfig by userConfigState.asMutableState()
+
+    var enableAudioPlayBackground: Int
+        get() = userConfig.enableAudioPlayBackground
+        set(value) {
+            userConfig = userConfig.copy(enableAudioPlayBackground = value)
+        }
+
+    val canPlayBackground: Boolean
+        get() = userConfig.enableAudioPlayBackground == 1
+
 
     var currentSelectedLightAppThemePalette: Int
         get() = userConfig.currentSelectedLightAppThemePalette

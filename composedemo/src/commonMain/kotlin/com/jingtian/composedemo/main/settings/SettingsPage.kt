@@ -103,6 +103,7 @@ import com.jingtian.composedemo.base.resources.getPainter
 import com.jingtian.composedemo.dao.model.AppThemePaletteItem
 import com.jingtian.composedemo.demonstration.gradient.addVerticalEdgeMask
 import com.jingtian.composedemo.main.gallery.FlowRadioGroup
+import com.jingtian.composedemo.main.gallery.RadioGroup
 import com.jingtian.composedemo.main.route.Gallery
 import com.jingtian.composedemo.main.settings.SettingsPageState.SettingsPageHorizontalPadding
 import com.jingtian.composedemo.main.settings.SettingsPageState.currentAppDensity
@@ -209,35 +210,44 @@ private object SettingsPageState {
     val globalAlpha: Float by globalAlphaAnim
     var currentAppDensity by mutableStateOf(Density(1f))
 
-    enum class SettingsInfo(
+    class SettingsInfo(
         val drawableIcon: DrawableIcon,
         val title: String,
         initialExpand: Boolean = true,
         val content: @Composable () -> Unit,
         val collapseDrawerState: CollapseDrawerState = CollapseDrawerState(initialExpand),
-    ) {
-        Theme(
+    )
+
+    val settingsList = listOf(
+        SettingsInfo(
             drawableIcon = DrawableIcon.DrawableThemeSwitch,
             title = "主题配置",
             content = {
                 AppThemePaletteSwitchView()
             }
         ),
-        AppScale(
+        SettingsInfo(
             drawableIcon = DrawableIcon.DrawableScale,
             title = "应用缩放",
             content = {
                 AppScale()
             }
         ),
-        BackgroundPalette(
+        SettingsInfo(
+            drawableIcon = DrawableIcon.DrawableMusicIcon,
+            title = "音乐播放器",
+            content = {
+                AudioPlayerSettings()
+            }
+        ),
+        SettingsInfo(
             drawableIcon = DrawableIcon.DrawableBackgroundPaint,
             title = "背景调色盘",
             content = {
                 AppBackgroundSlideBar()
             }
         ),
-        Palette(
+        SettingsInfo(
             drawableIcon = DrawableIcon.DrawablePalette,
             title = "调色盘",
             content = {
@@ -252,14 +262,14 @@ private object SettingsPageState {
                 }
             }
         ),
-        Feed(
+        SettingsInfo(
             drawableIcon = DrawableIcon.DrawableFeed,
             title = "Feed流设置",
             content = {
                 FeedSettings()
             }
         ),
-        Clean(
+        SettingsInfo(
             drawableIcon = DrawableIcon.DrawableClear,
             title = "清理功能",
             initialExpand = false,
@@ -267,9 +277,7 @@ private object SettingsPageState {
                 AppClearButtons()
             }
         )
-    }
-
-    val settingsList = SettingsInfo.entries
+    )
 
     enum class FeedScreenOnOptions(val value: Long, val text: String) {
         FollowSystem(0, "跟随系统"), MINUTE_15(15, "15分钟"), MINUTE_30(30, "30分钟"), MINUTE_60(
@@ -1338,4 +1346,22 @@ private fun BoxScope.BackgroundSlideDot(
             )
         }
     }
+}
+
+@Composable
+fun AudioPlayerSettings() {
+    RadioGroup(
+        modifier = Modifier.fillMaxWidth().globalVisual(),
+        adaptiveFlowRowMeasurePolicy = AdaptiveFlowRowMeasurePolicy.Grid(
+            AdaptiveFlowRowMeasurePolicy.Grid.Alignment.Start
+        ),
+        radioButtonModifier = {
+            Modifier.padding(end = 10.dp, bottom = 10.dp)
+        },
+        textString = listOf("不允许后台播放", "允许后台播放"),
+        checked = UserStorage.enableAudioPlayBackground,
+        onCheckChange = { index->
+            UserStorage.enableAudioPlayBackground = index
+        }
+    )
 }

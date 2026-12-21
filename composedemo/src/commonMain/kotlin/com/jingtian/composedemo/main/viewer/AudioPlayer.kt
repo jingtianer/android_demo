@@ -83,10 +83,10 @@ import com.jingtian.composedemo.base.screenWidth
 import com.jingtian.composedemo.multiplatform.PlayState
 import com.jingtian.composedemo.ui.theme.DarkWrapper
 import com.jingtian.composedemo.ui.theme.LocalAppColorScheme
-import com.jingtian.composedemo.ui.theme.LocalAppPalette
 import com.jingtian.composedemo.ui.theme.physicalWindowInsetsPadding
 import com.jingtian.composedemo.utils.BitMapCachePool.calculateScaleFactor
 import com.jingtian.composedemo.utils.BitMapCachePool.scale
+import com.jingtian.composedemo.utils.UserStorage
 import com.jingtian.composedemo.utils.deviceRealDp
 import com.jingtian.composedemo.viewmodels.authViewModel
 import kotlinx.coroutines.Dispatchers
@@ -172,7 +172,7 @@ fun AudioPlayer(
     playerState: AudioPlayerState = rememberAudioPlayerState(),
     modifier: Modifier,
     albumItemRelation: AlbumItemRelation,
-    playInBackground: Boolean = true,
+    playInBackground: Boolean = UserStorage.canPlayBackground,
     autoPlay: Boolean = true,
     onEditRequest: () -> Unit = {}
 ) {

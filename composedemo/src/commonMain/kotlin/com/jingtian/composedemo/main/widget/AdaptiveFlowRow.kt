@@ -23,7 +23,7 @@ sealed class AdaptiveFlowRowMeasurePolicy {
     class FullLine : AdaptiveFlowRowMeasurePolicy()
     class Grid(val alignment: AdaptiveFlowRowMeasurePolicy.Grid.Alignment) : AdaptiveFlowRowMeasurePolicy() {
         enum class Alignment {
-            FillLine, Center, End;
+            FillLine, Center, End, Start;
         }
     }
 }
@@ -143,6 +143,14 @@ private fun gridMeasurePolicy(adaptiveFlowRowMeasurePolicy: AdaptiveFlowRowMeasu
 
                 AdaptiveFlowRowMeasurePolicy.Grid.Alignment.End -> {
                     var x = (viewportWidth - width).fastCoerceIn(0, viewportWidth)
+                    placeables.fastForEach { placeable ->
+                        placeable.place(x = x, y = y)
+                        x += placeable.width
+                    }
+                }
+
+                AdaptiveFlowRowMeasurePolicy.Grid.Alignment.Start -> {
+                    var x = 0
                     placeables.fastForEach { placeable ->
                         placeable.place(x = x, y = y)
                         x += placeable.width

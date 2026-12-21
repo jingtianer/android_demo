@@ -729,20 +729,22 @@ fun FeedState.AudioFeed(flowFile: FlowFile, index: Int, enableEdit: Boolean, onP
             }
         }
     }
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(Unit) {
-        val observer = object : DefaultLifecycleObserver {
-            override fun onPause(owner: LifecycleOwner) {
-                isAlive = false
-            }
+    if (!UserStorage.canPlayBackground) {
+        val lifecycleOwner = LocalLifecycleOwner.current
+        DisposableEffect(Unit) {
+            val observer = object : DefaultLifecycleObserver {
+                override fun onPause(owner: LifecycleOwner) {
+                    isAlive = false
+                }
 
-            override fun onResume(owner: LifecycleOwner) {
-                isAlive = true
+                override fun onResume(owner: LifecycleOwner) {
+                    isAlive = true
+                }
             }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
+            lifecycleOwner.lifecycle.addObserver(observer)
+            onDispose {
+                lifecycleOwner.lifecycle.removeObserver(observer)
+            }
         }
     }
     AudioPlayer(
