@@ -26,6 +26,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.DragInteraction
@@ -35,6 +36,7 @@ import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -72,7 +74,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextMotion
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
@@ -84,6 +90,7 @@ import com.jingtian.composedemo.base.resources.DrawableIcon
 import com.jingtian.composedemo.base.resources.getPainter
 import com.jingtian.composedemo.base.screenHeight
 import com.jingtian.composedemo.base.screenWidth
+import com.jingtian.composedemo.demonstration.gradient.addHorizontalEdgeMask
 import com.jingtian.composedemo.multiplatform.PlayState
 import com.jingtian.composedemo.ui.theme.DarkWrapper
 import com.jingtian.composedemo.ui.theme.LayoutStyle
@@ -306,8 +313,8 @@ fun AudioPlayer(
 @Composable
 fun AudioPlayerScaffold(
     modifier: Modifier,
-    thumbnail: @Composable () -> Unit,
-    control: @Composable ColumnScope.() -> Unit
+    thumbnail: @Composable (Dp, Dp) -> Unit,
+    control: @Composable ColumnScope.(Dp, Dp) -> Unit
 ) {
 
     val layoutDirection = LocalLayoutDirection.current
@@ -318,36 +325,35 @@ fun AudioPlayerScaffold(
     val startPadding = windowInsets.calculateStartPadding(layoutDirection)
     val endPadding = windowInsets.calculateEndPadding(layoutDirection)
 
-    val maxPadding = max(max(topPadding, bottomPadding), max(startPadding, endPadding))
+    val maxPadding = max(max(max(topPadding, bottomPadding), max(startPadding, endPadding)), 20.dp)
     val minSize = min(screenWidth(), screenHeight()).dp.deviceRealDp()
     val layoutStyle = LocalLayoutStyle.current
     when(layoutStyle) {
         LayoutStyle.SinglePage -> {
-            Column(modifier.fillMaxWidth().padding(max(maxPadding, 20.dp)),
+            Column(modifier.fillMaxWidth().padding(vertical = maxPadding),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Box(modifier = Modifier.size(minSize * 0.8f)) {
-                    thumbnail()
+                Box(modifier = Modifier.fillMaxWidth().padding(horizontal = maxPadding).size(minSize * 0.8f)) {
+                    thumbnail(0.dp, 0.dp)
                 }
                 Spacer(Modifier.height(36.dp))
-                Column(Modifier.fillMaxWidth().padding(horizontal = 26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    control()
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    control(maxPadding, maxPadding)
                 }
             }
         }
         LayoutStyle.MultiPage -> {
             Row(
-                modifier.fillMaxWidth().padding(maxPadding),
+                modifier.fillMaxWidth().padding(vertical = maxPadding),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val maxSize = screenWidth().dp - 200.dp - maxPadding - maxPadding - 20.dp
-                Box(Modifier.size(minSize * 1.2f).sizeIn(maxWidth = maxSize, maxHeight = maxSize)) {
-                    thumbnail()
+                val maxSize = (screenWidth().dp.deviceRealDp() - 200.dp - maxPadding - maxPadding - 20.dp)
+                Box(Modifier.padding(start = maxPadding).size(minSize * 1.2f).sizeIn(maxWidth = maxSize, maxHeight = maxSize)) {
+                    thumbnail(0.dp, 0.dp)
                 }
-                Spacer(Modifier.width(20.dp))
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    control()
+                    control(20.dp, maxPadding)
                 }
             }
         }
@@ -417,39 +423,45 @@ fun AudioPlayer(
         }
         AudioPlayerScaffold(
             modifier = Modifier.align(Alignment.Center),
-            thumbnail = {
+            thumbnail = { startPadding, endPadding ->
                 if (thumbnail != null) {
                     Image(
                         bitmap = thumbnail,
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize().aspectRatio(1f).clip(CircleShape)
+                        modifier = Modifier.fillMaxSize().padding(start = startPadding, end = endPadding).aspectRatio(1f).clip(CircleShape)
                             .graphicsLayer { rotationZ = state.thumbnailAnim * 360 },
                         contentDescription = ""
                     )
                 } else {
                     Image(
                         painter = getPainter(DrawableIcon.DrawableMusic),
-                        modifier = Modifier.fillMaxSize().aspectRatio(1f),
+                        modifier = Modifier.fillMaxSize().padding(start = startPadding, end = endPadding).aspectRatio(1f),
                         contentDescription = ""
                     )
                 }
             },
-            control = {
+            control = { startPadding, endPadding ->
                 Text(
                     state.fileName,
                     color = Color.White,
                     style = LocalTextStyle.current.copy(
                         color = Color.White,
                         fontSize = 24.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                        fontWeight = FontWeight.Bold,
+                    ),
+                    maxLines = 1,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(start = startPadding / 2, end = endPadding / 2).addHorizontalEdgeMask(leftShadowWidthDp = startPadding / 2, rightShadowWidthDp = startPadding / 2).basicMarquee(iterations = Int.MAX_VALUE).padding(start = startPadding / 2, end = endPadding / 2),
+                    overflow = TextOverflow.Visible
                 )
                 Spacer(Modifier.height(14.dp))
                 Text(
                     text = state.progressText,
                     color = Color.White,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(start = startPadding, end = endPadding).fillMaxWidth()
                 )
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = startPadding, end = endPadding)) {
                     MediaSlider(
                         state = sliderState,
                         interactionSource = sliderInteractionSource,
@@ -460,7 +472,7 @@ fun AudioPlayer(
                             inactiveTrackColor = state.inactiveTrackColor
                         )
                     )
-//                Spacer(modifier = Modifier.width(6.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
                     Icon(
                         modifier = Modifier.size(16.dp)
                             .clickable(enabled = playbackEnabled, interactionSource = null, indication = null) {
