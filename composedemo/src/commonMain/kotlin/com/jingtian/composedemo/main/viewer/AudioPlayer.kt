@@ -86,9 +86,15 @@ import com.jingtian.composedemo.utils.BitMapCachePool.scale
 import com.jingtian.composedemo.utils.UserStorage
 import com.jingtian.composedemo.utils.deviceRealDp
 import com.jingtian.composedemo.viewmodels.authViewModel
+import com.kmpalette.bodyTextColor
+import com.kmpalette.color
+import com.kmpalette.palette.graphics.Palette
+import com.kmpalette.rememberPaletteState
+import com.kmpalette.titleTextColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.roundToLong
 
@@ -111,6 +117,69 @@ class AudioPlayerState(val player: MultiplatformAudioPlayer) {
         } else {
             0f
         }
+    }
+
+    var thumbColor by mutableStateOf(Color.White.copy(alpha = 0.8f))
+    var activeTrackColor by mutableStateOf(Color.White.copy(alpha = 0.4f))
+    var inactiveTrackColor by mutableStateOf(Color.Black.copy(alpha = 0.6f))
+
+    fun resetColor(light: Boolean) {
+        if (light) {
+            thumbColor = Color.White.copy(alpha = 0.8f)
+            activeTrackColor = Color.White.copy(alpha = 0.4f)
+            inactiveTrackColor = Color.Black.copy(alpha = 0.6f)
+        } else {
+            thumbColor = Color.Black.copy(alpha = 0.8f)
+            activeTrackColor = Color.Black.copy(alpha = 0.4f)
+            inactiveTrackColor = Color.White.copy(alpha = 0.6f)
+        }
+    }
+
+    companion object {
+        private const val PALETTE_MAIN_COLOR_MAX_L = 0.85f
+        private const val PALETTE_MAIN_COLOR_MIN_L = 0.2f
+    }
+
+    fun updateSwatch(palette: Palette) {
+        val swatch = palette.swatches.sortedByDescending { it.population }.firstOrNull {
+            it.hsl[2] in PALETTE_MAIN_COLOR_MIN_L..PALETTE_MAIN_COLOR_MAX_L
+        } ?: palette.swatches.minByOrNull { abs(it.hsl[2] - 0.5) } ?: palette.dominantSwatch
+        if (swatch == null) {
+            resetColor(light = true)
+            return
+        }
+        val l = swatch.hsl[2]
+        if (l > PALETTE_MAIN_COLOR_MAX_L) {
+            resetColor(light = true)
+        } else if (l < PALETTE_MAIN_COLOR_MIN_L) {
+            resetColor(light = false)
+        } else {
+            thumbColor = thumbColor(swatch)
+            activeTrackColor = activeTrackColor(swatch)
+            inactiveTrackColor = inactiveTrackColor(swatch)
+        }
+    }
+
+    private fun thumbColor(swatch: Palette.Swatch): Color {
+        val hsl = swatch.hsl
+        val l = mapValue(hsl[2], PALETTE_MAIN_COLOR_MIN_L, PALETTE_MAIN_COLOR_MAX_L, 0.6f, 0.9f)
+        return Color.hsl(hsl[0], hsl[1], l)
+    }
+
+    private fun activeTrackColor(swatch: Palette.Swatch): Color {
+        val hsl = swatch.hsl
+        val l = mapValue(hsl[2], PALETTE_MAIN_COLOR_MIN_L, PALETTE_MAIN_COLOR_MAX_L, 0.5f, 0.8f)
+        return Color.hsl(hsl[0], hsl[1], l)
+    }
+
+    private fun inactiveTrackColor(swatch: Palette.Swatch): Color {
+        val hsl = swatch.hsl
+        val l = mapValue(hsl[2], PALETTE_MAIN_COLOR_MIN_L, PALETTE_MAIN_COLOR_MAX_L, 0.2f, 0.4f)
+        return Color.hsl(hsl[0], hsl[1], l)
+    }
+
+    private fun mapValue(value: Float, inMin: Float, inMax: Float, outMin: Float, outMax: Float): Float {
+        return outMin + (value - inMin) / (inMax - inMin) * (outMax - outMin)
     }
 
     @Composable
@@ -295,6 +364,12 @@ fun AudioPlayer(
             }
         }
     }
+    val paletteState = rememberPaletteState()
+    LaunchedEffect(state.thumbnail) {
+        paletteState.generate(state.thumbnail ?: return@LaunchedEffect)
+        state.updateSwatch(paletteState.palette ?: return@LaunchedEffect)
+    }
+
     LaunchedEffect(file) {
         state.player.startCollectPosition()
     }
@@ -369,6 +444,11 @@ fun AudioPlayer(
                         state = sliderState,
                         interactionSource = sliderInteractionSource,
                         modifier = Modifier.fillMaxWidth().weight(1f),
+                        colors = SliderDefaults.colors().copy(
+                            thumbColor = state.thumbColor,
+                            activeTrackColor = state.activeTrackColor,
+                            inactiveTrackColor = state.inactiveTrackColor
+                        )
                     )
 //                Spacer(modifier = Modifier.width(6.dp))
                     Icon(

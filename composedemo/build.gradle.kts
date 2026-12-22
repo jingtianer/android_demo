@@ -135,6 +135,8 @@ kotlin {
                 implementation(libs.ui.backhandler)
 
                 implementation(libs.ktor.client.core)
+
+                implementation(libs.kmpalette.core)
                 // 尝试了 precompose 并不是compose预加载
 //                api("moe.tlaster:precompose:1.6.2")
 //
