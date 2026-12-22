@@ -33,6 +33,8 @@ import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -41,6 +43,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -75,6 +78,8 @@ import com.jingtian.composedemo.base.screenHeight
 import com.jingtian.composedemo.base.screenWidth
 import com.jingtian.composedemo.multiplatform.PlayState
 import com.jingtian.composedemo.ui.theme.DarkWrapper
+import com.jingtian.composedemo.ui.theme.LayoutStyle
+import com.jingtian.composedemo.ui.theme.LocalLayoutStyle
 import com.jingtian.composedemo.ui.theme.physicalWindowInsetsPadding
 import com.jingtian.composedemo.utils.BitMapCachePool.calculateScaleFactor
 import com.jingtian.composedemo.utils.BitMapCachePool.scale
@@ -220,6 +225,44 @@ fun AudioPlayer(
     )
 }
 
+@Composable
+fun AudioPlayerScaffold(
+    modifier: Modifier,
+    thumbnail: @Composable () -> Unit,
+    control: @Composable ColumnScope.() -> Unit
+) {
+    val layoutStyle = LocalLayoutStyle.current
+
+    when(layoutStyle) {
+        LayoutStyle.SinglePage -> {
+            Column(modifier.fillMaxWidth()
+                .physicalWindowInsetsPadding(WindowInsets.safeDrawing),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                thumbnail()
+                Spacer(Modifier.height(36.dp))
+                Column(Modifier.fillMaxWidth().padding(horizontal = 26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    control()
+                }
+            }
+        }
+        LayoutStyle.MultiPage -> {
+            Row(
+                modifier.fillMaxWidth().physicalWindowInsetsPadding(WindowInsets.safeDrawing),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val thumbnailSizeWithDecor = (min(screenWidth(), screenHeight()) * 0.8f).dp.deviceRealDp()
+                thumbnail()
+                Spacer(Modifier.width(18.dp))
+                Column(Modifier.width(thumbnailSizeWithDecor), horizontalAlignment = Alignment.CenterHorizontally) {
+                    control()
+                }
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AudioPlayer(
@@ -287,13 +330,10 @@ fun AudioPlayer(
                 contentDescription = ""
             )
         }
-        Column(
-            modifier = Modifier.fillMaxWidth().align(Alignment.Center)
-                .physicalWindowInsetsPadding(WindowInsets.safeDrawing),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            if (thumbnail != null) {
-                Box {
+        AudioPlayerScaffold(
+            modifier = Modifier.align(Alignment.Center),
+            thumbnail = {
+                if (thumbnail != null) {
                     Image(
                         bitmap = thumbnail,
                         contentScale = ContentScale.Crop,
@@ -301,52 +341,52 @@ fun AudioPlayer(
                             .graphicsLayer { rotationZ = state.thumbnailAnim * 360 },
                         contentDescription = ""
                     )
+                } else {
+                    Image(
+                        painter = getPainter(DrawableIcon.DrawableMusic),
+                        modifier = Modifier.size(thumbnailSize).aspectRatio(1f),
+                        contentDescription = ""
+                    )
                 }
-            } else {
-                Image(
-                    painter = getPainter(DrawableIcon.DrawableMusic),
-                    modifier = Modifier.size(thumbnailSize).aspectRatio(1f),
-                    contentDescription = ""
-                )
-            }
-            Spacer(Modifier.height(36.dp))
-            Text(
-                state.fileName,
-                color = Color.White,
-                style = LocalTextStyle.current.copy(
+            },
+            control = {
+                Text(
+                    state.fileName,
                     color = Color.White,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold
+                    style = LocalTextStyle.current.copy(
+                        color = Color.White,
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 )
-            )
-            Spacer(Modifier.height(14.dp))
-            Text(
-                text = state.progressText,
-                color = Color.White,
-            )
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp)) {
-                MediaSlider(
-                    state = sliderState,
-                    interactionSource = sliderInteractionSource,
-                    modifier = Modifier.fillMaxWidth().weight(1f),
+                Spacer(Modifier.height(14.dp))
+                Text(
+                    text = state.progressText,
+                    color = Color.White,
                 )
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier) {
+                    MediaSlider(
+                        state = sliderState,
+                        interactionSource = sliderInteractionSource,
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                    )
 //                Spacer(modifier = Modifier.width(6.dp))
-                Icon(
-                    modifier = Modifier.size(16.dp)
-                        .clickable(enabled = playbackEnabled, interactionSource = null, indication = null) {
-                            if (state.isPlaying) {
-                                state.player.pause()
-                            } else {
-                                state.player.play()
-                            }
-                        },
-                    painter = getPainter(if (state.isPlaying) DrawableIcon.DrawablePause else DrawableIcon.DrawablePlaying),
-                    contentDescription = "playToggle",
-                    tint = Color.White
-                )
+                    Icon(
+                        modifier = Modifier.size(16.dp)
+                            .clickable(enabled = playbackEnabled, interactionSource = null, indication = null) {
+                                if (state.isPlaying) {
+                                    state.player.pause()
+                                } else {
+                                    state.player.play()
+                                }
+                            },
+                        painter = getPainter(if (state.isPlaying) DrawableIcon.DrawablePause else DrawableIcon.DrawablePlaying),
+                        contentDescription = "playToggle",
+                        tint = Color.White
+                    )
+                }
             }
-
-        }
+        )
         if (maskContent != null && (state.maskVisible || state.maskAlpha > 0)) {
             Box(
                 modifier = Modifier.fillMaxSize().graphicsLayer { alpha = state.maskAlpha }
