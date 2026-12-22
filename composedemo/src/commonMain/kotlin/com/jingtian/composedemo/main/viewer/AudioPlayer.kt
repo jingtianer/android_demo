@@ -38,11 +38,16 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -60,14 +65,17 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
@@ -80,6 +88,7 @@ import com.jingtian.composedemo.multiplatform.PlayState
 import com.jingtian.composedemo.ui.theme.DarkWrapper
 import com.jingtian.composedemo.ui.theme.LayoutStyle
 import com.jingtian.composedemo.ui.theme.LocalLayoutStyle
+import com.jingtian.composedemo.ui.theme.physicalWindowInsets
 import com.jingtian.composedemo.ui.theme.physicalWindowInsetsPadding
 import com.jingtian.composedemo.utils.BitMapCachePool.calculateScaleFactor
 import com.jingtian.composedemo.utils.BitMapCachePool.scale
@@ -300,15 +309,26 @@ fun AudioPlayerScaffold(
     thumbnail: @Composable () -> Unit,
     control: @Composable ColumnScope.() -> Unit
 ) {
-    val layoutStyle = LocalLayoutStyle.current
 
+    val layoutDirection = LocalLayoutDirection.current
+
+    val windowInsets = physicalWindowInsets(WindowInsets.safeDrawing).asPaddingValues()
+    val topPadding = windowInsets.calculateTopPadding()
+    val bottomPadding = windowInsets.calculateBottomPadding()
+    val startPadding = windowInsets.calculateStartPadding(layoutDirection)
+    val endPadding = windowInsets.calculateEndPadding(layoutDirection)
+
+    val maxPadding = max(max(topPadding, bottomPadding), max(startPadding, endPadding))
+    val minSize = min(screenWidth(), screenHeight()).dp.deviceRealDp()
+    val layoutStyle = LocalLayoutStyle.current
     when(layoutStyle) {
         LayoutStyle.SinglePage -> {
-            Column(modifier.fillMaxWidth()
-                .physicalWindowInsetsPadding(WindowInsets.safeDrawing),
+            Column(modifier.fillMaxWidth().padding(max(maxPadding, 20.dp)),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                thumbnail()
+                Box(modifier = Modifier.size(minSize * 0.8f)) {
+                    thumbnail()
+                }
                 Spacer(Modifier.height(36.dp))
                 Column(Modifier.fillMaxWidth().padding(horizontal = 26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     control()
@@ -317,14 +337,16 @@ fun AudioPlayerScaffold(
         }
         LayoutStyle.MultiPage -> {
             Row(
-                modifier.fillMaxWidth().physicalWindowInsetsPadding(WindowInsets.safeDrawing),
+                modifier.fillMaxWidth().padding(maxPadding),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val thumbnailSizeWithDecor = (min(screenWidth(), screenHeight()) * 0.8f).dp.deviceRealDp()
-                thumbnail()
-                Spacer(Modifier.width(18.dp))
-                Column(Modifier.width(thumbnailSizeWithDecor), horizontalAlignment = Alignment.CenterHorizontally) {
+                val maxSize = screenWidth().dp - 200.dp - maxPadding - maxPadding - 20.dp
+                Box(Modifier.size(minSize * 1.2f).sizeIn(maxWidth = maxSize, maxHeight = maxSize)) {
+                    thumbnail()
+                }
+                Spacer(Modifier.width(20.dp))
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     control()
                 }
             }
@@ -343,25 +365,13 @@ fun AudioPlayer(
     onEditRequest: () -> Unit = {},
     maskContent: @Composable (() -> Unit)? = null
 ) {
-    val thumbnailSizeWithDecor = (min(screenWidth(), screenHeight()) * 0.8f).dp.deviceRealDp()
-    val thumbnailDecorationSize = 20.dp.deviceRealDp()
-    val thumbnailSize = thumbnailSizeWithDecor - thumbnailDecorationSize - thumbnailDecorationSize
-    val thumbnailSizePx = with(LocalDensity.current) { thumbnailSize.roundToPx() }
     LaunchedEffect(file) {
         state.thumbnail = null
         state.fileName = ""
         state.player.setSource(file.audioPlayUri())
         withContext(Dispatchers.Default) {
             state.fileName = fileName ?: file.fileName() ?: ""
-            state.thumbnail = file.audioThumbnail()?.let { bitmap ->
-                val scaleFactor = calculateScaleFactor(
-                    bitmap.width,
-                    bitmap.height,
-                    thumbnailSizePx,
-                    thumbnailSizePx
-                )
-                bitmap.scale(scaleFactor)
-            }
+            state.thumbnail = file.audioThumbnail()
         }
     }
     val paletteState = rememberPaletteState()
@@ -395,7 +405,7 @@ fun AudioPlayer(
         modifier = modifier.fillMaxSize().background(color = Color.Black)
             .clickable(interactionSource = null, indication = null) {
                 state.maskVisible = !state.maskVisible
-            }) {
+            }.clipToBounds()) {
         val thumbnail = state.thumbnail
         if (thumbnail != null) {
             Image(
@@ -412,14 +422,14 @@ fun AudioPlayer(
                     Image(
                         bitmap = thumbnail,
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier.size(thumbnailSize).aspectRatio(1f).clip(CircleShape)
+                        modifier = Modifier.fillMaxSize().aspectRatio(1f).clip(CircleShape)
                             .graphicsLayer { rotationZ = state.thumbnailAnim * 360 },
                         contentDescription = ""
                     )
                 } else {
                     Image(
                         painter = getPainter(DrawableIcon.DrawableMusic),
-                        modifier = Modifier.size(thumbnailSize).aspectRatio(1f),
+                        modifier = Modifier.fillMaxSize().aspectRatio(1f),
                         contentDescription = ""
                     )
                 }
@@ -462,7 +472,7 @@ fun AudioPlayer(
                             },
                         painter = getPainter(if (state.isPlaying) DrawableIcon.DrawablePause else DrawableIcon.DrawablePlaying),
                         contentDescription = "playToggle",
-                        tint = Color.White
+                        tint = state.thumbColor
                     )
                 }
             }
