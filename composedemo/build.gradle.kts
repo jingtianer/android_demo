@@ -103,6 +103,8 @@ kotlin {
                 implementation(compose.runtime)
                 implementation(compose.foundation)
                 implementation(compose.material3)
+                // kmpalette-core's native KLIB requires icons-core, omitted from its published dependencies.
+                implementation(libs.material.icons.core)
                 implementation(compose.ui)
                 implementation(compose.components.resources)
 

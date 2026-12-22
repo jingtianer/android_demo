@@ -11,6 +11,7 @@ compose-mpp = "1.10.3"
 lifecyclecompose-runtime = "2.10.0"
 kotlinx-datetime = "0.8.0-0.6.x-compat"
 kotlinx-io-core = "0.8.2"
+material-icons-core = "1.7.3"
 navigation-compose = "2.9.2"
 room = "2.8.5"
 sampling-decoder = "1.1.1-beta.3"
@@ -62,6 +63,7 @@ jzlib = { module = "com.jcraft:jzlib", version.ref = "jzlib" }
 kotlinx-io-core = { module = "org.jetbrains.kotlinx:kotlinx-io-core", version.ref = "kotlinx-io-core" }
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
 material = { group = "com.google.android.material", name = "material", version.ref = "material" }
+material-icons-core = { module = "org.jetbrains.compose.material:material-icons-core", version.ref = "material-icons-core" }
 navigation-compose = { module = "org.jetbrains.androidx.navigation:navigation-compose", version.ref = "navigation-compose" }
 rxandroid = { group = "io.reactivex.rxjava2", name = "rxandroid", version.ref = "rxandroid" }
 rxkotlin = { group = "io.reactivex.rxjava2", name = "rxkotlin", version.ref = "rxkotlin" }
