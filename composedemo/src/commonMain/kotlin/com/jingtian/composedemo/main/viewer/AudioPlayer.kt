@@ -289,7 +289,7 @@ fun AudioPlayer(
         }
         Column(
             modifier = Modifier.fillMaxWidth().align(Alignment.Center)
-                .physicalWindowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 16.dp),
+                .physicalWindowInsetsPadding(WindowInsets.safeDrawing),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             if (thumbnail != null) {
@@ -324,7 +324,7 @@ fun AudioPlayer(
                 text = state.progressText,
                 color = Color.White,
             )
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp)) {
                 MediaSlider(
                     state = sliderState,
                     interactionSource = sliderInteractionSource,
