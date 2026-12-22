@@ -699,15 +699,13 @@ fun FeedState.AudioFeed(flowFile: FlowFile, index: Int, enableEdit: Boolean, onP
     val isSelected = index == pagerState.currentPage
     val authViewModel = authViewModel()
     val visible by authViewModel.finalVisible
-    val shouldPlay = isSelected && isAlive && visible
+    val shouldPlay = isSelected && ((isAlive && visible) || UserStorage.canPlayBackground)
     val currentShouldPlay by rememberUpdatedState(shouldPlay)
     val currentIsEditing by rememberUpdatedState(isEditing)
     val currentOnPlayFinish by rememberUpdatedState(onPlayFinish)
     LaunchedEffect(
         playerState,
-        isSelected,
-        isAlive,
-        visible,
+        shouldPlay
     ) {
         if (shouldPlay) {
             playerState.player.play()
