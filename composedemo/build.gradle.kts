@@ -83,6 +83,7 @@ kotlin {
         }
         ios.deploymentTarget = "15.6"
         pod("NMSSHT7") { version = "2.9.1" }
+        pod("TagLibIOS") { version = "0.3.0" }
         // Maps custom Xcode configuration to NativeBuildType
         xcodeConfigurationToNativeBuildType["Debug"] = NativeBuildType.DEBUG
         xcodeConfigurationToNativeBuildType["Release"] = NativeBuildType.RELEASE

@@ -23,16 +23,16 @@ interface AutoIncreaseIdAllocatorDao {
     }
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    fun add(key: AutoIncreaseIdAllocatorItem): Long
+    suspend fun add(key: AutoIncreaseIdAllocatorItem): Long
 
     @Query("select itemId from $TABLE_NAME where itemKey = :key")
-    fun get(key: String): Long?
+    suspend fun get(key: String): Long?
 
     @Query("delete from $TABLE_NAME where itemKey = :key")
-    fun release(key: String)
+    suspend fun release(key: String)
 
     @Query("select * from $TABLE_NAME")
-    fun queryAll(): List<AutoIncreaseIdAllocatorItem>
+    suspend fun queryAll(): List<AutoIncreaseIdAllocatorItem>
 }
 
 object AutoIncreaseIdAllocator {

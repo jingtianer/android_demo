@@ -11,6 +11,8 @@ import org.jetbrains.skia.Image
 import org.jetbrains.skia.ImageInfo
 import androidx.compose.ui.graphics.ImageBitmap
 import cnames.structs.__CFNumber
+import kotlinx.cinterop.*
+import platform.Foundation.*
 import com.jingtian.composedemo.multiplatform.logE
 import com.jingtian.composedemo.multiplatform.toImageBitmap
 import com.jingtian.composedemo.utils.BitMapCacheDecodeControl.taskLimit
@@ -51,7 +53,7 @@ import platform.ImageIO.kCGImageSourceGenerateImageSpecificLumaScaling
 import platform.ImageIO.kCGImageSourceShouldCache
 import platform.ImageIO.kCGImageSourceShouldCacheImmediately
 import platform.ImageIO.kCGImageSourceThumbnailMaxPixelSize
-
+import cocoapods.TagLibIOS.*
 import kotlinx.cinterop.*
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -296,18 +298,26 @@ suspend fun getVideoThumbnail(filePath: Path): ImageBitmap? {
 }
 
 
+@OptIn(ExperimentalForeignApi::class)
 suspend fun getAudioCoverImage(filePath: Path): ImageBitmap? {
     taskLimit.withPermit {
         val asset = AVURLAsset.URLAssetWithURL(NSURL.fileURLWithPath(filePath.toString()), null)
-
         // Look for common metadata (artwork)
         val metadata = asset.commonMetadata
+        for (item in metadata) {
+            item ?: continue
+        }
         for (item in metadata) {
             if (item is AVMetadataItem && item.commonKey == AVMetadataCommonKeyArtwork) {
                 val data = item.value as? NSData ?: continue
                 return UIImage(data).toImageBitmap() // Returns image NSData
             }
         }
-        return null
+        val audio = TLAudio(filePath.toString())
+        val coverData: NSData = audio.frontCoverPicture ?: return null
+        val length = coverData.length.toInt()
+        if (length == 0) return null
+
+        return UIImage(coverData).toImageBitmap()
     }
 }

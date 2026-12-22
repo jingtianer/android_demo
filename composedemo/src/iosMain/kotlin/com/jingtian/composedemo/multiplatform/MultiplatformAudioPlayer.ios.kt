@@ -84,6 +84,8 @@ actual class MultiplatformAudioPlayer {
             // 这里是本地文件分支；网络 URL 要改用 AVPlayer，这个实现不支持网络流
             _state.value = PlayState.Error("network url not supported by AVAudioPlayerNode variant")
             return
+        } else if (pathOrUrl.startsWith("file://")) {
+            NSURL.URLWithString(pathOrUrl) ?: return
         } else {
             NSURL.fileURLWithPath(pathOrUrl)
         }
@@ -91,7 +93,7 @@ actual class MultiplatformAudioPlayer {
         val file = memScoped {
             val errorVar = alloc<ObjCObjectVar<platform.Foundation.NSError?>>()
             val file = AVAudioFile(forReading = url, error = errorVar.ptr)
-            if (errorVar.value == null) {
+            if (errorVar.value != null) {
                 val err = errorVar.value
                 _state.value = PlayState.Error(err?.localizedDescription ?: "open audio file failed")
                 pendingPlaying = false
