@@ -332,17 +332,12 @@ fun AudioPlayer(
                 )
 //                Spacer(modifier = Modifier.width(6.dp))
                 Icon(
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(16.dp)
                         .clickable(enabled = playbackEnabled, interactionSource = null, indication = null) {
                             if (state.isPlaying) {
                                 state.player.pause()
                             } else {
                                 state.player.play()
-                            }
-                        }.graphicsLayer {
-                            if (!state.isPlaying) {
-                                scaleX = 0.8f
-                                scaleY = 0.8f
                             }
                         },
                     painter = getPainter(if (state.isPlaying) DrawableIcon.DrawablePause else DrawableIcon.DrawablePlaying),
