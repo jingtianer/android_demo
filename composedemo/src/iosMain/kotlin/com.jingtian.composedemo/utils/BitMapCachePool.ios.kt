@@ -65,6 +65,7 @@ import platform.AVFoundation.AVMetadataItem
 import platform.AVFoundation.AVURLAsset
 import platform.AVFoundation.commonKey
 import platform.AVFoundation.commonMetadata
+import platform.AVFoundation.metadataItemsFromArray
 import platform.CoreGraphics.*
 import platform.CoreMedia.CMTimeGetSeconds
 import platform.CoreMedia.CMTimeMakeWithSeconds
@@ -253,9 +254,26 @@ actual suspend fun writeImage(bitmap: ImageBitmap, os: RawSink) {
     }
 }
 
+private fun getVideoThumbnailByAVMetadataItem(filePath: Path): ImageBitmap? {
+    val url = NSURL.fileURLWithPath(filePath.toString())
+    val asset = AVAsset.assetWithURL(url)
+
+    val artworkItems = AVMetadataItem.metadataItemsFromArray(
+        asset.commonMetadata,
+        withKey = AVMetadataCommonKeyArtwork,
+        keySpace = null
+    )
+    val firstItem = artworkItems.firstOrNull() as? AVMetadataItem ?: return null
+    val data = firstItem.value as? NSData ?: return null
+    return UIImage(data).toImageBitmap() // Returns image NSData
+}
+
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 suspend fun getVideoThumbnail(filePath: Path): ImageBitmap? {
     return taskLimit.withPermit {
+        runCatching { getVideoThumbnailByAVMetadataItem(filePath) }.getOrNull()?.let {
+            return it
+        }
         try {
             autoreleasepool {
                 val url = NSURL.fileURLWithPath(filePath.toString())
