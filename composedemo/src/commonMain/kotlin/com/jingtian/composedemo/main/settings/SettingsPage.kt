@@ -57,6 +57,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -108,6 +109,7 @@ import com.jingtian.composedemo.main.route.Gallery
 import com.jingtian.composedemo.main.settings.SettingsPageState.SettingsPageHorizontalPadding
 import com.jingtian.composedemo.main.settings.SettingsPageState.currentAppDensity
 import com.jingtian.composedemo.main.settings.SettingsPageState.globalVisual
+import com.jingtian.composedemo.main.viewer.SliderStateWrapper
 import com.jingtian.composedemo.main.widget.AdaptiveFlowRow
 import com.jingtian.composedemo.main.widget.AdaptiveFlowRowMeasurePolicy
 import com.jingtian.composedemo.main.widget.SimpleNavHostController
@@ -754,17 +756,16 @@ private fun ListenInteractionSource(
 }
 
 @Composable
-private fun SliderTokenWrapper(content: @Composable (Modifier, MutableInteractionSource) -> Unit) {
+private fun SliderTokenWrapper(interactSource: MutableInteractionSource = remember { MutableInteractionSource() }, content: @Composable (Modifier, MutableInteractionSource) -> Unit) {
     val token = rememberSliderVisualToken()
-    val interactSource = remember { MutableInteractionSource() }
     ListenInteractionSource(interactSource, token)
     content(Modifier.globalVisual(token), interactSource)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SliderWrapper(state: SliderState, modifier: Modifier) {
-    SliderTokenWrapper { innerModifier, mutableInteractionSource ->
+fun SliderWrapper(state: SliderState, interactSource: MutableInteractionSource = remember { MutableInteractionSource() } , modifier: Modifier) {
+    SliderTokenWrapper(interactSource) { innerModifier, mutableInteractionSource ->
         Slider(
             state = state,
             modifier = innerModifier.then(modifier),
@@ -777,22 +778,21 @@ fun SliderWrapper(state: SliderState, modifier: Modifier) {
 @Composable
 fun AppScale() {
     val deviceRealDensity = LocalDeviceRealDensity.current
-    val appScaleFactor = UserStorage.appScaleFactor
+    val appScaleFactor = UserStorage.appScaleToSlider(UserStorage.appScaleFactor)
     val scaledDensity by UserStorage.scaledDensity(deviceRealDensity)
-    val appScaleSliderState = rememberSliderState(
-        value = UserStorage.appScaleToSlider(appScaleFactor),
-        onValueChangeFinished = {
+    val appScaleSliderState = remember {
+        SliderStateWrapper(initialSliderValue = appScaleFactor, onSeek = { value ->
+            UserStorage.appScaleFactor = UserStorage.transformSliderToAppScale(value)
+        }, onFinish = {
             currentAppDensity = scaledDensity
-        },
-        valueRange = 0f..1f
+        })
+    }
+    appScaleSliderState.Install(appScaleFactor)
+    SliderWrapper(
+        state = appScaleSliderState.sliderState,
+        interactSource = appScaleSliderState.sliderInteractionSource,
+        modifier = Modifier.fillMaxWidth()
     )
-    LaunchedEffect(appScaleFactor) {
-        appScaleSliderState.value = UserStorage.appScaleToSlider(appScaleFactor)
-    }
-    LaunchedEffect(appScaleSliderState.value) {
-        UserStorage.appScaleFactor = UserStorage.transformSliderToAppScale(appScaleSliderState.value)
-    }
-    SliderWrapper(state = appScaleSliderState, modifier = Modifier.fillMaxWidth())
 }
 
 @Composable

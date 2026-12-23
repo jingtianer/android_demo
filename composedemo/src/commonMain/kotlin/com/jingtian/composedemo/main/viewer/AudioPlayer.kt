@@ -60,6 +60,7 @@ import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.rememberSliderState
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.key
@@ -114,6 +115,52 @@ import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.roundToLong
 
+class SliderStateWrapper(
+    initialSliderValue: Float,
+    private val onSeek: (Float) -> Unit,
+    private val onFinish: (Float) -> Unit = {},
+    valueRange: ClosedFloatingPointRange<Float> = 0f..1f
+) {
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    val sliderState = SliderState(
+        value = initialSliderValue,
+        steps = 0,
+        onValueChangeFinished = ::finish,
+        valueRange = valueRange,
+    )
+
+    val sliderInteractionSource = MutableInteractionSource()
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    fun seek() {
+        onSeek(sliderState.value)
+    }
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    fun finish() {
+        seek()
+        onFinish(sliderState.value)
+    }
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    @Composable
+    fun Install(sliderValue: Float) {
+        val inSliderSeeking = sliderInteractionSource.collectIsDraggedAsState().value
+        LaunchedEffect(inSliderSeeking, sliderValue) {
+            if (!inSliderSeeking) {
+                sliderState.value = sliderValue
+            }
+        }
+
+        LaunchedEffect(inSliderSeeking, sliderState.value) {
+            if (inSliderSeeking) {
+                seek()
+            }
+        }
+    }
+}
+
 class AudioPlayerState(val player: MultiplatformAudioPlayer) {
     var fileName: String by mutableStateOf("")
     var maskVisible: Boolean by mutableStateOf(false)
@@ -127,13 +174,24 @@ class AudioPlayerState(val player: MultiplatformAudioPlayer) {
     }
     var isPlaying by mutableStateOf(false)
 
-    val sliderValue by derivedStateOf {
+    private val sliderValue = derivedStateOf {
         if (player.durationMs.longValue > 0 && player.positionMs.longValue > 0) {
             player.positionMs.longValue.toFloat() / player.durationMs.longValue
         } else {
             0f
         }
     }
+
+    private var sliderStateWrapper = SliderStateWrapper(initialSliderValue = sliderValue.value, onSeek = { value->
+        val duration = player.durationMs.longValue
+        if (duration >= 0) {
+            player.seekTo((value * duration).roundToLong())
+        }
+    })
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    val sliderState get() = sliderStateWrapper.sliderState
+    val sliderInteractionSource get() = sliderStateWrapper.sliderInteractionSource
 
     var thumbColor by mutableStateOf(Color.White.copy(alpha = 0.8f))
     var activeTrackColor by mutableStateOf(Color.White.copy(alpha = 0.4f))
@@ -235,6 +293,7 @@ class AudioPlayerState(val player: MultiplatformAudioPlayer) {
             }
 
         }
+        sliderStateWrapper.Install(sliderValue.value)
     }
 }
 
@@ -374,6 +433,7 @@ fun AudioPlayer(
     LaunchedEffect(file) {
         state.thumbnail = null
         state.fileName = ""
+        state.sliderState.value = 0f
         state.player.setSource(file.audioPlayUri())
         withContext(Dispatchers.Default) {
             state.fileName = fileName ?: file.fileName() ?: ""
@@ -390,23 +450,6 @@ fun AudioPlayer(
         state.player.startCollectPosition()
     }
     state.Install()
-    val sliderState = key(file) { rememberSliderState(state.sliderValue) }
-    val sliderInteractionSource = remember { MutableInteractionSource() }
-    val inSliderSeeking = sliderInteractionSource.collectIsDraggedAsState().value
-    LaunchedEffect(inSliderSeeking, state.sliderValue) {
-        if (!inSliderSeeking) {
-            sliderState.value = state.sliderValue
-        }
-    }
-
-    LaunchedEffect(inSliderSeeking, sliderState.value) {
-        if (inSliderSeeking) {
-            val duration = state.player.durationMs.longValue
-            if (duration >= 0) {
-                state.player.seekTo((sliderState.value * duration).roundToLong())
-            }
-        }
-    }
     Box(
         modifier = modifier.fillMaxSize().background(color = Color.Black)
             .clickable(interactionSource = null, indication = null) {
@@ -463,8 +506,8 @@ fun AudioPlayer(
                 )
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = startPadding, end = endPadding)) {
                     MediaSlider(
-                        state = sliderState,
-                        interactionSource = sliderInteractionSource,
+                        state = state.sliderState,
+                        interactionSource = state.sliderInteractionSource,
                         modifier = Modifier.fillMaxWidth().weight(1f),
                         colors = SliderDefaults.colors().copy(
                             thumbColor = state.thumbColor,
@@ -553,20 +596,6 @@ fun AppThemeThumb(
     colors: SliderColors,
     thumbSize: Dp = 10.dp,
 ) {
-    val interactions = remember { mutableStateListOf<Interaction>() }
-    LaunchedEffect(interactionSource) {
-        interactionSource.interactions.collect { interaction ->
-            when (interaction) {
-                is PressInteraction.Press -> interactions.add(interaction)
-                is PressInteraction.Release -> interactions.remove(interaction.press)
-                is PressInteraction.Cancel -> interactions.remove(interaction.press)
-                is DragInteraction.Start -> interactions.add(interaction)
-                is DragInteraction.Stop -> interactions.remove(interaction.start)
-                is DragInteraction.Cancel -> interactions.remove(interaction.start)
-            }
-        }
-    }
-
     val size = thumbSize
     val modifier = if (size.value < 20) {
         modifier.size(20.dp).padding((20.dp - size) / 2)

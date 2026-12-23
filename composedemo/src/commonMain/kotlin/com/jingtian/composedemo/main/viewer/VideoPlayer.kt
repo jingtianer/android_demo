@@ -27,6 +27,7 @@ import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,6 +70,16 @@ class UIVideoPlayerState(
     var isSpeedingUp by mutableStateOf(false)
     var isPressed by mutableStateOf(false)
     var thumbnailPressed by mutableStateOf(false)
+
+    val sliderStateWrapper = SliderStateWrapper(
+        initialSliderValue = playerState.sliderPos,
+        valueRange = 0f..1000f,
+        onSeek = ::seek
+    )
+
+    fun seek(value: Float) {
+        playerState.seekTo(value)
+    }
 
     fun toggleMask() {
         showMask = !showMask
@@ -152,11 +163,8 @@ fun VideoPlayer(
     maskContent: @Composable () -> Unit = {},
 ) {
     uiVideoPlayerState.apply {
-        val sliderState = rememberSliderState(
-            value = playerState.sliderPos,
-            valueRange = 0f..1000f,
-        )
-        val sliderInteractionSource = remember { MutableInteractionSource() }
+        val sliderState = sliderStateWrapper.sliderState
+        val sliderInteractionSource = sliderStateWrapper.sliderInteractionSource
         LaunchedEffect(Unit) {
             sliderInteractionSource.interactions.collect { action ->
                 when (action) {
@@ -172,16 +180,7 @@ fun VideoPlayer(
                 }
             }
         }
-        LaunchedEffect(thumbnailPressed, playerState.sliderPos) {
-            if (!thumbnailPressed) {
-                sliderState.value = playerState.sliderPos
-            }
-        }
-        LaunchedEffect(thumbnailPressed, sliderState.value) {
-            if (thumbnailPressed) {
-                playerState.seekTo(sliderState.value)
-            }
-        }
+        sliderStateWrapper.Install(playerState.sliderPos)
         LaunchedEffect(uri) {
             val platformFile = withContext(Dispatchers.IO) {
                 uri.platformFile()
