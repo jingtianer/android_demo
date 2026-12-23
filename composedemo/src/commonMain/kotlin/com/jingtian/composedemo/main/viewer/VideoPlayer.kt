@@ -63,7 +63,7 @@ class UIVideoPlayerState(
     internal val playerState: VideoPlayerState,
 ) {
     var showMask by mutableStateOf(!initialShowMask) // isPressed 副作用导致初始值相反
-    var isFirstFrameStartPlay by mutableStateOf(true)
+    var isFirstFrameStartPlay by mutableStateOf(false)
     var isPaused by mutableStateOf(!initialPlaying)
     var maskVisible by mutableStateOf(false)
     var showMaskAnim = Animatable(initialValue = 0f)
@@ -182,6 +182,7 @@ fun VideoPlayer(
         }
         sliderStateWrapper.Install(playerState.sliderPos)
         LaunchedEffect(uri) {
+            isFirstFrameStartPlay = false
             val platformFile = withContext(Dispatchers.IO) {
                 uri.platformFile()
             }
@@ -200,9 +201,9 @@ fun VideoPlayer(
                 }
             }
         }
-        LaunchedEffect(playerState.isPlaying) {
+        LaunchedEffect(playerState.isPlaying, playerState.sliderPos > 0) {
             if (playerState.isPlaying && playerState.sliderPos > 0) {
-                isFirstFrameStartPlay = false
+                isFirstFrameStartPlay = true
             }
         }
         LaunchedEffect(showMask, thumbnailPressed) {

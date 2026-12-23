@@ -38,6 +38,7 @@ import com.jingtian.composedemo.main.http.dao.HttpServerEntity
 import com.jingtian.composedemo.main.http.file.HttpMultiplatformFile
 import com.jingtian.composedemo.multiplatform.MultiplatformFile
 import com.jingtian.composedemo.multiplatform.PlayState
+import com.jingtian.composedemo.multiplatform.logD
 import com.jingtian.composedemo.ui.theme.DarkWrapper
 import com.jingtian.composedemo.ui.theme.clipRouterPageDeviceRoundCorner
 import com.jingtian.composedemo.utils.UserStorage
@@ -619,6 +620,9 @@ fun FeedState.VideoFeed(flowFile: FlowFile, index: Int, enableEdit: Boolean = tr
     val authViewModel = authViewModel()
     val visible by authViewModel.finalVisible
     LaunchedEffect(Unit, isSelected, isAlive, visible, playerState.playerState.hasMedia) {
+//        logD("jingtian") {
+//            "1: isSelected=${isSelected}, isAlive=${isAlive}, visible=$visible, isFirstFrameStartPlay=${playerState.playerState.hasMedia}}"
+//        }
         if (isSelected && isAlive && visible) {
             if (!playerState.playerState.hasMedia) {
                 playerState.playerState.seekTo(0f)
@@ -640,17 +644,17 @@ fun FeedState.VideoFeed(flowFile: FlowFile, index: Int, enableEdit: Boolean = tr
         visible
     ) {
 //        logD("jingtian") {
-//            "isSelected=${isSelected}, isAlive=${isAlive}, visible=$visible, isLoading=${playerState.isLoading}\nisPlaying=${playerState.playerState.isPlaying}, isPaused=${playerState.isPaused}\nisEditing=$isEditing, maskVisible=${playerState.maskVisible}"
+//            "isSelected=${isSelected}, isAlive=${isAlive}, visible=$visible, isFirstFrameStartPlay=${playerState.isFirstFrameStartPlay}\nisPlaying=${playerState.playerState.isPlaying}, isPaused=${playerState.isPaused}\nisEditing=$isEditing, maskVisible=${playerState.maskVisible}"
 //        }
-        if (isSelected && isAlive && visible && !playerState.isFirstFrameStartPlay) {
+        if (isSelected && isAlive && visible && playerState.isFirstFrameStartPlay) {
             if (!playerState.playerState.isPlaying && !playerState.isPaused) {
                 if (!isEditing && !playerState.maskVisible) {
                     onPlayFinish()
                     playerState.playerState.seekTo(0f)
-                    playerState.playerState.stop()
+                    playerState.playerState.pause()
                 } else {
                     playerState.playerState.seekTo(0f)
-                    playerState.playerState.play()
+                    playerState.play()
                 }
             }
         }

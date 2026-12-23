@@ -51,7 +51,9 @@ fun FileExtraInfoView(albumItemRelation: AlbumItemRelation, modifier: Modifier =
             )
         }
         val itemScore = albumItemRelation.albumItem.score
-        ScoreStar(itemScore, modifier = Modifier.padding(horizontal = padding + labelViewConfig.outerHorizontalPadding).padding(bottom = padding))
+        if (itemScore > 0) {
+            ScoreStar(itemScore, modifier = Modifier.padding(horizontal = padding + labelViewConfig.outerHorizontalPadding).padding(bottom = padding))
+        }
         val itemLabel = albumItemRelation.labelInfos
         if (itemLabel.isNotEmpty()) {
             LazyRow(
