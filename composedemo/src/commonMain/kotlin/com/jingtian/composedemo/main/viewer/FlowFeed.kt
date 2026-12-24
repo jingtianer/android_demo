@@ -1,5 +1,6 @@
 package com.jingtian.composedemo.main.viewer
 
+import androidx.annotation.CallSuper
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -60,12 +61,13 @@ import kotlin.time.ExperimentalTime
 private const val PARALLEL_DOWNLOAD_COUNT = 4
 
 abstract class FeedState {
-    @Composable
-    open fun Install() {}
     abstract val fileList: List<FlowFile>
     abstract val pagerState: PagerState
     abstract val album: Album
     abstract val totalLabelList: State<List<String>>
+
+    var isAlive: Boolean by mutableStateOf(true)
+    val visible by authViewModel().finalVisible
 
     var userScrollEnabled by mutableStateOf(true)
 
@@ -73,6 +75,27 @@ abstract class FeedState {
     val isStayTimeOverflow get() = recordedStayTime > UserStorage.feedKeepScreenOnTimeOutMinute
     fun tick() {
         recordedStayTime++
+    }
+
+    @Composable
+    @CallSuper
+    open fun Install() {
+        val lifecycleOwner = LocalLifecycleOwner.current
+        DisposableEffect(Unit) {
+            val observer = object : DefaultLifecycleObserver {
+                override fun onPause(owner: LifecycleOwner) {
+                    isAlive = false
+                }
+
+                override fun onResume(owner: LifecycleOwner) {
+                    isAlive = true
+                }
+            }
+            lifecycleOwner.lifecycle.addObserver(observer)
+            onDispose {
+                lifecycleOwner.lifecycle.removeObserver(observer)
+            }
+        }
     }
 }
 
@@ -508,7 +531,6 @@ private fun FlowFeed(
 fun FeedState.ImageFeed(flowFile: FlowFile, index: Int, enableEdit: Boolean = true, onPlayFinish: () -> Unit) {
     val imagePlayerState = rememberImagePlayerState(initialShowMask = false)
     var isEditing by remember { mutableStateOf(false) }
-    var isAlive by remember { mutableStateOf(true) }
     val isSelected = index == pagerState.currentPage
     LaunchedEffect(
         isSelected,
@@ -521,23 +543,6 @@ fun FeedState.ImageFeed(flowFile: FlowFile, index: Int, enableEdit: Boolean = tr
         if (!imagePlayerState.maskVisible && isSelected && !isEditing && isAlive && !imagePlayerState.isLoading) {
             delay(10000L)
             onPlayFinish()
-        }
-    }
-
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(Unit) {
-        val observer = object : DefaultLifecycleObserver {
-            override fun onPause(owner: LifecycleOwner) {
-                isAlive = false
-            }
-
-            override fun onResume(owner: LifecycleOwner) {
-                isAlive = true
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
         }
     }
 //    LaunchedEffect(Unit, isSelected, imagePlayerState.isLoading) {
@@ -569,10 +574,7 @@ fun FeedState.ImageFeed(flowFile: FlowFile, index: Int, enableEdit: Boolean = tr
 fun FeedState.VideoFeed(flowFile: FlowFile, index: Int, enableEdit: Boolean = true, onPlayFinish: () -> Unit) {
     val playerState = rememberUIVideoPlayerState(initialPlaying = false, initialShowMask = false)
     var isEditing by remember { mutableStateOf(false) }
-    var isAlive by remember { mutableStateOf(true) }
     val isSelected = index == pagerState.currentPage
-    val authViewModel = authViewModel()
-    val visible by authViewModel.finalVisible
     LaunchedEffect(Unit, isSelected, isAlive, visible, playerState.playerState.hasMedia) {
         if (isSelected && isAlive && visible) {
             if (!playerState.playerState.hasMedia) {
@@ -607,22 +609,6 @@ fun FeedState.VideoFeed(flowFile: FlowFile, index: Int, enableEdit: Boolean = tr
             }
         }
     }
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(Unit) {
-        val observer = object : DefaultLifecycleObserver {
-            override fun onPause(owner: LifecycleOwner) {
-                isAlive = false
-            }
-
-            override fun onResume(owner: LifecycleOwner) {
-                isAlive = true
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-        }
-    }
     VideoPlayer(
         uiVideoPlayerState = playerState,
         modifier = Modifier.fillMaxSize(),
@@ -647,10 +633,7 @@ fun FeedState.VideoFeed(flowFile: FlowFile, index: Int, enableEdit: Boolean = tr
 fun FeedState.AudioFeed(flowFile: FlowFile, index: Int, enableEdit: Boolean, onPlayFinish: () -> Unit) {
     val playerState = key(flowFile) { rememberAudioPlayerState() }
     var isEditing by remember { mutableStateOf(false) }
-    var isAlive by remember { mutableStateOf(true) }
     val isSelected = index == pagerState.currentPage
-    val authViewModel = authViewModel()
-    val visible by authViewModel.finalVisible
     val shouldPlay = isSelected && ((isAlive && visible) || UserStorage.canPlayBackground)
     val currentShouldPlay by rememberUpdatedState(shouldPlay)
     val currentIsEditing by rememberUpdatedState(isEditing)
@@ -684,24 +667,6 @@ fun FeedState.AudioFeed(flowFile: FlowFile, index: Int, enableEdit: Boolean, onP
                 PlayState.Playing -> {}
                 PlayState.Preparing -> {}
             }
-        }
-    }
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(Unit) {
-        val observer = object : DefaultLifecycleObserver {
-            override fun onPause(owner: LifecycleOwner) {
-                if (!UserStorage.canPlayBackground) {
-                    isAlive = false
-                }
-            }
-
-            override fun onResume(owner: LifecycleOwner) {
-                isAlive = true
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
         }
     }
     AudioPlayer(
