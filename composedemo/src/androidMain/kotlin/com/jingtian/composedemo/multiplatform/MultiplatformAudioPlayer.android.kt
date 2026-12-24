@@ -50,9 +50,6 @@ actual class MultiplatformAudioPlayer {
             _state.value = PlayState.Error(error.message ?: "Unknown")
             pendingPlaying = false
             _durationMs.longValue = -1
-            logD("MultiplatformAudioPlayer") {
-                "[${this.hashCode()}] error: ${error.message}"
-            }
         }
 
         override fun onPlayerErrorChanged(error: PlaybackException?) {
@@ -64,9 +61,6 @@ actual class MultiplatformAudioPlayer {
                 _state.value = PlayState.Error(error.message ?: "Unknown")
             }
             if (error != null) pendingPlaying = false
-            logD("MultiplatformAudioPlayer") {
-                "[${this.hashCode()}] onPlayerErrorChanged: ${error?.message}"
-            }
         }
 
         override fun onPlayWhenReadyChanged(
@@ -131,9 +125,6 @@ actual class MultiplatformAudioPlayer {
             }
             controller = ctrl
             ctrl.addListener(controllerListener)
-            logD("MultiplatformAudioPlayer") {
-                "[${this.hashCode()}] connectSession: ready: pendingPlaying=$pendingPlaying, _positionMs=${_positionMs.longValue}"
-            }
             if (activePlayer === this) {
                 applySourceAndPlay(ctrl)
             }
@@ -171,39 +162,24 @@ actual class MultiplatformAudioPlayer {
 
     private fun syncStateFromPlayer(player: Player) {
         if (!ownsCurrentSource(player)) return
-        logD("MultiplatformAudioPlayer") {
-            "[${this.hashCode()}] onEvent: ${player.playbackSuppressionReason}"
-        }
 
         when(player.playbackState) {
             Player.STATE_BUFFERING -> {
                 _state.value = PlayState.Preparing
-                logD("MultiplatformAudioPlayer") {
-                    "[${this.hashCode()}] onEvents: buffering"
-                }
             }
 
             Player.STATE_ENDED -> {
                 _positionMs.longValue = player.currentPosition
                 _state.value = PlayState.Completed(_durationMs.longValue)
                 pendingPlaying = false
-                logD("MultiplatformAudioPlayer") {
-                    "[${this.hashCode()}] onEvents: end"
-                }
             }
 
             Player.STATE_IDLE -> {
                 _state.value = PlayState.Idle
                 _durationMs.longValue = -1
-                logD("MultiplatformAudioPlayer") {
-                    "[${this.hashCode()}] onEvents: idle"
-                }
             }
 
             Player.STATE_READY -> {
-                logD("MultiplatformAudioPlayer") {
-                    "[${this.hashCode()}] onEvents: ready: pendingPlaying=$pendingPlaying, currentPosition=${player.currentPosition}"
-                }
                 _durationMs.longValue = player.duration
                 if (pendingPlaying) {
                     _state.value = PlayState.Playing
@@ -221,9 +197,6 @@ actual class MultiplatformAudioPlayer {
 
     actual fun setSource(pathOrUrl: String) {
         if (isReleased) return
-        logD("MultiplatformAudioPlayer") {
-            "[${this.hashCode()}] setSource: controller notReady"
-        }
         if (lastSource != pathOrUrl) {
             _positionMs.longValue = 0L
         }
@@ -253,15 +226,9 @@ actual class MultiplatformAudioPlayer {
         }
         pendingPlaying = true
         val ctrl = controller ?: run {
-            logD("MultiplatformAudioPlayer") {
-                "[${this.hashCode()}] play: controller notReady"
-            }
             return
         }
         applySourceAndPlay(ctrl)
-        logD("MultiplatformAudioPlayer") {
-            "[${this.hashCode()}] play: ready: ${ctrl.playbackState == Player.STATE_READY}"
-        }
     }
 
     actual fun pause() {
@@ -275,18 +242,12 @@ actual class MultiplatformAudioPlayer {
             ctrl?.pause()
         }
         _state.value = PlayState.Paused
-        logD("MultiplatformAudioPlayer") {
-            "[${this.hashCode()}] pause: ${ctrl?.playbackState == Player.STATE_READY}"
-        }
     }
     actual fun seekTo(ms: Long) {
         if (isReleased || ms < 0) return
         val controller = controller ?: run {
             _positionMs.longValue = ms
             pendingSeek = true
-            logD("MultiplatformAudioPlayer") {
-                "[${this.hashCode()}] seekTo: controller not ready ms=${ms}"
-            }
             return
         }
         if (!ownsCurrentSource(controller)) {
@@ -302,9 +263,6 @@ actual class MultiplatformAudioPlayer {
         }
         _positionMs.longValue = ms
         controller.seekTo(ms)
-        logD("MultiplatformAudioPlayer") {
-            "[${this.hashCode()}] seekTo: ms=${ms}, ${controller.playbackState == Player.STATE_READY}"
-        }
     }
 
     var isReleased = false

@@ -186,9 +186,6 @@ fun VideoPlayer(
             val platformFile = withContext(Dispatchers.IO) {
                 uri.platformFile()
             }
-//            logD("jingtian") {
-//                "VideoPlayer: platformFile=$platformFile"
-//            }
             if (platformFile != null) {
                 withContext(Dispatchers.Main) {
                     playerState.openFile(

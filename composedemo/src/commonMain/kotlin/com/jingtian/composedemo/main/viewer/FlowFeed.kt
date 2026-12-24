@@ -38,7 +38,6 @@ import com.jingtian.composedemo.main.http.dao.HttpServerEntity
 import com.jingtian.composedemo.main.http.file.HttpMultiplatformFile
 import com.jingtian.composedemo.multiplatform.MultiplatformFile
 import com.jingtian.composedemo.multiplatform.PlayState
-import com.jingtian.composedemo.multiplatform.logD
 import com.jingtian.composedemo.ui.theme.DarkWrapper
 import com.jingtian.composedemo.ui.theme.clipRouterPageDeviceRoundCorner
 import com.jingtian.composedemo.utils.UserStorage
@@ -94,9 +93,6 @@ class FlowFeedState(
     private fun AlbumItemRelation.key() = this.albumItem.itemId.takeIf { it != -1L }
     @OptIn(InternalCoroutinesApi::class)
     private suspend fun loadMore(scope: CoroutineScope) {
-//        logD("jingtian") {
-//            "candidate: fileList=${fileList.size}, candidateItemMap=${candidateItemMap.keys.size}, pagerState=${pagerState.currentPage}, loadingItemCount=${loadingItemCount}"
-//        }
         val loadingItems = synchronized(loadingLock) {
             val itemMap = candidateItemMap
             if (itemMap.keys.isEmpty() || loadingItemCount >= PARALLEL_DOWNLOAD_COUNT) {
@@ -105,9 +101,6 @@ class FlowFeedState(
             val shuffledKeys = itemMap.keys.let {
                 it.shuffled().subList(0, min(it.size, kotlin.math.max(0, PARALLEL_DOWNLOAD_COUNT - loadingItemCount)))
             }
-//            logD("jingtian") {
-//                "candidate: fileList=${fileList.size}, candidateItemMap=${candidateItemMap.keys.size}, pagerState=${pagerState.currentPage}, shuffledKeys=${shuffledKeys.toTypedArray().contentDeepToString()}, loadingItemCount=${loadingItemCount}"
-//            }
             val loadingItems = buildList {
                 for (key in shuffledKeys) {
                     itemMap[key]?.let {
@@ -123,9 +116,6 @@ class FlowFeedState(
             val newItemKey = newItem.key() ?: continue
             val uri = newItem.fileInfo.getFileUri() ?: continue
             scope.launch {
-//                logD("jingtian") {
-//                    "candidate: fileList=${fileList.size}, candidateItemMap=${candidateItemMap.keys.size}, pagerState=${pagerState.currentPage}, download:${newItem.albumItem.itemName}, loadingItemCount=${loadingItemCount}"
-//                }
 
                 val file = withContext(Dispatchers.Main) {
                     val file = FlowFile(
@@ -142,9 +132,6 @@ class FlowFeedState(
                 withContext(Dispatchers.Main) {
                     file.isloading = false
                 }
-//                logD("jingtian") {
-//                    "candidate: finish fileList=${fileList.size}, candidateItemMap=${candidateItemMap.keys.size}, pagerState=${pagerState.currentPage}, download:${newItem.albumItem.itemName}, loadingItemCount=${loadingItemCount}"
-//                }
                 synchronized(loadingLock) {
                     loadingItemCount--
                 }
@@ -166,9 +153,6 @@ class FlowFeedState(
                 val itemMap = itemList.value
                     .filter { it.key() != -1L && (it.fileInfo.fileType == FileType.IMAGE || it.fileInfo.fileType == FileType.VIDEO || it.fileInfo.fileType == FileType.AUDIO) }
                     .associateByTo(hashMapOf()) { item -> item.key() }
-//                logD("jingtian") {
-//                    "init: candidateItemMap=${itemMap.keys.size}"
-//                }
                 val nextList = mutableStateListOf<FlowFile>()
                 for (idx in fileList.indices) {
                     val item = fileList[idx]
@@ -205,9 +189,6 @@ class FlowFeedState(
                 withContext(Dispatchers.Main) {
                     fileList = nextList
                     candidateItemMap = itemMap
-//                    logD("jingtian") {
-//                        "init: fileList=${fileList.size}, candidateItemMap=${candidateItemMap.keys.size}"
-//                    }
                     if (fileList.isNotEmpty()) {
                         pagerState.scrollToPage(nextPageIndex)
                     }
@@ -259,9 +240,6 @@ class HttpFeedState(val httpServerEntity: HttpServerEntity, override val album: 
     private fun AlbumItemRelation.key() = this.albumItem.itemId.takeIf { it != -1L }
     @OptIn(InternalCoroutinesApi::class)
     private suspend fun loadMore(scope: CoroutineScope) {
-//        logD("jingtian") {
-//            "candidate: fileList=${fileList.size}, candidateItemMap=${candidateItemMap.keys.size}, pagerState=${pagerState.currentPage}, loadingItemCount=${loadingItemCount}"
-//        }
         val loadingItems = synchronized(loadingLock) {
             val itemMap = candidateItemMap
             if (itemMap.keys.isEmpty() || loadingItemCount >= PARALLEL_DOWNLOAD_COUNT) {
@@ -270,9 +248,6 @@ class HttpFeedState(val httpServerEntity: HttpServerEntity, override val album: 
             val shuffledKeys = itemMap.keys.let {
                 it.shuffled().subList(0, min(it.size, kotlin.math.max(0, PARALLEL_DOWNLOAD_COUNT - loadingItemCount)))
             }
-//            logD("jingtian") {
-//                "candidate: fileList=${fileList.size}, candidateItemMap=${candidateItemMap.keys.size}, pagerState=${pagerState.currentPage}, shuffledKeys=${shuffledKeys.toTypedArray().contentDeepToString()}, loadingItemCount=${loadingItemCount}"
-//            }
             val loadingItems = buildList {
                 for (key in shuffledKeys) {
                     itemMap[key]?.let {
@@ -288,9 +263,6 @@ class HttpFeedState(val httpServerEntity: HttpServerEntity, override val album: 
             val newItemKey = newItem.key() ?: continue
             val uri = HttpMultiplatformFile(httpServerEntity, newItem, api)
             scope.launch {
-//                logD("jingtian") {
-//                    "candidate: fileList=${fileList.size}, candidateItemMap=${candidateItemMap.keys.size}, pagerState=${pagerState.currentPage}, download:${newItem.albumItem.itemName}, loadingItemCount=${loadingItemCount}"
-//                }
 
                 val file = withContext(Dispatchers.Main) {
                     val file = FlowFile(
@@ -307,9 +279,6 @@ class HttpFeedState(val httpServerEntity: HttpServerEntity, override val album: 
                 withContext(Dispatchers.Main) {
                     file.isloading = false
                 }
-//                logD("jingtian") {
-//                    "candidate: finish fileList=${fileList.size}, candidateItemMap=${candidateItemMap.keys.size}, pagerState=${pagerState.currentPage}, download:${newItem.albumItem.itemName}, loadingItemCount=${loadingItemCount}"
-//                }
                 synchronized(loadingLock) {
                     loadingItemCount--
                 }
@@ -352,9 +321,6 @@ class HttpFeedState(val httpServerEntity: HttpServerEntity, override val album: 
                 val itemMap = itemList
                     .filter { it.key() != -1L && (it.fileInfo.fileType == FileType.IMAGE || it.fileInfo.fileType == FileType.VIDEO) }
                     .associateByTo(hashMapOf()) { item -> item.key() }
-//                logD("jingtian") {
-//                    "init: candidateItemMap=${itemMap.keys.size}"
-//                }
                 val nextList = mutableStateListOf<FlowFile>()
                 for (idx in fileList.indices) {
                     val item = fileList[idx]
@@ -391,9 +357,6 @@ class HttpFeedState(val httpServerEntity: HttpServerEntity, override val album: 
                 withContext(Dispatchers.Main) {
                     fileList = nextList
                     candidateItemMap = itemMap
-//                    logD("jingtian") {
-//                        "init: fileList=${fileList.size}, candidateItemMap=${candidateItemMap.keys.size}"
-//                    }
                     if (fileList.isNotEmpty()) {
                         pagerState.scrollToPage(nextPageIndex)
                     }
@@ -444,20 +407,11 @@ private fun FlowFeed(
 
         suspend fun scrollToNextPage(index: Int) {
             if (pagerState.targetPage == index + 1 || pagerState.currentPage == index + 1) {
-//                logD("jingtian") {
-//                    "scrollToNextPage, skip=${index + 1}, targetPage=${pagerState.targetPage}, currentPage=${pagerState.currentPage}"
-//                }
                 return
             }
             withFrameMillis { }
             if (index + 1 in fileList.indices) {
-//                logD("jingtian") {
-//                    "scrollToNextPage, scrollTo=${index + 1} start, targetPage=${pagerState.targetPage}, currentPage=${pagerState.currentPage}"
-//                }
                 pagerState.animateScrollToPage(index + 1, animationSpec = tween(durationMillis = 300))
-//                logD("jingtian") {
-//                    "scrollToNextPage, scrollTo=${index + 1} end, targetPage=${pagerState.targetPage}, currentPage=${pagerState.currentPage}"
-//                }
             }
         }
         if (fileList.isEmpty()) {
@@ -620,9 +574,6 @@ fun FeedState.VideoFeed(flowFile: FlowFile, index: Int, enableEdit: Boolean = tr
     val authViewModel = authViewModel()
     val visible by authViewModel.finalVisible
     LaunchedEffect(Unit, isSelected, isAlive, visible, playerState.playerState.hasMedia) {
-//        logD("jingtian") {
-//            "1: isSelected=${isSelected}, isAlive=${isAlive}, visible=$visible, isFirstFrameStartPlay=${playerState.playerState.hasMedia}}"
-//        }
         if (isSelected && isAlive && visible) {
             if (!playerState.playerState.hasMedia) {
                 playerState.playerState.seekTo(0f)
@@ -643,9 +594,6 @@ fun FeedState.VideoFeed(flowFile: FlowFile, index: Int, enableEdit: Boolean = tr
         isAlive,
         visible
     ) {
-//        logD("jingtian") {
-//            "isSelected=${isSelected}, isAlive=${isAlive}, visible=$visible, isFirstFrameStartPlay=${playerState.isFirstFrameStartPlay}\nisPlaying=${playerState.playerState.isPlaying}, isPaused=${playerState.isPaused}\nisEditing=$isEditing, maskVisible=${playerState.maskVisible}"
-//        }
         if (isSelected && isAlive && visible && playerState.isFirstFrameStartPlay) {
             if (!playerState.playerState.isPlaying && !playerState.isPaused) {
                 if (!isEditing && !playerState.maskVisible) {
