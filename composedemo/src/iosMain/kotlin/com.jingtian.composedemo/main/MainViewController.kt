@@ -16,11 +16,14 @@ import androidx.compose.ui.window.ComposeUIViewController
 import com.jingtian.composedemo.BuildKonfig
 import com.jingtian.composedemo.dao.DataBase
 import com.jingtian.composedemo.launch.LaunchTasks
+import com.jingtian.composedemo.multiplatform.MultiplatformAudioPlayer
 import com.jingtian.composedemo.ui.theme.DemoAppTheme
 import com.jingtian.composedemo.utils.CoroutineUtils
 import com.jingtian.composedemo.utils.FileStorageUtils
 import com.jingtian.composedemo.viewmodels.albumViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import platform.CoreGraphics.CGFloat
 
 
@@ -48,5 +51,8 @@ fun MainViewController() = ComposeUIViewController(configure = {
     }
     LaunchedEffect(Unit) {
         LaunchTasks.onLaunch()
+        withContext(Dispatchers.Default) {
+            MultiplatformAudioPlayer.preload()
+        }
     }
 }
