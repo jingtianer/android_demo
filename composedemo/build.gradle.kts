@@ -248,19 +248,19 @@ buildkonfig {
     packageName = appAid
 
     defaultConfigs {
-        buildConfigField(FieldSpec.Type.BOOLEAN, "isRemote", "$isRemote")
-        buildConfigField(FieldSpec.Type.BOOLEAN, "isDemo", "$isDemo")
-        buildConfigField(FieldSpec.Type.BOOLEAN, "isDesktop", "$isDesktop")
-        buildConfigField(FieldSpec.Type.BOOLEAN, "isAndroid", "$isAndroid")
-        buildConfigField(FieldSpec.Type.BOOLEAN, "isIOS", "$isIOS")
-        buildConfigField(FieldSpec.Type.STRING, "appAid", appAid)
-        buildConfigField(FieldSpec.Type.BOOLEAN, "isDebug", "$isDebugBuild")
+        buildConfigField(FieldSpec.Type.BOOLEAN, "isRemote", "$isRemote", const = true)
+        buildConfigField(FieldSpec.Type.BOOLEAN, "isDemo", "$isDemo", const = true)
+        buildConfigField(FieldSpec.Type.BOOLEAN, "isDesktop", "$isDesktop", const = true)
+        buildConfigField(FieldSpec.Type.BOOLEAN, "isAndroid", "$isAndroid", const = true)
+        buildConfigField(FieldSpec.Type.BOOLEAN, "isIOS", "$isIOS", const = true)
+        buildConfigField(FieldSpec.Type.STRING, "appAid", appAid, const = true)
+        buildConfigField(FieldSpec.Type.BOOLEAN, "isDebug", "$isDebugBuild", const = true)
     }
 
     targetConfigs {
         // names in create should be the same as target names you specified
         create("android") {
-            buildConfigField(FieldSpec.Type.BOOLEAN, "isRemote", "$isRemote")
+            buildConfigField(FieldSpec.Type.BOOLEAN, "isRemote", "$isRemote", const = true)
         }
     }
 }
