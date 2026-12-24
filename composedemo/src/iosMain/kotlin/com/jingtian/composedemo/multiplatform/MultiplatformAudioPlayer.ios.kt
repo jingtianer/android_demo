@@ -44,6 +44,7 @@ import platform.darwin.NSObjectProtocol
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import com.jingtian.composedemo.BuildKonfig
+import com.jingtian.composedemo.utils.timeCost
 import kotlinx.coroutines.yield
 
 actual class MultiplatformAudioPlayer {
@@ -83,7 +84,7 @@ actual class MultiplatformAudioPlayer {
     }
 
     private fun initialize() {
-        timeCost("init") {
+        timeCost({ "${TAG}:init" }) {
             player.actionAtItemEnd = AVPlayerActionAtItemEndPause
             observe(AVAudioSessionInterruptionNotification, session, notifications) { notification ->
                 when ((notification.userInfo?.get(AVAudioSessionInterruptionTypeKey) as? NSNumber)?.unsignedIntegerValue) {
@@ -122,7 +123,7 @@ actual class MultiplatformAudioPlayer {
     }
 
     actual fun setSource(pathOrUrl: String) {
-        timeCost("setSource") {
+        timeCost({ "${TAG}:setSource" }) {
             if (releaseRequested.value || requestedSource.value == pathOrUrl) return
             requestedSource.value = pathOrUrl
             scope.launch {
@@ -138,7 +139,7 @@ actual class MultiplatformAudioPlayer {
     }
 
     private fun replaceSource(source: String) {
-        timeCost("replaceSource") {
+        timeCost({ "${TAG}:replaceSource" }) {
             if (releaseRequested.value || requestedSource.value != source) return
             player.pause()
             // Replace directly once the new item is ready; avoid detaching twice.
@@ -157,7 +158,7 @@ actual class MultiplatformAudioPlayer {
                 return
             }
             sourceTitle = url.lastPathComponent?.takeIf { it.isNotBlank() } ?: "Audio"
-            val newItem = timeCost("createPlayerItem") { AVPlayerItem.playerItemWithURL(url) }
+            val newItem = timeCost({ "${TAG}:createPlayerItem" }) { AVPlayerItem.playerItemWithURL(url) }
             // Native creation cannot be cancelled halfway through. Never publish an obsolete result.
             if (releaseRequested.value || requestedSource.value != source) return
             item = newItem
@@ -173,7 +174,7 @@ actual class MultiplatformAudioPlayer {
                     fail(error?.localizedDescription ?: newItem.error?.localizedDescription ?: "Audio playback failed")
                 }
             }
-            timeCost("replaceCurrentItem") { player.replaceCurrentItemWithPlayerItem(newItem) }
+            timeCost({ "${TAG}:replaceCurrentItem" }) { player.replaceCurrentItemWithPlayerItem(newItem) }
             if (activePlayer === this) claimNowPlaying()
             startPlaybackIfNeeded()
             startStateObservation()
@@ -189,7 +190,7 @@ actual class MultiplatformAudioPlayer {
     }
 
     private fun playNow() {
-        timeCost("play") {
+        timeCost({ "${TAG}:play" }) {
             if (isReleased) return
             if (activePlayer === this && pendingPlaying && !interrupted) return
             if (activePlayer !== this) {
@@ -224,14 +225,14 @@ actual class MultiplatformAudioPlayer {
     }
 
     private fun ownsCurrentSource(currentItem: AVPlayerItem? = item): Boolean {
-        timeCost("ownCurrentSource") {
+        timeCost({ "${TAG}:ownCurrentSource" }) {
             return !isReleased && lastSource == requestedSource.value && currentItem != null &&
                     item == currentItem && player.currentItem == currentItem
         }
     }
 
     private fun startStateObservation() {
-        timeCost("startStateObservation") {
+        timeCost({ "${TAG}:startStateObservation" }) {
             val currentItem = item ?: return
             if (stateJob?.isActive == true) {
                 syncStateFromPlayer()
@@ -251,7 +252,7 @@ actual class MultiplatformAudioPlayer {
 
     @OptIn(ExperimentalForeignApi::class)
     private fun startPlaybackIfNeeded() {
-        timeCost("startPlaybackIfNeeded") {
+        timeCost({ "${TAG}:startPlaybackIfNeeded" }) {
             if (releaseRequested.value || !ownsCurrentSource() || activePlayer !== this || !pendingPlaying || interrupted) return
             if (!sessionActive) {
                 val error = memScoped {
@@ -311,7 +312,7 @@ actual class MultiplatformAudioPlayer {
     }
 
     private fun pauseNow() {
-        timeCost("pause") {
+        timeCost({ "${TAG}:pause" }) {
             if (isReleased) return
             if (pendingPlaying || activePlayer === this) {
                 updatePosition()
@@ -333,7 +334,7 @@ actual class MultiplatformAudioPlayer {
     }
 
     private fun seekToNow(ms: Long) {
-        timeCost("seekTo") {
+        timeCost({ "${TAG}:seekTo" }) {
             if (isReleased || ms < 0L || (_durationMs.longValue >= 0L && ms > _durationMs.longValue)) return
             if ((pendingSeek || seeking) && _positionMs.longValue == ms) return
             if (!pendingSeek && !seeking && ownsCurrentSource()) {
@@ -358,7 +359,7 @@ actual class MultiplatformAudioPlayer {
     }
 
     private fun performSeek(ms: Long) {
-        timeCost("performSeek") {
+        timeCost({ "${TAG}:performSeek" }) {
             val currentItem = item ?: return
             val generation = ++seekGeneration
             seeking = true
@@ -394,7 +395,7 @@ actual class MultiplatformAudioPlayer {
     }
 
     private fun updatePosition() {
-        timeCost("updatePosition") {
+        timeCost({ "${TAG}:updatePosition" }) {
             if (!ownsCurrentSource() || pendingSeek || seeking ||
                 _state.value is PlayState.Completed || _state.value is PlayState.Error
             ) return
@@ -410,7 +411,7 @@ actual class MultiplatformAudioPlayer {
     }
 
     private fun completeIfAtEnd(): Boolean {
-        timeCost("completeIfAtEnd") {
+        timeCost({ "${TAG}:completeIfAtEnd" }) {
             if (!ownsCurrentSource() || pendingSeek || seeking) return false
             val currentItem = item ?: return false
             if (currentItem.status != AVPlayerItemStatusReadyToPlay) return false
@@ -429,7 +430,7 @@ actual class MultiplatformAudioPlayer {
     }
 
     private fun completePlayback() {
-        timeCost("completePlayback") {
+        timeCost({ "${TAG}:completePlayback" }) {
             if (!ownsCurrentSource() || _state.value is PlayState.Completed || _state.value is PlayState.Error) return
             updateDuration()
             player.pause()
@@ -450,7 +451,7 @@ actual class MultiplatformAudioPlayer {
     }
 
     private fun fail(message: String) {
-        timeCost("fail") {
+        timeCost({ "${TAG}:fail" }) {
             player.pause()
             _durationMs.longValue = -1L
             _state.value = PlayState.Error(message)
@@ -460,7 +461,7 @@ actual class MultiplatformAudioPlayer {
     }
 
     private fun claimNowPlaying() {
-        timeCost("claimNowPlaying") {
+        timeCost({ "${TAG}:claimNowPlaying" }) {
             if (!ownsCurrentSource() || nowPlayingPlayer === this) return
             nowPlayingPlayer = this
             publishedNowPlayingInfo = null
@@ -493,7 +494,7 @@ actual class MultiplatformAudioPlayer {
     }
 
     private fun clearNowPlaying() {
-        timeCost("clearNowPlaying") {
+        timeCost({ "${TAG}:clearNowPlaying" }) {
             if (nowPlayingPlayer !== this) return
             nowPlayingPlayer = null
             remoteTarget.value = null
@@ -505,7 +506,7 @@ actual class MultiplatformAudioPlayer {
     }
 
     private fun relinquishSession() {
-        timeCost("relinquishSession") {
+        timeCost({ "${TAG}:relinquishSession" }) {
             pendingPlaying = false
             interrupted = false
             if (activePlayer === this) {
@@ -524,7 +525,7 @@ actual class MultiplatformAudioPlayer {
         tokens: MutableList<NSObjectProtocol>,
         block: (NSNotification) -> Unit,
     ) {
-        timeCost("observe") {
+        timeCost({ "${TAG}:observe" }) {
             tokens += NSNotificationCenter.defaultCenter.addObserverForName(name, source, null) { notification ->
                 scope.launch {
                     if (!isReleased && !releaseRequested.value && notification != null) block(notification)
@@ -534,7 +535,7 @@ actual class MultiplatformAudioPlayer {
     }
 
     private fun clearItem(detachPlayer: Boolean = true) {
-        timeCost("clearItem") {
+        timeCost({ "${TAG}:clearItem" }) {
             stateJob?.cancel()
             stateJob = null
             ++seekGeneration
@@ -554,7 +555,7 @@ actual class MultiplatformAudioPlayer {
     }
 
     private fun releaseNow() {
-        timeCost("release") {
+        timeCost({ "${TAG}:release" }) {
             if (isReleased) return
             updatePosition()
             isReleased = true
@@ -595,7 +596,7 @@ actual class MultiplatformAudioPlayer {
         private val remoteCommandTargets = mutableListOf<Pair<MPRemoteCommand, Any>>()
 
         private fun registerRemoteCommands() {
-            timeCost("registerRemoteCommands") {
+            timeCost({ "${TAG}:registerRemoteCommands" }) {
                 if (remoteCommandTargets.isNotEmpty()) return
                 val commands = MPRemoteCommandCenter.sharedCommandCenter()
                 registerRemoteCommand(commands.playCommand) { owner, _ -> owner.playNow() }
@@ -612,11 +613,13 @@ actual class MultiplatformAudioPlayer {
             }
         }
 
+        private const val TAG = "MultiplatformAudioPlayer"
+        
         private fun registerRemoteCommand(
             command: MPRemoteCommand,
             action: (MultiplatformAudioPlayer, MPRemoteCommandEvent?) -> Unit,
         ) {
-            timeCost("registerRemoteCommand") {
+            timeCost({ "${TAG}:${TAG}:registerRemoteCommand" }) {
                 command.enabled = true
                 val isSeekCommand = command == MPRemoteCommandCenter.sharedCommandCenter().changePlaybackPositionCommand
                 val target = command.addTargetWithHandler { event ->
@@ -642,20 +645,6 @@ actual class MultiplatformAudioPlayer {
                 }
                 remoteCommandTargets += command to target
             }
-        }
-
-        @OptIn(ExperimentalTime::class)
-        private inline fun <T> timeCost(tag: String, block: () -> T): T {
-            if (!BuildKonfig.isDebug) {
-                return block()
-            }
-            val startTime = Clock.System.now().toEpochMilliseconds()
-            val ret = block()
-            val duration = Clock.System.now().toEpochMilliseconds() - startTime
-            logD("MultiplatformAudioPlayer") {
-                "[$tag] timeCost: $duration"
-            }
-            return ret
         }
 
         suspend fun preload() { // dummy

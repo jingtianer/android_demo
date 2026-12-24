@@ -1,5 +1,6 @@
 package com.jingtian.composedemo.multiplatform
 
+import LOG_LEVEL
 import com.jingtian.composedemo.BuildKonfig
 import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.InvocationKind
@@ -23,8 +24,6 @@ const val LOG_LEVEL_DEBUG = 2
 const val LOG_LEVEL_WTF = 3
 const val LOG_LEVEL_INFO = 4
 const val LOG_LEVEL_VERBOSE = 5
-
-const val LOG_LEVEL: LogLevel = LOG_LEVEL_VERBOSE
 
 expect fun printLog(level: LogLevel, tag: String, msg: String)
 expect fun printLog(level: LogLevel, tag: String, msg: String, t: Throwable?)

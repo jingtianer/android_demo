@@ -40,16 +40,7 @@ val isDesktop = targetPlatform.lowercase() == "desktop"
 val isAndroid = targetPlatform.lowercase() == "android"
 val isIOS = targetPlatform.lowercase() == "ios"
 
-var isDebugBuild = if (isIOS) {
-    configProps.getProperty("IS_IOS_DEBUG", "false").toBoolean()
-} else {
-    project.gradle.startParameter.taskNames.any { task ->
-        task.contains("debug", ignoreCase = true) ||
-                task.contains("assembleDebug") ||
-                task.contains("linkDebug")
-    }
-}
-
+var isDebugBuild = configProps.getProperty("IS_DEBUG", "false").toBoolean()
 
 // ======================== Kotlin 多平台配置 ========================
 kotlin {
@@ -98,6 +89,9 @@ kotlin {
     sourceSets {
         // 通用依赖 (CommonMain)
         val commonMain by getting {
+            kotlin.srcDir(
+                if (isDebugBuild) "src/commonMainDebug/kotlin" else "src/commonMainRelease/kotlin"
+            )
             dependencies {
                 // Compose 核心
                 implementation(compose.runtime)
